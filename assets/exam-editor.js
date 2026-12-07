@@ -38,7 +38,7 @@ export const HELP = `<b style="color:var(--navy)">Cách viết đề</b>
 <li>Mở phần mới: dòng bắt đầu bằng <b>#</b>, ví dụ <b># Phần 2 · Đọc hiểu</b>. Dòng tiếp theo là hướng dẫn của phần.</li>
 <li>Ngữ liệu đọc: đặt giữa <b>[Đoạn văn]</b> và <b>[/Đoạn văn]</b>. Dòng đầu ngắn thành tiêu đề.</li>
 <li>Ô trống trong đoạn văn: đặt câu hỏi là <b>(6)</b>, <b>(7)</b>…</li>
-<li>In đậm: <b>**chữ**</b>. Gạch chân: <b>[u]chữ[/u]</b>.</li>
+<li>In đậm: <b>**chữ**</b>. In nghiêng: <b>[i]chữ[/i]</b>. Gạch chân: <b>[u]chữ[/u]</b>.</li>
 <li><b>Câu tự luận</b> (viết lại câu, sắp xếp từ): câu không có phương án A–D. Dòng <b>=&gt; We haven't …</b> là phần gợi ý đầu câu. Đáp án: dòng <b>Đáp án: câu đúng</b> (nhiều cách đúng ngăn bằng <b>|</b>), hoặc nhập ở khung xem trước.</li></ul>`;
 
 /** Đặt đáp án câu thứ qi (tính từ 0) là phương án k: sửa dấu * trong văn bản đề. */

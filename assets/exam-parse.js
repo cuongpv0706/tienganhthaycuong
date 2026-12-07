@@ -15,7 +15,7 @@
 // Viết **chữ đậm** để in đậm.
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[u\](.+?)\[\/u\]/gi, '<u>$1</u>');
+const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[u\](.+?)\[\/u\]/gi, '<u>$1</u>').replace(/\[i\](.+?)\[\/i\]/gi, '<i>$1</i>');
 const L = 'ABCD';
 const INSTR = /^(?:read|mark|choose|circle|select|write|complete|listen|look at|match|rewrite|rearrange|reorder|combine|finish|transform|fill|put|give|find|use the|đọc|chọn|khoanh|viết|sắp xếp|hoàn thành)\b/i;
 

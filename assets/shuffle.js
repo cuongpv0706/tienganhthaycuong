@@ -29,7 +29,7 @@ function optionBlocks(opts) {
   const lab = k => ({ t: L[k] + '. ', b: true });
   if (len <= 22 && opts.length <= 4) return [{ p: opts.flatMap((o, k) => [...(k ? [{ t: '\t' }] : []), lab(k), ...html(o)]), tabs: [1, 2, 3].map(k => Math.round(BODY / 4 * k) + 284), indent: 284, after: 40 }];
   if (len <= 48) { const out = []; for (let k = 0; k < opts.length; k += 2) out.push({ p: [lab(k), ...html(opts[k]), ...(opts[k + 1] != null ? [{ t: '\t' }, lab(k + 1), ...html(opts[k + 1])] : [])], tabs: [Math.round(BODY / 2) + 284], indent: 284, after: 40 }); return out; }
-  return opts.map((o, k) => ({ p: [lab(k), ...html(o)], indent: 284, after: 40 }));
+  return opts.map((o, k) => ({ p: [lab(k), ...html(o)], indent: 284, after: 40, align: 'both' }));
 }
 
 function versionBlocks(v, code, head, first) {
@@ -45,7 +45,7 @@ function versionBlocks(v, code, head, first) {
     if (p.instr) B.push({ p: [{ t: plain(p.instr), b: true, i: true }], before: 120, after: 80, keep: true, align: 'both' });
     if (p.passage) {
       const d = new DOMParser().parseFromString('<div>' + p.passage + '</div>', 'text/html').body.firstChild;
-      for (const el of d.children) B.push(el.tagName === 'H3' ? { p: [{ t: el.textContent, b: true }], align: 'center', after: 40, keep: true } : { p: html(el.innerHTML), align: 'both', after: 60 });
+      for (const el of d.children) B.push(el.tagName === 'H3' ? { p: [{ t: el.textContent, b: true }], align: 'center', after: 40, keep: true } : /right/.test(el.getAttribute('style') || '') ? { p: html(el.innerHTML), align: 'right', after: 60 } : { p: html(el.innerHTML), align: 'both', first: 567, after: 60 });
     }
     for (const q of p.qs) {
       n++;

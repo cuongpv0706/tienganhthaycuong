@@ -33,7 +33,7 @@ function pXml(b) {
     b.pageBreak && '<w:pageBreakBefore/>', b.keep && '<w:keepNext/>',
     b.tabs && `<w:tabs>${b.tabs.map(t => `<w:tab w:val="left" w:pos="${t}"/>`).join('')}</w:tabs>`,
     `<w:spacing w:before="${b.before ?? 0}" w:after="${b.after ?? 60}"/>`,
-    b.indent && `<w:ind w:left="${b.indent}"/>`,
+    (b.indent || b.first) && `<w:ind${b.indent ? ` w:left="${b.indent}"` : ''}${b.first ? ` w:firstLine="${b.first}"` : ''}/>`,
     b.align && `<w:jc w:val="${b.align}"/>`
   ].filter(Boolean).join('');
   return `<w:p><w:pPr>${ppr}</w:pPr>${runs.map(r => runXml(r, b)).join('')}</w:p>`;

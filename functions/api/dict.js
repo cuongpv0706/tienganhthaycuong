@@ -1,0 +1,67 @@
+// Cloudflare Pages Function: POST /api/dict
+// Tra nghĩa tiếng Việt THEO NGỮ CẢNH cho từ / cụm từ được bôi đen, kèm phiên âm Anh-Anh và từ loại trong câu.
+// Dùng Gemini. Khóa đặt trong Cloudflare Pages → Settings → Variables and Secrets:
+//   GEMINI_API_KEY (bắt buộc, dạng Secret), GEMINI_MODEL (không bắt buộc).
+// Kết quả được lưu đệm 30 ngày để tiết kiệm lượt gọi.
+
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+const ALLOW = [/\.pages\.dev$/, /(^|\.)tienganhthaycuong\.vn$/, /^localhost$/, /^127\.0\.0\.1$/];
+
+const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...extra } });
+
+const PROMPT = (text, context) => `You are an English–Vietnamese dictionary for Vietnamese secondary-school students and teachers.
+Selected text: "${text}"
+Sentence/context where it appears: "${context}"
+
+Explain the selected text EXACTLY as it is used in this context. Reply with JSON only:
+{
+ "kind": "word" or "phrase" (phrase = 2+ words, idiom, or a whole clause/sentence),
+ "headword": dictionary form (lemma) of the word, or the phrase itself,
+ "ipa_uk": British (UK) IPA of the selected text as written, between slashes, e.g. "/ˈfjuːʒn/" (for long sentences use ""),
+ "pos": part of speech IN THIS CONTEXT, in Vietnamese: "danh từ", "động từ", "tính từ", "trạng từ", "giới từ", "liên từ", "đại từ", "từ hạn định", "thán từ", "cụm động từ", "thành ngữ", "cụm danh từ", "cụm từ" or "câu",
+ "meaning_vi": the Vietnamese meaning that fits THIS context (short, natural; for a phrase/sentence give a natural Vietnamese translation),
+ "other_vi": up to 3 other common Vietnamese meanings of the word (empty for phrases),
+ "note_vi": optional very short note (e.g. "số nhiều của …", "quá khứ của …", collocation), or ""
+}`;
+
+export async function onRequestPost({ request, env, waitUntil }) {
+  // chỉ nhận yêu cầu từ chính website
+  const origin = request.headers.get('origin') || request.headers.get('referer') || '';
+  let host = ''; try { host = new URL(origin).hostname; } catch (e) {}
+  if (!ALLOW.some(r => r.test(host))) return json({ error: 'forbidden' }, 403);
+  if (!env.GEMINI_API_KEY) return json({ error: 'no-key' }, 501);
+
+  let body; try { body = await request.json(); } catch (e) { return json({ error: 'bad-request' }, 400); }
+  const text = String(body.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const context = String(body.context || '').replace(/\s+/g, ' ').trim().slice(0, 700);
+  if (!text || !/[A-Za-z]/.test(text)) return json({ error: 'empty' }, 400);
+
+  // lưu đệm theo (từ, ngữ cảnh)
+  const raw = new TextEncoder().encode(text.toLowerCase() + '|' + context.toLowerCase());
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', raw))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const cacheKey = new Request('https://cache.local/dict/v1/' + hash);
+  const cache = caches.default;
+  const hit = await cache.match(cacheKey);
+  if (hit) return new Response(hit.body, hit);
+
+  const models = env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...MODELS] : MODELS;
+  let lastErr = '';
+  for (const model of models) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: PROMPT(text, context) }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: 400 } })
+    });
+    if (r.status === 404 || r.status === 400) { lastErr = model + ': ' + r.status; continue; }   // mẫu không còn → thử mẫu khác
+    if (!r.ok) return json({ error: 'ai-' + r.status }, r.status === 429 ? 429 : 502);
+    const j = await r.json();
+    const out = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+    let data; try { data = JSON.parse(out.replace(/^```json\s*|\s*```$/g, '')); } catch (e) { lastErr = 'parse'; continue; }
+    const res = json({ ...data, text, model }, 200, { 'cache-control': 'public, max-age=2592000' });
+    waitUntil(cache.put(cacheKey, res.clone()));
+    return res;
+  }
+  return json({ error: 'ai-unavailable', detail: lastErr }, 502);
+}
+
+export const onRequestGet = () => json({ ok: true, info: 'POST {text, context}' });

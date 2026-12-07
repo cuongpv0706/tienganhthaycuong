@@ -137,7 +137,7 @@ export function validate(state) {
 
 /* ---------- dữ liệu đề → văn bản (chế độ soạn bằng văn bản) ---------- */
 export function partsToText(parts) {
-  const tx = h => { const d = new DOMParser().parseFromString('<div>' + (h || '') + '</div>', 'text/html').body.firstChild; const w = n => [...n.childNodes].map(c => c.nodeType === 3 ? c.textContent : c.nodeType !== 1 ? '' : c.nodeName === 'BR' ? '\n' : c.nodeName === 'B' || c.nodeName === 'STRONG' ? `**${w(c)}**` : c.nodeName === 'U' ? `[u]${w(c)}[/u]` : w(c)).join(''); return w(d); };
+  const tx = h => { const d = new DOMParser().parseFromString('<div>' + (h || '') + '</div>', 'text/html').body.firstChild; const w = n => [...n.childNodes].map(c => c.nodeType === 3 ? c.textContent : c.nodeType !== 1 ? '' : c.nodeName === 'BR' ? '\n' : c.nodeName === 'B' || c.nodeName === 'STRONG' ? `**${w(c)}**` : c.nodeName === 'U' ? `[u]${w(c)}[/u]` : c.nodeName === 'I' || c.nodeName === 'EM' ? `[i]${w(c)}[/i]` : w(c)).join(''); return w(d); };
   const out = []; let n = 0;
   parts.forEach((p, pi) => {
     out.push(`# Phần ${pi + 1} · ${p.topic || (T[p.type] || {}).name || ''}`.trim());
@@ -183,7 +183,7 @@ export function mount(root, init, { onChange } = {}) {
     const opts = () => `<div class="bd-opts ${q.opts.every(o => plain(o).length < 26) ? 'grid4' : ''}">${q.opts.map((o, oi) => `<div class="bd-opt ${q.ans === oi ? 'ok' : ''}"><label class="bd-radio" title="Chọn ${L[oi]} là đáp án đúng"><input type="radio" name="${nm}" data-ans="${oi}" ${q.ans === oi ? 'checked' : ''}><b>${L[oi]}.</b></label>${k === 'tf' ? `<span>${esc(o)}</span>` : rt(`opt-${oi}`, o, 'Phương án ' + L[oi], 'data-one')}</div>`).join('')}</div>
       ${k === 'mcq' || k === 'blank' || k === 'arrange' ? `<div class="bd-mini"><button type="button" data-optadd ${q.opts.length >= 4 ? 'disabled' : ''}>＋ phương án</button><button type="button" data-optdel ${q.opts.length <= 2 ? 'disabled' : ''}>− phương án</button><span class="faint">Bấm nút tròn để chọn đáp án đúng</span></div>` : ''}`;
     let body = '';
-    if (k === 'mcq') body = rt('text', q.text, p.type === 'pron' || p.type === 'stress' ? '(Có thể để trống)' : 'Nội dung câu hỏi… (bôi đen rồi bấm U để gạch chân)') + opts();
+    if (k === 'mcq') body = rt('text', q.text, p.type === 'pron' || p.type === 'stress' ? '(Có thể để trống)' : 'Nội dung câu hỏi… (bôi đen rồi bấm B, I, U hoặc Ctrl+B, Ctrl+I, Ctrl+U)') + opts();
     if (k === 'tf') body = rt('text', q.text, 'Câu nhận định…') + opts();
     if (k === 'blank') body = `<div class="faint">Chỗ trống <b>(${num})</b> trong đoạn văn</div>` + opts();
     if (k === 'arrange') body = `<textarea data-f="items" rows="${Math.max(3, q.text.split('\n').length)}" placeholder="Mỗi ý một dòng, ví dụ:&#10;a. Nam: Hi, Lan!&#10;b. Lan: Hello…">${esc(q.text)}</textarea>` + opts();
@@ -205,7 +205,8 @@ export function mount(root, init, { onChange } = {}) {
     const qcol = `<div class="bd-qcol"><div class="bd-colh">CÂU HỎI</div>${questions()}</div>`;
     if (!t.passage) return head + qcol;
     return head + `<div class="bd-split"><div class="bd-pcol"><div class="bd-colh">ĐOẠN VĂN (NGỮ LIỆU)</div>
-      <div class="bd-tb"><button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><button type="button" data-cmd="h3">Tiêu đề</button><button type="button" data-cmd="p">Đoạn thường</button>${t.kind.startsWith('blank') ? '<button type="button" data-cmd="blank" class="hl">＋ Chèn chỗ trống</button>' : ''}</div>
+      <div class="bd-tb"><button type="button" data-cmd="bold" title="In đậm (Ctrl+B)"><b>B</b></button><button type="button" data-cmd="italic" title="In nghiêng (Ctrl+I)"><i>I</i></button><button type="button" data-cmd="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button><button type="button" data-cmd="h3">Tiêu đề</button><button type="button" data-cmd="p">Đoạn thường</button>${t.kind.startsWith('blank') ? '<button type="button" data-cmd="blank" class="hl">＋ Chèn chỗ trống</button>' : ''}</div>
+      <div class="faint" style="font-size:12px">Web tự lùi đầu dòng và căn đều hai bên khi hiển thị cho học sinh.</div>
       <div class="rt passage" contenteditable="true" data-f="passage" data-ph="Dán hoặc gõ đoạn văn vào đây…${t.kind.startsWith('blank') ? ' Đặt con trỏ ở chỗ cần để trống rồi bấm ＋ Chèn chỗ trống.' : ''}">${numberBlanks(p.passage, starts()[cur])}</div></div>${qcol}</div>`;
   }
   const numberBlanks = (h, st) => { let k = 0; return (h || '').replace(/<span class="blk"><\/span>/g, () => `<span class="blk" contenteditable="false">(${st + k++})</span>`); };
@@ -298,6 +299,16 @@ export function mount(root, init, { onChange } = {}) {
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
   const toast2 = m => { const t = document.getElementById('toast') || document.querySelector('.toast'); if (window.__toast) window.__toast(m); else if (t) { t.textContent = m; } };
+
+  // thanh B I U nổi phía trên ô đang soạn (câu hỏi, phương án)
+  const fl = document.createElement('div'); fl.className = 'bd-float hide';
+  fl.innerHTML = '<button type="button" data-fx="bold" title="In đậm (Ctrl+B)"><b>B</b></button><button type="button" data-fx="italic" title="In nghiêng (Ctrl+I)"><i>I</i></button><button type="button" data-fx="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button>';
+  document.body.appendChild(fl);
+  let flFor = null;
+  fl.addEventListener('mousedown', e => e.preventDefault());
+  fl.addEventListener('click', e => { const b = e.target.closest('[data-fx]'); if (!b || !flFor) return; document.execCommand(b.dataset.fx); flFor.dispatchEvent(new Event('input', { bubbles: true })); });
+  root.addEventListener('focusin', e => { const el = e.target.closest('.rt'); if (!el || el.classList.contains('passage')) return; flFor = el; const r = el.getBoundingClientRect(); fl.classList.remove('hide'); fl.style.top = (scrollY + r.top - 40) + 'px'; fl.style.left = (scrollX + r.right - 120) + 'px'; });
+  root.addEventListener('focusout', e => { setTimeout(() => { if (!root.contains(document.activeElement) || !document.activeElement.closest('.rt') || document.activeElement.classList.contains('passage')) { fl.classList.add('hide'); flFor = null; } }, 100); });
 
   render();
   return {
