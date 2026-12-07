@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiện ích giảng dạy – Tiếng Anh Thầy Cường</title>
+<meta name="description" content="Tiếng Anh Thầy Cường – website dạy và học tiếng Anh miễn phí: luyện đề, flashcards, học liệu và công cụ cho giáo viên.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main id="main">
+<div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="goc-giao-vien.html">Góc giáo viên</a><span aria-hidden="true">›</span><b>Tiện ích giảng dạy</b></nav>
+<div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Tiện ích giảng dạy</h1></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Gọi tên ngẫu nhiên, đồng hồ đếm ngược, chia nhóm. Bấm ⛶ để chiếu toàn màn hình lên TV.</p></div>
+<style>
+.tu-tabs .chip{font-size:16px;padding:10px 18px}
+.stage{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;min-height:420px;padding:28px;display:flex;flex-direction:column;gap:18px}
+.stage:fullscreen{border-radius:0;padding:4vh 4vw;justify-content:center}
+.fs{position:absolute;top:14px;right:14px;min-height:40px;padding:0 12px}
+.big-name{font-size:clamp(44px,8vw,120px);font-weight:800;color:var(--navy);text-align:center;line-height:1.1;min-height:1.2em;word-break:break-word}
+.big-name.roll{color:var(--faint)}
+.big-time{font-size:clamp(80px,18vw,240px);font-weight:800;color:var(--navy);text-align:center;font-variant-numeric:tabular-nums;line-height:1}
+.big-time.warn{color:var(--red)} .big-time.done{color:var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.big-time.done{animation:none}}
+.row-c{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.grp{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg)}
+.grp b{color:var(--red);display:block;margin-bottom:6px;font-size:18px}
+.stage:fullscreen .grp{font-size:22px}
+.hist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.hist span{background:var(--soft);border-radius:99px;padding:4px 12px;font-size:14px}
+</style>
+<div class="wrap" style="padding-bottom:72px">
+ <div class="layout" style="align-items:flex-start">
+  <aside style="flex:0 1 320px;order:2"><div class="card"><h3>Danh sách học sinh</h3>
+   <label class="field">Lớp<select id="cls"></select></label>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="newCls" style="min-height:38px;padding:0 12px">＋ Lớp mới</button><button class="btn" type="button" id="delCls" style="min-height:38px;padding:0 12px;border-color:#D5DCEA;color:var(--mute)">Xóa lớp</button></div>
+   <label class="field">Mỗi dòng một tên<textarea id="names" rows="14" placeholder="Nguyễn Văn An&#10;Trần Thị Bình&#10;…"></textarea></label>
+   <small class="faint" id="cnt"></small><small class="faint">Có thể dán cột họ tên từ Excel. Danh sách lưu trên máy này.</small></div></aside>
+  <div class="main" style="order:1">
+   <div class="chips tu-tabs" id="tabs" style="margin-bottom:14px"><button type="button" class="chip on" data-t="pick">🎯 Gọi tên ngẫu nhiên</button><button type="button" class="chip" data-t="timer">⏱ Đồng hồ đếm ngược</button><button type="button" class="chip" data-t="group">👥 Chia nhóm</button></div>
+   <div class="stage" id="stage"></div>
+  </div>
+ </div>
+</div>
+</main>
+<script type="module">
+import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
+import * as D from './assets/data.js';
+const S = init('gv');
+
+const $ = id => document.getElementById(id), stage = $('stage');
+const KEY = 'tienich:classes'; let data; try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+if (!data || !data.list || !data.list.length) data = { cur: 0, list: [{ name: 'Lớp của tôi', names: '' }] };
+const saveD = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+const names = () => data.list[data.cur].names.split('\n').map(s => s.replace(/^\s*\d+[.)\t ]+/, '').split('\t').filter(x => /\p{L}/u.test(x)).join(' ').trim()).filter(Boolean);
+function drawCls() { $('cls').innerHTML = data.list.map((c, i) => `<option value="${i}" ${i === data.cur ? 'selected' : ''}>${esc(c.name)}</option>`).join(''); $('names').value = data.list[data.cur].names; $('cnt').textContent = names().length + ' học sinh'; }
+$('cls').onchange = e => { data.cur = +e.target.value; saveD(); drawCls(); resetPick(); draw(); };
+let nt; $('names').oninput = e => { data.list[data.cur].names = e.target.value; saveD(); $('cnt').textContent = names().length + ' học sinh'; resetPick(); groups = null; clearTimeout(nt); nt = setTimeout(() => { if (tab !== 'timer') draw(); }, 300); };
+$('newCls').onclick = () => { const n = prompt('Tên lớp mới:', 'Lớp '); if (!n) return; data.list.push({ name: n.trim(), names: '' }); data.cur = data.list.length - 1; saveD(); drawCls(); resetPick(); draw(); };
+$('delCls').onclick = () => { if (data.list.length < 2) return toast('Cần giữ ít nhất một lớp.', true); if (!confirm(`Xóa lớp "${data.list[data.cur].name}"?`)) return; data.list.splice(data.cur, 1); data.cur = 0; saveD(); drawCls(); resetPick(); draw(); };
+drawCls();
+
+let tab = 'pick';
+$('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; document.querySelectorAll('#tabs .chip').forEach(c => c.classList.toggle('on', c === b)); draw(); };
+const fsBtn = '<button class="btn fs" type="button" id="fs" title="Toàn màn hình">⛶</button>';
+document.addEventListener('click', e => { if (e.target.closest('#fs')) document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen?.(); });
+
+/* ---- gọi tên ---- */
+let pool = null, called = [], rolling = false, noRepeat = true;
+function resetPick() { pool = null; called = []; }
+function pickDraw() {
+  const all = names();
+  if (!pool) pool = all.slice();
+  stage.innerHTML = fsBtn + `<div class="big-name" id="nm">${called.length ? esc(called[called.length - 1]) : all.length ? 'Sẵn sàng!' : 'Nhập danh sách học sinh ở khung bên phải'}</div>
+   <div class="row-c"><button class="btn red" type="button" id="go" style="font-size:20px;min-height:56px;padding:0 32px" ${all.length ? '' : 'disabled'}>🎯 Gọi tên</button>
+   <label class="check"><input type="checkbox" id="norep" ${noRepeat ? 'checked' : ''}> Không gọi lại em đã gọi</label><button class="btn" type="button" id="rs">Làm lại từ đầu</button></div>
+   <p class="faint" style="text-align:center;margin:0">${noRepeat ? `Còn ${pool.length}/${all.length} em chưa được gọi` : `${all.length} học sinh`}</p>
+   <div class="hist">${called.slice(-30).map(n => `<span>${esc(n)}</span>`).join('')}</div>`;
+  $('norep').onchange = e => { noRepeat = e.target.checked; pickDraw(); };
+  $('rs').onclick = () => { resetPick(); pickDraw(); };
+  $('go').onclick = () => {
+    if (rolling) return; const all2 = names(); if (!all2.length) return;
+    if (noRepeat && !pool.length) { pool = all2.slice(); called = []; toast('Đã gọi hết lớp, bắt đầu vòng mới.'); }
+    const src = noRepeat ? pool : all2, el = $('nm'); rolling = true; el.classList.add('roll');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; let k = 0, steps = reduce ? 1 : 18;
+    const tick = () => {
+      el.textContent = src[Math.floor(Math.random() * src.length)];
+      if (++k < steps) return setTimeout(tick, 30 + k * 5);
+      const i = Math.floor(Math.random() * src.length), name = src[i];
+      if (noRepeat) pool.splice(i, 1); called.push(name); rolling = false; pickDraw();
+    };
+    tick();
+  };
+}
+
+/* ---- đồng hồ ---- */
+let total = 300, left = 300, timer = null, endAt = 0;
+let actx = null;
+function beep() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); [0, .35, .7].forEach(t => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.25, actx.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + t + .3); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + .3); }); } catch (e) {} }
+const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+function paintTime() { const el = $('tm'); if (!el) return; el.textContent = fmt(left); el.className = 'big-time' + (left === 0 ? ' done' : left <= 10 ? ' warn' : ''); const pb = $('pb'); if (pb) pb.style.width = (100 * (total - left) / total) + '%'; }
+function run() { endAt = Date.now() + left * 1000; clearInterval(timer); timer = setInterval(() => { left = Math.max(0, Math.round((endAt - Date.now()) / 1000)); paintTime(); if (!left) { clearInterval(timer); timer = null; beep(); if (tab === 'timer') timerDraw(); } }, 250); }
+function timerDraw() {
+  stage.innerHTML = fsBtn + `<div class="big-time" id="tm"></div><div style="height:10px;background:var(--soft);border-radius:99px;overflow:hidden;max-width:720px;width:100%;align-self:center"><div id="pb" style="height:100%;background:var(--red);width:0"></div></div>
+   <div class="row-c"><button class="btn red" type="button" id="ss" style="font-size:20px;min-height:56px;padding:0 32px">${timer ? '⏸ Tạm dừng' : left === 0 ? '↺ Đặt lại' : '▶ Bắt đầu'}</button><button class="btn" type="button" id="rt">↺ Đặt lại</button></div>
+   <div class="row-c">${[1, 2, 3, 5, 10, 15, 45].map(m => `<button class="chip" type="button" data-m="${m}">${m} phút</button>`).join('')}<span style="display:inline-flex;gap:6px;align-items:center"><input id="cm" type="number" min="1" max="180" placeholder="Phút" style="width:80px;min-height:40px;padding:0 8px;border:1px solid #D5DCEA;border-radius:10px;font:inherit"><input id="cs" type="number" min="0" max="59" placeholder="Giây" style="width:80px;min-height:40px;padding:0 8px;border:1px solid #D5DCEA;border-radius:10px;font:inherit"><button class="btn" type="button" id="set" style="min-height:40px">Đặt</button></span></div>`;
+  paintTime();
+  const setT = s => { clearInterval(timer); timer = null; total = left = Math.max(1, s); timerDraw(); };
+  stage.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setT(+b.dataset.m * 60));
+  $('set').onclick = () => setT((+$('cm').value || 0) * 60 + (+$('cs').value || 0));
+  $('rt').onclick = () => setT(total);
+  $('ss').onclick = () => { if (left === 0) return setT(total); if (timer) { clearInterval(timer); timer = null; } else { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} run(); } timerDraw(); };
+}
+
+/* ---- chia nhóm ---- */
+let gMode = 'count', gNum = 4, groups = null;
+function groupDraw() {
+  const all = names();
+  stage.innerHTML = fsBtn + `<div class="row-c"><label class="check"><input type="radio" name="gm" value="count" ${gMode === 'count' ? 'checked' : ''}> Số nhóm</label><label class="check"><input type="radio" name="gm" value="size" ${gMode === 'size' ? 'checked' : ''}> Số em mỗi nhóm</label>
+   <input id="gn" type="number" min="1" max="60" value="${gNum}" style="width:90px;min-height:44px;padding:0 10px;border:1px solid #D5DCEA;border-radius:10px;font:inherit;font-size:18px">
+   <button class="btn red" type="button" id="mk" style="font-size:18px;min-height:50px;padding:0 24px" ${all.length ? '' : 'disabled'}>👥 Chia nhóm</button>${groups ? '<button class="btn" type="button" id="cp">Sao chép</button>' : ''}</div>
+   ${all.length ? '' : '<p class="empty">Nhập danh sách học sinh ở khung bên phải.</p>'}
+   ${groups ? `<div class="groups">${groups.map((g, i) => `<div class="grp"><b>Nhóm ${i + 1} <span class="faint" style="font-size:14px;font-weight:600">(${g.length})</span></b>${g.map(esc).join('<br>')}</div>`).join('')}</div>` : ''}`;
+  stage.querySelectorAll('[name=gm]').forEach(r => r.onchange = e => { gMode = e.target.value; });
+  $('gn').oninput = e => { gNum = Math.max(1, +e.target.value || 1); };
+  $('mk').onclick = () => {
+    const a = names().sort(() => Math.random() - .5), k = gMode === 'count' ? Math.min(gNum, a.length) : Math.max(1, Math.ceil(a.length / gNum));
+    groups = Array.from({ length: k }, () => []); a.forEach((n, i) => groups[i % k].push(n)); groupDraw();
+  };
+  $('cp') && ($('cp').onclick = async () => { const t = groups.map((g, i) => `Nhóm ${i + 1}: ${g.join(', ')}`).join('\n'); try { await navigator.clipboard.writeText(t); toast('Đã sao chép danh sách nhóm.'); } catch (e) { prompt('Sao chép:', t); } });
+}
+function draw() { tab === 'pick' ? pickDraw() : tab === 'timer' ? timerDraw() : groupDraw(); }
+draw();
+</script>
+</body>
+</html>

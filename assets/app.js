@@ -20,7 +20,7 @@ export const NAV = [
     ['THEO LỚP', GRADES.map(([l, g]) => [l, 'flashcards.html?lop=' + g])],
     ['CHỦ ĐỀ', [['Từ vựng ôn thi vào 10', 'flashcards.html?lop=vao10'], ['Từ vựng ôn thi TN THPT', 'flashcards.html?lop=thpt'], ['Từ vựng IELTS', 'flashcards.html?lop=ielts'], ['Động từ bất quy tắc', 'flashcards.html?lop=bqt'], ['Cụm động từ', 'flashcards.html?lop=cdt']]]] },
   { key: 'gv', label: 'Góc giáo viên', href: 'goc-giao-vien.html', right: true, cols: [
-    ['CÔNG CỤ', [['Tạo đề', 'tao-de.html'], ['Đề của tôi', 'de-cua-toi.html'], ['Chế độ giảng dạy', 'de-cua-toi.html'], ['Công cụ AI soạn bài', 'ai-soan-bai.html'], ['AI chấm Writing & Speaking', 'ai-cham-bai.html'], ['Tài liệu giáo viên', 'tai-lieu-giao-vien.html']]]] }
+    ['CÔNG CỤ', [['Tạo đề', 'tao-de.html'], ['Đề của tôi', 'de-cua-toi.html'], ['Chế độ giảng dạy', 'de-cua-toi.html'], ['Trộn đề trắc nghiệm', 'tron-de.html'], ['Tiện ích giảng dạy', 'tien-ich.html'], ['Công cụ AI soạn bài', 'ai-soan-bai.html'], ['AI chấm Writing & Speaking', 'ai-cham-bai.html'], ['Tài liệu giáo viên', 'tai-lieu-giao-vien.html']]]] }
 ];
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

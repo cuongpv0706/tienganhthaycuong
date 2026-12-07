@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trộn đề trắc nghiệm – Tiếng Anh Thầy Cường</title>
+<meta name="description" content="Tiếng Anh Thầy Cường – website dạy và học tiếng Anh miễn phí: luyện đề, flashcards, học liệu và công cụ cho giáo viên.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main id="main">
+<div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="goc-giao-vien.html">Góc giáo viên</a><span aria-hidden="true">›</span><b>Trộn đề trắc nghiệm</b></nav>
+<div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Trộn đề trắc nghiệm</h1><span class="tag navy" style="border-radius:99px;padding:4px 12px">Dành cho giáo viên</span></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Tạo nhiều mã đề từ một đề gốc: trộn thứ tự câu hỏi và phương án, xuất file Word kèm bảng đáp án.</p></div>
+<div class="wrap" style="padding-bottom:72px"><div class="card" id="gate"><p class="muted">Đang kiểm tra tài khoản…</p></div><div id="content" class="hide">
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px;align-items:start">
+ <div class="card" style="gap:14px"><h3 style="margin:0">1. Chọn đề gốc</h3>
+  <div class="chips" id="srcTabs"><button type="button" class="chip on" data-s="mine">Từ Đề của tôi</button><button type="button" class="chip" data-s="word">Tải file Word</button><button type="button" class="chip" data-s="paste">Dán nội dung</button></div>
+  <div id="srcMine"><label class="field">Đề<select id="mineSel"><option value="">Đang tải…</option></select></label></div>
+  <div id="srcWord" class="hide"><button class="btn primary" type="button" id="word">📄 Chọn file Word (.docx)</button><input type="file" id="wordIn" accept=".docx" hidden><p class="faint" style="margin:8px 0 0;font-size:14px">Tô màu nền (highlight) phương án đúng, hoặc để bảng ĐÁP ÁN: 1B 2C… ở cuối file.</p></div>
+  <div id="srcPaste" class="hide"><label class="field">Nội dung đề<textarea id="src" rows="10" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px" placeholder="Dán đề theo cách viết của trang Tạo đề."></textarea></label></div>
+  <div id="srcInfo" class="faint"></div>
+ </div>
+ <form class="card" id="cfg" style="gap:12px"><h3 style="margin:0">2. Thiết lập</h3>
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><label class="field">Số mã đề<input name="n" type="number" min="1" max="24" value="4" required></label><label class="field">Mã đề đầu tiên<input name="start" type="number" min="1" value="101" required></label></div>
+  <label class="field">Hoặc tự ghi các mã đề<input name="codes" placeholder="Ví dụ: 132, 209, 357, 485 (để trống thì dùng 101, 102…)"></label>
+  <label class="check"><input type="checkbox" name="mixQ" checked> Trộn thứ tự câu hỏi <small class="faint">(trong từng phần; phần có đoạn văn giữ nguyên thứ tự)</small></label>
+  <label class="check"><input type="checkbox" name="mixO" checked> Trộn phương án A, B, C, D <small class="faint">(trừ câu có "All of the above", "Both A and B"…)</small></label>
+  <label class="field">Tên trường / Sở (mỗi dòng một dòng)<textarea name="school" rows="2" placeholder="SỞ GD&ĐT HẢI DƯƠNG&#10;TRƯỜNG THCS & THPT MARIE CURIE"></textarea></label>
+  <label class="field">Tên đề<input name="title" placeholder="ĐỀ KIỂM TRA GIỮA HỌC KỲ I"></label>
+  <div class="grid" style="grid-template-columns:2fr 1fr;gap:12px"><label class="field">Môn / lớp<input name="subject" placeholder="Môn: Tiếng Anh 9"></label><label class="field">Thời gian (phút)<input name="minutes" type="number" min="5" max="240" value="45"></label></div>
+  <button class="btn red" type="submit">🔀 Trộn đề</button>
+ </form>
+</div>
+<div id="out" style="margin-top:22px"></div></div></div>
+</main>
+<script type="module">
+import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
+import * as D from './assets/data.js';
+const S = init('gv');
+
+const gate = document.getElementById('gate'), content = document.getElementById('content');
+onUser(s => {
+  const ok = s.role === 'teacher' || s.role === 'admin';
+  content.classList.toggle('hide', !ok); gate.classList.toggle('hide', ok);
+  if (!s.user) gate.innerHTML = `<h3>Dành cho tài khoản giáo viên</h3><p>Thầy cô đăng nhập bằng Google, đánh dấu "Tôi là giáo viên" để gửi yêu cầu. Thầy Cường duyệt xong sẽ mở quyền.</p><button class="btn primary" type="button" data-login style="align-self:flex-start">Đăng nhập với Google</button>`;
+  else if (!ok) gate.innerHTML = s.profile?.teacherRequest ? '<h3>Yêu cầu tài khoản giáo viên đang chờ duyệt</h3><p>Thầy Cường duyệt xong, thầy cô tải lại trang là dùng được.</p>' : '<h3>Tài khoản của em là tài khoản học sinh</h3><p>Nếu thầy cô là giáo viên, vào <a href="ca-nhan.html">Trang cá nhân</a> để gửi yêu cầu tài khoản giáo viên.</p>';
+});
+import { list, getOne, save, remove } from './assets/db.js';
+const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
+let started = false;
+onUser(s => { if (started || !(s.role === 'teacher' || s.role === 'admin')) return; started = true; start(s.user); });
+
+import { parseExam } from './assets/exam-parse.js';
+import { bindWordUpload } from './assets/word-import.js';
+import { makeVersion, answers, docxAll, docxOne, docxKey } from './assets/shuffle.js';
+import { download } from './assets/docx-write.js';
+let parts = null, srcName = '', versions = [], codes = [], headInfo = {};
+const $ = id => document.getElementById(id), cfg = $('cfg'), KEY = 'tron-de:head';
+try { const h = JSON.parse(localStorage.getItem(KEY) || '{}'); ['school', 'title', 'subject'].forEach(k => { if (h[k]) cfg[k].value = h[k]; }); } catch (e) {}
+function setParts(p, name, minutes) {
+  parts = p; srcName = name;
+  const n = p ? p.reduce((a, x) => a + x.qs.length, 0) : 0;
+  $('srcInfo').innerHTML = p ? `<b style="color:var(--ok)">✓ ${esc(name)}: ${n} câu, ${p.length} phần</b>` : '';
+  if (minutes) cfg.minutes.value = minutes;
+}
+function fromText(t, name) {
+  const r = parseExam(t);
+  if (!r.total) { setParts(null); $('srcInfo').innerHTML = '<span style="color:var(--red)">Chưa tìm thấy câu hỏi nào.</span>'; return; }
+  setParts(r.parts, name);
+  if (r.errors.length) $('srcInfo').innerHTML += `<br><span style="color:var(--red)">⚠ ${r.errors.length} lỗi: ${esc(r.errors.slice(0, 3).join('; '))}${r.errors.length > 3 ? '…' : ''}</span><br><span class="faint">Câu chưa có đáp án sẽ tính là A. Nên sửa đề trong Tạo đề trước khi trộn.</span>`;
+}
+async function start(u) {
+  $('srcTabs').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; document.querySelectorAll('#srcTabs .chip').forEach(c => c.classList.toggle('on', c === b)); ['mine', 'word', 'paste'].forEach(k => $('src' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hide', k !== b.dataset.s)); };
+  let mine = [];
+  try { mine = await list(`users/${u.uid}/exams`, {}, { fresh: true }); } catch (e) {}
+  $('mineSel').innerHTML = '<option value="">— Chọn một đề —</option>' + mine.map(e => `<option value="${e.id}">${esc(e.title)} (${e.count} câu)</option>`).join('') + (mine.length ? '' : '<option disabled>Chưa có đề. Hãy tạo đề hoặc tải file Word.</option>');
+  $('mineSel').onchange = e => { const x = mine.find(y => y.id === e.target.value); if (x) setParts(JSON.parse(x.data), x.title, x.minutes); else setParts(null); if (x && !cfg.title.value) cfg.title.value = x.title.toUpperCase(); };
+  const ta = $('src'); let tm; ta.addEventListener('input', e => { if (e.isTrusted) delete ta.dataset.name; clearTimeout(tm); tm = setTimeout(() => ta.value.trim() ? fromText(ta.value, ta.dataset.name || 'Đề đã dán') : setParts(null), 300); });
+  bindWordUpload($('word'), $('wordIn'), ta, { toast, onDone: (r, file) => { ta.dataset.name = file.name; fromText(r.text, file.name); if (r.title && !cfg.title.value) cfg.title.value = r.title.toUpperCase(); } });
+  // Đề tải từ Word được điền vào ô "Dán nội dung" để thầy cô sửa nếu cần
+  cfg.onsubmit = e => {
+    e.preventDefault();
+    if (!parts) return toast('Thầy cô chọn đề gốc trước.', true);
+    const d = Object.fromEntries(new FormData(cfg));
+    codes = d.codes.trim() ? d.codes.split(/[,;\s]+/).filter(Boolean) : Array.from({ length: Math.min(24, Math.max(1, +d.n)) }, (_, i) => String(+d.start + i));
+    if (new Set(codes).size !== codes.length) return toast('Các mã đề bị trùng nhau.', true);
+    headInfo = { school: d.school.trim(), title: d.title.trim(), subject: d.subject.trim(), minutes: d.minutes };
+    try { localStorage.setItem(KEY, JSON.stringify(headInfo)); } catch (e) {}
+    versions = codes.map(() => makeVersion(parts, { qs: !!d.mixQ, opts: !!d.mixO }));
+    show();
+  };
+}
+const fname = s => (s || 'de').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'de';
+function show() {
+  const keys = versions.map(answers), n = keys[0].length;
+  $('out').innerHTML = `<div class="card" style="gap:14px"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h3 style="margin:0">3. Kết quả: ${codes.length} mã đề × ${n} câu</h3>
+    <div style="margin-left:auto;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="button" id="again">🔀 Trộn lại</button><button class="btn red" type="button" id="dlAll">⬇ Tải tất cả mã đề (Word)</button><button class="btn primary" type="button" id="dlKey">⬇ Tải bảng đáp án (Word)</button></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Câu</th>${codes.map(c => `<th>Mã ${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: n }, (_, i) => `<tr><td><b>${i + 1}</b></td>${keys.map(k => `<td>${k[i]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="faint" style="align-self:center">Tải riêng từng mã đề:</span>${codes.map((c, i) => `<button class="btn" type="button" style="min-height:36px;padding:0 12px" data-one="${i}">Mã ${esc(c)}</button>`).join('')}</div>
+    <small class="faint">Phân bố đáp án mã ${esc(codes[0])}: ${'ABCD'.split('').map(L => `${L}: ${keys[0].filter(x => x === L).length}`).join(' · ')}</small></div>`;
+  const base = fname(headInfo.title || srcName);
+  $('again').onclick = () => cfg.requestSubmit();
+  $('dlAll').onclick = () => download(docxAll(versions, codes, headInfo), `${base}_${codes.length}-ma-de.docx`);
+  $('dlKey').onclick = () => download(docxKey(versions, codes, headInfo), `${base}_dap-an.docx`);
+  $('out').querySelectorAll('[data-one]').forEach(b => b.onclick = () => { const i = +b.dataset.one; download(docxOne(versions[i], codes[i], headInfo), `${base}_ma-${fname(codes[i])}.docx`); });
+  $('out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>

@@ -151,3 +151,4 @@ details>summary::-webkit-details-marker{display:none}
 .brand b,.brand small{white-space:nowrap}
 .hero .left{flex:1 1 560px}.hero .right{flex:0 1 560px}
 @media(min-width:1600px){.hero h1{font-size:60px}.hero p{font-size:19px;max-width:640px}}
+.acct .google .who{max-width:none;overflow:visible}
