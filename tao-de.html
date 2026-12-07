@@ -25,7 +25,8 @@
  </div><datalist id="folders"></datalist>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
   <div style="display:flex;flex-direction:column;gap:8px"><label class="field">Nội dung đề<textarea name="src" rows="24" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px" placeholder="Dán đề từ Word vào đây. Cách viết xem ở khung bên phải."></textarea></label>
-   <button class="btn" type="button" id="sample" style="align-self:flex-start">Chèn đề mẫu để xem cách viết</button></div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" type="button" id="word">📄 Tải file Word (.docx)</button><input type="file" id="wordIn" accept=".docx" hidden><button class="btn" type="button" id="sample">Chèn đề mẫu để xem cách viết</button></div>
+   <small class="faint">File Word: <b>tô màu nền (highlight) phương án đúng</b> như trang MCS, hoặc để bảng <b>ĐÁP ÁN: 1B 2C…</b> ở cuối file. Sau khi tải lên, thầy cô xem lại ở khung bên phải và sửa trực tiếp trong ô này.</small></div>
   <div class="card" style="background:var(--bg)" id="pv"></div>
  </div>
  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn red" type="submit" data-go="">Lưu đề</button><button class="btn primary" type="submit" data-go="day">Lưu và mở Giảng dạy</button><a class="btn" href="de-cua-toi.html">Đề của tôi</a></div>
@@ -49,11 +50,17 @@ let started = false;
 onUser(s => { if (started || !(s.role === 'teacher' || s.role === 'admin')) return; started = true; start(s.user); });
 const LV = { ...D.LEVELS, khac: 'Khác' }, LOPS = ['6','7','8','9','10','11','12','vao10','thpt','ielts','khac'];
 import { bindPreview, SAMPLE } from './assets/exam-editor.js';
+import { bindWordUpload } from './assets/word-import.js';
 async function start(u) {
   const f = document.getElementById('ef'), col = `users/${u.uid}/exams`;
   let id = param('id'), x = null;
   f.lop.innerHTML = LOPS.map(k => `<option value="${k}">${LV[k]}</option>`).join(''); f.lop.value = '9';
   const preview = bindPreview(f.src, document.getElementById('pv'));
+  bindWordUpload(document.getElementById('word'), document.getElementById('wordIn'), f.src, { titleInput: f.title, toast, onDone: (r, file) => {
+    const p = preview(); if (!p) return;
+    const miss = p.errors.filter(e => /chưa có đáp án/.test(e)).length;
+    toast(`Đã đọc "${file.name}": ${p.total} câu, ${p.parts.length} phần.` + (miss ? ` ${miss} câu chưa có đáp án.` : '') + (r.images ? ` File có ${r.images} hình, web chưa nhập được hình.` : ''), !!(miss || r.images));
+  } });
   document.getElementById('sample').onclick = () => { if (f.src.value.trim() && !confirm('Thay nội dung đang có bằng đề mẫu?')) return; f.src.value = SAMPLE; preview(); };
   list(col, {}, { fresh: true }).then(a => { document.getElementById('folders').innerHTML = [...new Set(a.map(e => e.folder).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join(''); }).catch(() => {});
   if (id) {

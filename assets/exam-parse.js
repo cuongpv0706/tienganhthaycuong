@@ -15,16 +15,18 @@
 // Viết **chữ đậm** để in đậm.
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[u\](.+?)\[\/u\]/gi, '<u>$1</u>');
 const L = 'ABCD';
 
 export function parseExam(text) {
   const lines = String(text || '').replace(/\r/g, '').split('\n').map(l => l.replace(/ /g, ' ').trim());
   const parts = [], errors = [], key = {};
   let part = null, q = null, inPass = false, pass = [];
-  const newPart = name => { part = { name: name || `Phần ${parts.length + 1}`, topic: '', instr: '', passage: '', qs: [] }; part.topic = part.name.replace(/^Phần\s*\d+\s*[·:.\-–]\s*/i, '') || part.name; parts.push(part); q = null; };
+  const newPart = name => { part = { name: name || `Phần ${parts.length + 1}`, topic: '', instr: '', passage: '', auto: [], qs: [] }; part.topic = part.name.replace(/^Phần\s*\d+\s*[·:.\-–]\s*/i, '') || part.name; parts.push(part); q = null; };
   const ensurePart = () => { if (!part) newPart(''); };
-  const addOpt = (letter, txt, star) => { if (!q) return; const i = L.indexOf(letter.toUpperCase()); q.opts[i] = txt.trim(); if (star) q.ans = i; };
+  const OPT = /^\*?\s*[A-D]\s*[.)]\s+/i;
+  const optLine = l => { for (const sgm of l.split(/(?=(?:^|\s)\*?\s*[A-D]\s*[.)]\s+)/i).map(s => s.trim()).filter(Boolean)) { const mm = sgm.match(/^(\*?)\s*([A-D])\s*[.)]\s+(.*)$/i); if (mm) addOpt(mm[2], mm[3], !!mm[1]); } };
+  const addOpt = (letter, txt, star) => { if (!q) return; const i = L.indexOf(letter.toUpperCase()); q.opts[i] = txt.trim(); if (star) { if (q.starred && q.ans !== i) q.multi = true; q.ans = i; q.starred = true; } };
 
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
@@ -47,25 +49,30 @@ export function parseExam(text) {
       continue;
     }
     if ((m = l.match(/^#\s*(.+)$/))) { newPart(m[1].trim()); continue; }
-    if ((m = l.match(/^(?:câu\s*)?(\d+)\s*[.):]\s*(.*)$/i))) {
-      ensurePart(); q = { no: +m[1], text: m[2], opts: [], ans: null, exp: '' }; part.qs.push(q); continue;
+    if ((m = l.match(/^(?:câu|question|q)?\s*(\d+)\s*[.):]\s*(.*)$/i))) {
+      ensurePart(); q = { no: +m[1], text: m[2], opts: [], ans: null, exp: '' }; part.qs.push(q);
+      if (OPT.test(m[2])) { q.text = ''; optLine(m[2]); }                       // "Question 6. A. … B. …" trên cùng dòng
+      continue;
     }
     if ((m = l.match(/^đáp án\s*[:：]\s*([A-D])\b/i))) { if (q) q.ans = L.indexOf(m[1].toUpperCase()); continue; }
     if ((m = l.match(/^(?:giải thích|lời giải|explanation)\s*[:：]\s*(.*)$/i))) { if (q) q.exp = (q.exp ? q.exp + ' ' : '') + m[1]; continue; }
     // phương án: có thể nhiều phương án trên một dòng
-    if (q && /^\*?\s*[A-D]\s*[.)]\s+/i.test(l)) {
-      const segs = l.split(/(?=(?:^|\s)\*?\s*[A-D]\s*[.)]\s+)/i).map(s => s.trim()).filter(Boolean);
-      for (const sgm of segs) { const mm = sgm.match(/^(\*?)\s*([A-D])\s*[.)]\s+(.*)$/i); if (mm) addOpt(mm[2], mm[3], !!mm[1]); }
-      continue;
-    }
+    if (q && OPT.test(l)) { optLine(l); continue; }
     if (q && !q.opts.length) { q.text += ' ' + l; continue; }               // câu hỏi dài nhiều dòng
     if (q && q.exp) { q.exp += ' ' + l; continue; }                          // lời giải nhiều dòng
     ensurePart();
-    if (!part.qs.length) part.instr = part.instr ? part.instr + ' ' + l : l;  // hướng dẫn
+    if (!part.qs.length) { if (!part.instr) part.instr = l; else part.auto.push(l); }   // hướng dẫn, rồi đoạn văn
+    else if (q && q.opts.length >= 2) { newPart(''); part.instr = l; }                  // hướng dẫn mới sau câu hỏi → phần mới
     else errors.push(`Dòng ${i + 1} không hiểu được: "${l.slice(0, 60)}"`);
   }
 
   let total = 0;
+  const passHtml = paras => { let html = ''; paras = paras.slice(); if (paras.length > 1 && paras[0].length < 80 && !/[.!?:]$/.test(paras[0])) html += `<h3>${rich(paras.shift())}</h3>`; return html + paras.map(x => `<p>${rich(x)}</p>`).join(''); };
+  parts.forEach(p => {
+    if (p.passage || !p.auto.length) return;
+    if (p.auto.length === 1 && p.auto[0].length < 160) { p.instr += ' ' + p.auto[0]; return; }  // hướng dẫn 2 dòng
+    p.passage = passHtml(p.auto);
+  });
   const out = parts.filter(p => p.qs.length).map(p => ({
     name: p.name, topic: p.topic, instr: rich(p.instr), passage: p.passage,
     qs: p.qs.map(x => {
@@ -74,6 +81,7 @@ export function parseExam(text) {
       const opts = x.opts.filter(o => o != null);
       if (opts.length < 2) errors.push(`Câu ${x.no}: cần ít nhất 2 phương án A, B…`);
       if (x.ans == null) errors.push(`Câu ${x.no}: chưa có đáp án (thêm dấu * hoặc dòng "Đáp án: B").`);
+      else if (x.multi) errors.push(`Câu ${x.no}: có nhiều phương án được đánh dấu đúng, kiểm tra lại.`);
       else if (x.ans >= opts.length) errors.push(`Câu ${x.no}: đáp án ${L[x.ans]} không có trong các phương án.`);
       const text = x.text.trim() || `(${x.no})`;
       return [rich(text), opts.map(rich), x.ans ?? 0, rich(x.exp)];
