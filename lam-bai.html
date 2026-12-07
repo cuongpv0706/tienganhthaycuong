@@ -194,6 +194,7 @@ body.shield #exam{filter:blur(22px);pointer-events:none;user-select:none}
 
 <script>
 window.__boot=function(EXAM){
+window.__replay=r=>{MARKS.length=0;Object.assign(S,{graded:true,grading:false,okMap:r.ok||null,noReview:!r.showAnswers,mode:r.mode==='luyen'?'luyen':'thi',part:0,a:r.answers||{},f:{},tried:{},shown:{},chk:{},done:false,review:false,filter:'all',cur:0,left:Math.max(0,DUR-(r.used||0)),leave:r.leaves||0,replay:true});submit();const ag=$('rAgain');if(ag)ag.style.display='none'};
 window.__answers=()=>Q.filter(q=>S.a[q.n]!=null&&S.a[q.n]!=='').map(q=>[q.n,S.a[q.n]]);
 window.__fillAnswers=parts=>{let n=0;parts.forEach((p,pi)=>p.qs.forEach((q,qi)=>{const o=Q[n++];if(o){o.ans=q[2];o.exp=q[3]||'';if(P[pi]&&P[pi].qs[qi]){P[pi].qs[qi][2]=q[2];P[pi].qs[qi][3]=q[3]}}}))};
 const P=EXAM?EXAM.parts:[
@@ -445,6 +446,21 @@ if (prev) {
       onlyModes(['thi']);
       window.__serverGrade = p => api('submit', { method: 'POST', body: { src: 'assign', ref: giao, ...p } });
     }
+  }
+} else if (P.get('xem')) {
+  /* ---- Xem lại một lượt làm bài đã nộp ---- */
+  const u = await firstUser;
+  if (!u) fail('Em cần đăng nhập để xem lại bài làm.', '<a href="ca-nhan.html">← Về Trang cá nhân</a>');
+  else {
+    try {
+      const r = await api('my/results/' + encodeURIComponent(P.get('xem')));
+      exam = { title: r.title, lop: r.lop };
+      window.__boot({ title: r.title, minutes: r.minutes, parts: r.data });
+      document.title = 'Bài làm: ' + r.title + ' – Tiếng Anh Thầy Cường'; $('hdTitle').textContent = r.title;
+      window.__replay(r);
+      modes()?.classList.add('hide'); $('stT').textContent = r.title; $('stL').textContent = 'Bài làm ngày ' + new Date(r.createdAt).toLocaleString('vi-VN') + ' · ' + r.score + ' điểm'; $('stN').innerHTML = '<a href="lam-bai.html?xem=' + r.id + '">Xem lại phiếu điểm</a> · <a href="ca-nhan.html">← Về Trang cá nhân</a>';
+      const rh = $('rHome'); if (rh) { rh.textContent = '← Về Trang cá nhân'; rh.onclick = e => { e.stopPropagation(); location.href = 'ca-nhan.html'; }; }
+    } catch (e) { fail(e.message || 'Không mở được bài làm.', '<a href="ca-nhan.html">← Về Trang cá nhân</a>'); }
   }
 } else if (!id && !mine) {
   window.__boot(null);

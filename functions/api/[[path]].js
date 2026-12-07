@@ -115,6 +115,16 @@ export async function onRequest(ctx) {
     /* ================= Đề riêng của giáo viên + từ vựng ================= */
     if (a === 'my') {
       need();
+      if (b === 'results' && M === 'GET' && c) {
+        const r = await D.prepare('SELECT * FROM results WHERE id=? AND uid=?').bind(c, me.uid).first(); if (!r) return err(404, 'Không tìm thấy bài làm');
+        let parts = null, show = true, minutes = 45, lop = r.lop;
+        if (r.src === 'pub') { const e = await D.prepare("SELECT body,meta,lop FROM content WHERE id=? AND kind='exam'").bind(r.ref).first(); if (e) { parts = parse(e.body, []); minutes = parse(e.meta, {}).minutes || 30; } }
+        else if (r.src === 'assign') { const as = await D.prepare('SELECT data,show_answers,minutes FROM assignments WHERE id=?').bind(r.ref).first(); if (as) { parts = parse(as.data, []); show = !!as.show_answers; minutes = as.minutes; } }
+        if (!parts) return err(404, 'Đề của bài làm này đã bị xóa nên không xem lại được');
+        const answers = parse(r.answers, {}), g = grade(parts, answers);
+        return json({ id: r.id, src: r.src, ref: r.ref, title: r.title, lop, mode: r.mode, minutes, used: r.used, leaves: r.leaves, score: r.score, createdAt: r.created_at, answers, showAnswers: show,
+          ok: Object.fromEntries(Object.entries(g.detail).map(([k, v]) => [k, v.ok])), data: show ? parts : strip(parts) });
+      }
       if (b === 'results' && M === 'GET') { const { results } = await D.prepare('SELECT id,src,ref,title,lop,mode,right_n,total,score,used,leaves,created_at FROM results WHERE uid=? ORDER BY created_at DESC LIMIT 300').bind(me.uid).all(); return json({ items: results.map(r => ({ id: r.id, src: r.src, examId: r.ref, title: r.title, lop: r.lop, mode: r.mode, right: r.right_n, total: r.total, score: r.score, used: r.used, leaves: r.leaves, createdAt: r.created_at })) }); }
       if (b === 'words') {
         if (M === 'GET') { const { results } = await D.prepare('SELECT * FROM words WHERE owner=? ORDER BY created_at DESC LIMIT 1000').bind(me.uid).all(); return json({ items: results.map(w => ({ id: w.id, term: w.term, ipa: w.ipa, mean: w.mean, from: w.src, createdAt: w.created_at })) }); }
