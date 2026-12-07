@@ -79,12 +79,28 @@ async function exams() {
 /* ---- Giao bài qua link ---- */
 const LINK = id => location.origin + '/lam-bai.html?giao=' + id;
 const dt = v => { const d = new Date(v - new Date().getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
-function shareBox(id, title) {
-  const link = LINK(id);
-  return `<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center"><img alt="Mã QR" width="160" height="160" style="border:1px solid var(--line);border-radius:12px;background:#fff" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=8&data=${encodeURIComponent(link)}">
-   <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:8px"><b style="color:var(--navy)">${esc(title)}</b><span class="muted" style="font-size:14px">Mã bài: <b style="font-size:20px;letter-spacing:.1em;color:var(--red)">${id}</b></span>
-   <input readonly value="${link}" style="min-height:42px;padding:0 10px;border:1px solid #D5DCEA;border-radius:10px;font:inherit;font-size:14px" onclick="this.select()">
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-copy="${link}">Sao chép link</button><a class="btn" href="ket-qua.html?giao=${id}">Xem kết quả</a></div></div></div>`;
+function shareBox(id, title, head) {
+  const link = LINK(id), qr = `https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=10&data=${encodeURIComponent(link)}`;
+  return `<style>.sh{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;width:100%}
+   .sh .x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;background:var(--bg);color:var(--mute);font-size:22px;line-height:1;cursor:pointer}
+   .sh .ok{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:var(--okbg);color:var(--ok);font-weight:700;font-size:14px}
+   .sh h2{margin:0;font-size:20px;line-height:1.35;color:var(--navy);max-width:420px}
+   .sh .qr{padding:12px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 6px 20px rgba(18,53,127,.08)}
+   .sh .qr img{display:block;width:200px;height:200px}
+   .sh .code{display:flex;flex-direction:column;align-items:center;gap:2px}.sh .code small{color:var(--mute);font-size:13px}
+   .sh .code b{font-size:34px;letter-spacing:.22em;color:var(--red);font-family:ui-monospace,Consolas,monospace;padding-left:.22em}
+   .sh .lk{display:flex;width:100%;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+   .sh .lk input{flex:1;min-width:0;border:0;padding:0 12px;min-height:46px;font:inherit;font-size:14px;color:var(--mute);background:var(--bg)}
+   .sh .lk button{border:0;padding:0 16px;background:var(--navy);color:#fff;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+   .sh .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.sh .acts .btn{justify-content:center}
+   .sh .tip{margin:0;color:var(--mute);font-size:14px;max-width:400px}</style>
+  <div class="sh"><button type="button" class="x" data-x aria-label="Đóng">×</button>
+   ${head ? '<span class="ok">✓ Đã tạo bài giao</span>' : ''}<h2>${esc(title)}</h2>
+   <div class="qr"><img alt="Mã QR mở bài" src="${qr}"></div>
+   <div class="code"><small>Mã bài</small><b>${id}</b></div>
+   <div class="lk"><input readonly value="${link}" onclick="this.select()" aria-label="Link bài giao"><button type="button" data-copy="${link}">Sao chép</button></div>
+   <div class="acts"><a class="btn" href="${qr}" target="_blank" rel="noopener">Mở mã QR to</a><a class="btn red" href="ket-qua.html?giao=${id}">Xem kết quả</a></div>
+   <p class="tip">Gửi link vào nhóm Zalo của lớp, hoặc chiếu mã QR để học sinh quét bằng điện thoại.</p></div>`;
 }
 document.addEventListener('click', async e => { const b = e.target.closest('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); toast('Đã sao chép link. Dán vào nhóm Zalo của lớp.'); } catch (err) { showCopy('Sao chép link giao bài', b.dataset.copy); } });
 function give(x) {
@@ -107,7 +123,7 @@ function give(x) {
     if (cl && cl <= op) return toast('Hạn nộp phải sau thời gian mở bài.', true);
     try {
       const r = await api('assign', { method: 'POST', body: { examId: x.id, title: d.title.trim(), className: d.className.trim(), opensAt: op, closesAt: cl, minutes: +d.minutes, attempts: +d.attempts, showAnswers: !!d.showAnswers } });
-      m.querySelector('.dialog').innerHTML = `<h2 style="margin:0">✓ Đã tạo bài giao</h2><p class="muted" style="margin:0">Gửi link hoặc chiếu mã QR cho học sinh. Học sinh cũng có thể nhập <b>mã bài</b> ở trang Luyện đề.</p>${shareBox(r.id, d.title)}<button class="btn" type="button" data-x style="align-self:flex-end">Đóng</button>`;
+      const dg = m.querySelector('.dialog'); dg.style.position = 'relative'; dg.style.maxWidth = '500px'; dg.innerHTML = shareBox(r.id, d.title, true);
     } catch (err) { toast('Chưa tạo được: ' + err.message, true); }
   };
 }
@@ -121,7 +137,7 @@ async function assigns() {
     : '<div class="card"><p>Chưa giao bài nào. Vào thẻ <b>Đề của tôi</b>, bấm <b>Giao bài</b> ở đề muốn giao.</p></div>';
   pane().onclick = async e => {
     const s = e.target.closest('[data-share]'), c = e.target.closest('[data-close]'), d = e.target.closest('[data-adel]');
-    if (s) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="dialog" style="max-width:560px">${shareBox(s.dataset.share, s.dataset.title)}<button class="btn" type="button" data-x style="align-self:flex-end">Đóng</button></div>`; document.body.appendChild(m); m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-x]')) m.remove(); }); }
+    if (s) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="dialog" style="max-width:500px;position:relative">${shareBox(s.dataset.share, s.dataset.title)}</div>`; document.body.appendChild(m); m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-x]')) m.remove(); }); }
     if (c) { const a = all.find(x => x.id === c.dataset.close); try { await api('assign/' + a.id, { method: 'PUT', body: { closed: !a.closed } }); assigns(); } catch (err) { toast(err.message, true); } }
     if (d) { if (!(await ask('Xóa bài giao?', { message: 'Toàn bộ kết quả của học sinh trong bài này cũng bị xóa và không khôi phục được.', danger: true, ok: 'Xóa bài giao' }))) return; try { await api('assign/' + d.dataset.adel, { method: 'DELETE' }); assigns(); } catch (err) { toast(err.message, true); } }
   };

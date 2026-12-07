@@ -207,3 +207,5 @@ html[data-theme=dark] .hero,html[data-theme=dark] .section.white{background:var(
 html[data-theme=dark] .site-footer{background:#0A1020}
 html[data-theme=dark] img[src$="logo.png"]{background:#fff;border-radius:50%}
 html[data-theme=dark] .theme-btn{color:#FFD166}
+@media(max-width:600px){.site-header .wrap{gap:8px}.site-header .brand{min-width:0;flex:1 1 auto}.site-header .brand>span{min-width:0;overflow:hidden}.site-header .brand b,.site-header .brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.site-header .theme-btn{width:40px;height:40px}}
+@media(max-width:400px){.site-header .brand small{display:none}}
