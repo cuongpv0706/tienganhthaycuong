@@ -145,3 +145,9 @@ td{padding:14px 12px;border-top:1px solid #EEF1F7}
 .field textarea{resize:vertical;line-height:1.5}
 .field small code,.field small b{font-weight:700}
 details>summary::-webkit-details-marker{display:none}
+/* Bố cục rộng hơn cho màn hình lớn */
+.wrap{max-width:1480px;padding-left:clamp(16px,3vw,40px);padding-right:clamp(16px,3vw,40px)}
+.site-header .wrap{max-width:1640px}
+.brand b,.brand small{white-space:nowrap}
+.hero .left{flex:1 1 560px}.hero .right{flex:0 1 560px}
+@media(min-width:1600px){.hero h1{font-size:60px}.hero p{font-size:19px;max-width:640px}}
