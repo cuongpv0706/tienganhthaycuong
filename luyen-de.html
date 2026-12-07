@@ -15,7 +15,7 @@
 <div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="luyen-de.html">Luyện đề</a><span aria-hidden="true">›</span><b id="crumbLv">Tất cả</b></nav>
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Luyện đề</h1></div>
 <p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Đề trắc nghiệm theo chuyên đề, làm online và chấm điểm ngay.</p></div>
-<div class="wrap layout"><div class="main" id="main2"></div>
+<div class="wrap layout"><div class="main" id="main2"><p class="muted">Đang tải…</p></div>
 <aside><div class="card" style="background:var(--navy);border-color:var(--navy);color:#fff"><b style="font-size:14px;letter-spacing:.06em;color:#D6E0F5">TIẾN ĐỘ CỦA EM</b><span id="prog" style="font-size:16px">Đăng nhập để lưu điểm và tiến độ.</span></div>
 <div class="card"><h3>Khi bấm "Làm bài", em chọn:</h3><p><b style="color:var(--ink)">Thi thật:</b> đếm giờ, nộp một lần, xem đáp án sau khi nộp.</p><p><b style="color:var(--ink)">Luyện tập:</b> kiểm tra từng câu, xem giải thích ngay.</p></div>
 <div class="card"><h3>Khối lớp khác</h3><div id="others" style="display:flex;flex-direction:column;gap:4px"></div></div></aside></div>
@@ -25,22 +25,46 @@ import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL }
 import * as D from './assets/data.js';
 const S = init('luyen');
 
+import { list, myResults } from './assets/db.js';
+const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
+const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
+const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
+const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 'Sự kiện': 'ok' };
+
+let results = [];
+async function drawExams(box, lop, emptyMsg) {
+  const [exams, docs] = await Promise.all([load('exams', { lop }), load('docs', { lop })]);
+  if (exams === null) { box.innerHTML = FAIL; return; }
+  if (!exams.length) { box.innerHTML = `<div class="list"><p class="empty">${emptyMsg}</p></div>`; return; }
+  const groups = []; exams.forEach(e => { const t = e.topic || 'Đề luyện'; let g = groups.find(x => x.t === t); if (!g) groups.push(g = { t, items: [] }); g.items.push(e); });
+  const best = id => { const r = results.filter(x => x.examId === id && x.mode !== 'day'); return r.length ? Math.max(...r.map(x => x.score)) : null; };
+  box.innerHTML = groups.map((g, gi) => {
+    const th = (docs || []).filter(d => d.type === 'np' && d.topic && d.topic === g.t);
+    return `<details class="list" style="margin-bottom:14px" ${gi < 3 ? 'open' : ''}><summary class="row" style="cursor:pointer;list-style:none"><span class="t"><b style="font-size:18px;color:var(--navy)">${esc(g.t)}</b><small>${th.length ? th.length + ' bài lý thuyết · ' : ''}${g.items.length} đề</small></span></summary>
+    ${th.map(d => `<div class="row"><span class="icon" style="width:36px;height:36px;border-radius:9px">📘</span><span class="t"><b>Lý thuyết: ${esc(d.title)}</b><small>${esc(d.meta || 'Tài liệu')}</small></span><a class="btn" href="${esc(d.url || 'hoc-lieu.html?lop=' + lop)}" target="_blank" rel="noopener">Xem lý thuyết</a></div>`).join('')}
+    ${g.items.map(e => { const b = best(e.id); return `<div class="row"><span class="icon red" style="width:36px;height:36px;border-radius:9px">⏱</span><span class="t"><b>${esc(e.title)}</b><small>${e.count || '?'} câu · ${e.minutes || 30} phút</small></span><span style="font-size:14px;font-weight:700;color:${b == null ? 'var(--faint)' : 'var(--ok)'}">${b == null ? 'Chưa làm' : 'Điểm cao nhất: ' + b}</span><a class="btn red" href="lam-bai.html?id=${e.id}" data-need-login="Đăng nhập để làm bài và lưu điểm">Làm bài</a></div>`; }).join('')}</details>`;
+  }).join('');
+}
+
 const lop = param('lop');
-const others = ['6','7','8','9','10','11','12'].map(k => `<a href="?lop=${k}" style="padding:6px 0">${D.LEVELS[k]}</a>`).join('') + '<a href="on-thi.html?ky=vao10" style="padding:6px 0">Ôn thi vào 10</a><a href="on-thi.html?ky=thpt" style="padding:6px 0">Ôn thi TN THPT</a><a href="ielts.html" style="padding:6px 0">IELTS</a>';
-document.getElementById('others').innerHTML = others;
+document.getElementById('others').innerHTML = ['6','7','8','9','10','11','12'].map(k => `<a href="?lop=${k}" style="padding:6px 0">${D.LEVELS[k]}</a>`).join('') + '<a href="on-thi.html?ky=vao10" style="padding:6px 0">Ôn thi vào 10</a><a href="on-thi.html?ky=thpt" style="padding:6px 0">Ôn thi TN THPT</a><a href="ielts.html" style="padding:6px 0">IELTS</a>';
 const box = document.getElementById('main2');
 if (!lop) {
   box.innerHTML = '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px">' + ['6','7','8','9','10','11','12'].map(k => `<a class="grade" href="?lop=${k}"><span class="tag ${+k > 9 ? 'navy' : ''}">${+k > 9 ? 'THPT' : 'THCS'}</span><b>${D.LEVELS[k]}</b><span class="more">Luyện đề →</span></a>`).join('') + '</div>';
 } else {
   document.getElementById('h1').textContent = 'Luyện đề ' + (D.LEVELS[lop] || '');
   document.getElementById('crumbLv').textContent = D.LEVELS[lop] || '';
-  const topics = D.TOPICS[lop] || [];
-  box.innerHTML = topics.length ? topics.map((t, i) => `<details class="list" style="margin-bottom:14px" ${i < 2 ? 'open' : ''}><summary class="row" style="cursor:pointer;list-style:none"><span class="t"><b style="font-size:18px;color:var(--navy)">${esc(t.title)}</b><small>1 bài lý thuyết · ${t.tests.length} đề</small></span></summary>
-    <div class="row"><span class="icon" style="width:36px;height:36px;border-radius:9px">📘</span><span class="t"><b>Lý thuyết: ${esc(t.theory)}</b><small>Mở trong Học liệu</small></span><a class="btn" href="hoc-lieu.html?lop=${lop}">Xem lý thuyết</a></div>
-    ${t.tests.map(([n, q]) => `<div class="row"><span class="icon red" style="width:36px;height:36px;border-radius:9px">⏱</span><span class="t"><b>${esc(t.theory)} (${n})</b><small>${q} câu hỏi</small></span><span class="faint" style="font-size:14px;font-weight:700">Chưa làm</span><a class="btn red" href="lam-bai.html" data-need-login="Đăng nhập để làm bài">Làm bài</a></div>`).join('')}</details>`).join('') + '<p class="note-sample">Chuyên đề và đề đang là dữ liệu mẫu. Hiện chỉ "Chuyên đề 1 – Đề số 01" có đề thật để thử.</p>'
-    : '<div class="list"><p class="empty">Thầy đang cập nhật đề cho mục này.</p></div>';
+  const go = () => drawExams(box, lop, 'Thầy đang cập nhật đề cho mục này.');
+  go();
+  onUser(async s => {
+    if (!s.user) return;
+    try { results = await myResults(s.user.uid); } catch (e) {}
+    const mine = results.filter(r => r.lop === lop && r.mode !== 'day');
+    document.getElementById('prog').innerHTML = mine.length ? `Em đã làm <b>${new Set(mine.map(r => r.examId)).size}</b> đề ${esc(D.LEVELS[lop])}.<br>Điểm trung bình: <b>${(mine.reduce((a, r) => a + r.score, 0) / mine.length).toFixed(1)}</b>` : 'Em chưa làm đề nào ở mục này. Bắt đầu thôi!';
+    go();
+  });
 }
-onUser(s => { if (s.user) document.getElementById('prog').textContent = 'Điểm và tiến độ của em sẽ hiện ở đây sau khi làm bài.'; });
 </script>
 </body>
 </html>

@@ -12,16 +12,42 @@
 </head>
 <body>
 <main id="main">
+
 <div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="luyen-de.html">Luyện đề</a><span aria-hidden="true">›</span><b>IELTS</b></nav>
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Luyện IELTS</h1></div>
 <p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Luyện theo 4 kỹ năng và làm đề thi thử. Writing, Speaking có AI chấm, 2 lượt mỗi ngày.</p></div>
-<div class="wrap" style="padding-bottom:72px"><div class="chips" id="sk" style="margin-bottom:22px"></div><div id="groups"></div>
+<div class="wrap"><h2 style="font-size:22px;margin:0 0 12px">Đề luyện IELTS</h2><div id="exams" style="margin-bottom:30px"><p class="muted">Đang tải…</p></div></div>
+<div class="wrap" style="padding-bottom:72px"><h2 style="font-size:22px;margin:0 0 12px">Luyện theo kỹ năng</h2><div class="chips" id="sk" style="margin-bottom:22px"></div><div id="groups"></div>
 <p class="note-sample">Đề, bài mẫu và bài nghe IELTS do thầy tự soạn, đang được cập nhật.</p></div>
+
 </main>
 <script type="module">
 import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
 import * as D from './assets/data.js';
 const S = init('luyen');
+
+import { list, myResults } from './assets/db.js';
+const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
+const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
+const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
+const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 'Sự kiện': 'ok' };
+
+let results = [];
+async function drawExams(box, lop, emptyMsg) {
+  const [exams, docs] = await Promise.all([load('exams', { lop }), load('docs', { lop })]);
+  if (exams === null) { box.innerHTML = FAIL; return; }
+  if (!exams.length) { box.innerHTML = `<div class="list"><p class="empty">${emptyMsg}</p></div>`; return; }
+  const groups = []; exams.forEach(e => { const t = e.topic || 'Đề luyện'; let g = groups.find(x => x.t === t); if (!g) groups.push(g = { t, items: [] }); g.items.push(e); });
+  const best = id => { const r = results.filter(x => x.examId === id && x.mode !== 'day'); return r.length ? Math.max(...r.map(x => x.score)) : null; };
+  box.innerHTML = groups.map((g, gi) => {
+    const th = (docs || []).filter(d => d.type === 'np' && d.topic && d.topic === g.t);
+    return `<details class="list" style="margin-bottom:14px" ${gi < 3 ? 'open' : ''}><summary class="row" style="cursor:pointer;list-style:none"><span class="t"><b style="font-size:18px;color:var(--navy)">${esc(g.t)}</b><small>${th.length ? th.length + ' bài lý thuyết · ' : ''}${g.items.length} đề</small></span></summary>
+    ${th.map(d => `<div class="row"><span class="icon" style="width:36px;height:36px;border-radius:9px">📘</span><span class="t"><b>Lý thuyết: ${esc(d.title)}</b><small>${esc(d.meta || 'Tài liệu')}</small></span><a class="btn" href="${esc(d.url || 'hoc-lieu.html?lop=' + lop)}" target="_blank" rel="noopener">Xem lý thuyết</a></div>`).join('')}
+    ${g.items.map(e => { const b = best(e.id); return `<div class="row"><span class="icon red" style="width:36px;height:36px;border-radius:9px">⏱</span><span class="t"><b>${esc(e.title)}</b><small>${e.count || '?'} câu · ${e.minutes || 30} phút</small></span><span style="font-size:14px;font-weight:700;color:${b == null ? 'var(--faint)' : 'var(--ok)'}">${b == null ? 'Chưa làm' : 'Điểm cao nhất: ' + b}</span><a class="btn red" href="lam-bai.html?id=${e.id}" data-need-login="Đăng nhập để làm bài và lưu điểm">Làm bài</a></div>`; }).join('')}</details>`;
+  }).join('');
+}
+
 
 const DATA = { Listening: [['Luyện theo phần thi', ['Part 1','Part 2','Part 3','Part 4']], ['Luyện theo dạng câu hỏi', ['Form / note completion','Multiple choice','Map / plan labelling','Matching']]],
   Reading: [['Luyện theo dạng câu hỏi', ['Multiple choice','True / False / Not Given','Matching headings','Sentence completion','Summary completion','Matching information']], ['Luyện theo bài đọc', ['Passage 1','Passage 2','Passage 3']]],
@@ -34,6 +60,9 @@ function draw() {
 }
 document.getElementById('sk').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { sk = b.dataset.k; draw(); } });
 draw();
+
+const ebox = document.getElementById('exams'), go = () => drawExams(ebox, 'ielts', 'Thầy đang soạn đề IELTS.');
+go(); onUser(async s => { if (s.user) { try { results = await myResults(s.user.uid); } catch (e) {} go(); } });
 </script>
 </body>
 </html>

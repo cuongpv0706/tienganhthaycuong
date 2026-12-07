@@ -12,25 +12,50 @@
 </head>
 <body>
 <main id="main">
-<div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><b>Tin tức</b></nav>
+<div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="tin-tuc.html">Tin tức</a><span aria-hidden="true">›</span><b id="crumbLv"></b></nav>
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Tin tức</h1></div>
 <p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Thông báo, tuyển sinh, kinh nghiệm học và thi tiếng Anh.</p></div>
-<div class="wrap" style="padding-bottom:72px"><div class="chips" id="cats" style="margin-bottom:20px"></div><div class="grid g-fill" id="list"></div>
-<p class="note-sample">Bài viết đang là nội dung mẫu. Thầy đăng bài mới trong trang Quản trị.</p></div>
+<div class="wrap" style="padding-bottom:72px" id="box"><p class="muted">Đang tải…</p></div>
 </main>
 <script type="module">
 import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
 import * as D from './assets/data.js';
 const S = init('tin');
+
+import { list, myResults } from './assets/db.js';
+const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
+const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
+const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
+const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 'Sự kiện': 'ok' };
-let cat = 'Tất cả';
-function draw() {
-  document.getElementById('cats').innerHTML = ['Tất cả', 'Thông báo', 'Tuyển sinh', 'Kinh nghiệm', 'Sự kiện'].map(c => `<button type="button" class="chip ${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('');
-  const items = D.NEWS.filter(n => cat === 'Tất cả' || n.cat === cat);
-  document.getElementById('list').innerHTML = items.map(n => `<article class="card"><span class="tag ${TAG[n.cat] || ''}">${esc(n.cat)}</span><h3>${esc(n.title)}</h3><p>${esc(n.sum)}</p><small class="faint">Thầy Cường</small></article>`).join('') || '<p class="empty">Chưa có bài viết trong mục này.</p>';
+
+const id = param('id'), box = document.getElementById('box');
+const news = await load('news');
+if (news === null) box.innerHTML = FAIL;
+else if (id) {
+  const n = news.find(x => x.id === id);
+  if (!n) box.innerHTML = '<p class="empty">Không tìm thấy bài viết. <a href="tin-tuc.html">Xem tất cả tin</a></p>';
+  else {
+    document.title = n.title + ' – Tiếng Anh Thầy Cường';
+    document.getElementById('h1').textContent = n.title; document.getElementById('crumbLv').textContent = n.cat;
+    document.getElementById('sub').innerHTML = `<span class="tag ${TAG[n.cat] || ''}">${esc(n.cat)}</span> <span class="faint" style="margin-left:8px">${fmtDate(n.createdAt)} · Thầy Cường</span>`;
+    const body = String(n.body || '').split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean)
+      .map(p => /^https?:\/\/\S+$/.test(p) ? `<p><a href="${esc(p)}" target="_blank" rel="noopener">${esc(p)}</a></p>` : `<p>${rich(p)}</p>`).join('');
+    const more = news.filter(x => x.id !== id).slice(0, 3);
+    box.innerHTML = `<article class="card" style="max-width:820px;font-size:17px;line-height:1.75;gap:6px">${n.sum ? `<p style="font-weight:600;color:var(--ink)">${rich(n.sum)}</p>` : ''}${body}</article>
+      ${more.length ? `<h2 style="font-size:22px;margin:36px 0 14px">Tin khác</h2><div class="grid g-fill">${more.map(m => `<a class="card" href="?id=${m.id}"><span class="tag ${TAG[m.cat] || ''}">${esc(m.cat)}</span><h3>${esc(m.title)}</h3><p>${esc(m.sum)}</p></a>`).join('')}</div>` : ''}`;
+  }
+} else {
+  document.getElementById('crumbLv').previousElementSibling?.remove(); document.getElementById('crumbLv').remove();
+  let cat = 'Tất cả';
+  const draw = () => {
+    const items = news.filter(n => cat === 'Tất cả' || n.cat === cat);
+    box.innerHTML = `<div class="chips" style="margin-bottom:20px">${['Tất cả', 'Thông báo', 'Tuyển sinh', 'Kinh nghiệm', 'Sự kiện'].map(c => `<button type="button" class="chip ${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
+      <div class="grid g-fill">${items.map(n => `<a class="card" href="?id=${n.id}"><span class="tag ${TAG[n.cat] || ''}">${esc(n.cat)}</span><h3>${esc(n.title)}</h3><p>${esc(n.sum)}</p><small class="faint">${fmtDate(n.createdAt)}</small></a>`).join('') || '<p class="empty" style="grid-column:1/-1">Chưa có bài viết trong mục này.</p>'}</div>`;
+  };
+  box.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { cat = b.dataset.c; draw(); } });
+  draw();
 }
-document.getElementById('cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { cat = b.dataset.c; draw(); } });
-draw();
 </script>
 </body>
 </html>

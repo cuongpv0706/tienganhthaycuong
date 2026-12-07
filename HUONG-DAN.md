@@ -25,3 +25,14 @@
 
 ## Cập nhật về sau
 Sửa file trên GitHub (hoặc tải file mới lên đè) → Cloudflare tự cập nhật website sau 1–2 phút.
+
+## Giai đoạn 2 – Thầy tự nhập nội dung (trang Quản trị)
+Đăng nhập bằng email quản trị → bấm **Quản trị** trên đầu trang. Có 5 mục:
+- **Tin tức:** tiêu đề, mục, tóm tắt, nội dung (mỗi đoạn một dòng, `**chữ**` để in đậm).
+- **Học liệu:** tải file lên Google Drive → Chia sẻ "Bất kỳ ai có đường liên kết" → dán link. Ghi đúng tên **Chuyên đề** giống bên Đề luyện thì bài lý thuyết tự hiện trong trang Luyện đề.
+- **Đề luyện:** dán đề từ Word, khung bên phải kiểm tra lỗi và xem trước. Đánh dấu đáp án bằng `*B.`, dòng `Đáp án: B` hoặc bảng `ĐÁP ÁN: 1B 2C…` ở cuối đề.
+- **Flashcards:** mỗi dòng một thẻ `từ | phiên âm | từ loại | nghĩa | ví dụ` (hoặc dán từ Excel).
+- **Giáo viên & người dùng:** duyệt / bỏ quyền giáo viên.
+
+Học sinh đăng nhập rồi làm bài thì điểm tự lưu, xem ở **Trang cá nhân**.
+Lưu ý: đáp án nằm trong dữ liệu đề gửi về máy học sinh (cần để chấm ngay), nên không dùng trang này cho bài kiểm tra lấy điểm chính thức.

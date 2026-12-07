@@ -94,6 +94,9 @@ const listeners = [];
 export function onUser(cb) { listeners.push(cb); if (state.ready) cb(state); }
 const emit = () => { state.ready = true; renderAcct(); listeners.forEach(cb => cb(state)); };
 
+let noOnboard = false, fbPromise = null;
+/** Tải Firebase một lần; trả về { auth, db, A, F } hoặc null nếu không kết nối được. */
+export function ensureFirebase(opts = {}) { if (opts.noOnboard) noOnboard = true; return fbPromise || (fbPromise = loadFirebase()); }
 async function loadFirebase() {
   try {
     const [appM, authM, fsM] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
@@ -108,13 +111,15 @@ async function loadFirebase() {
           state.profile = snap.exists() ? snap.data() : null;
         } catch (e) { console.warn('Không đọc được hồ sơ', e); }
         state.role = (u.email === ADMIN_EMAIL && u.emailVerified) ? 'admin' : (state.profile?.role === 'teacher' ? 'teacher' : 'student');
-        if (!state.profile) onboarding();
+        if (!state.profile && !noOnboard) onboarding();
       }
       emit();
     });
+    return fb;
   } catch (e) {
     console.warn('Không tải được Firebase (đang xem ngoại tuyến?)', e);
     emit();
+    return null;
   }
 }
 export function getDB() { return fb; }
@@ -184,7 +189,7 @@ export function init(active) {
     const need = e.target.closest('[data-need-login]');
     if (need && !state.user) { e.preventDefault(); askLogin(need.dataset.needLogin || 'Đăng nhập để làm bài'); }
   });
-  loadFirebase();
+  ensureFirebase();
   return state;
 }
 export const param = k => new URLSearchParams(location.search).get(k);

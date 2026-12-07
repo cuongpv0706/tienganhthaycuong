@@ -14,7 +14,7 @@
 <main id="main">
 <div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><b>Quản trị</b></nav>
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Quản trị website</h1></div>
-<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Duyệt giáo viên và quản lý người dùng. Quản lý đề, bài viết, học liệu, flashcards sẽ có ở giai đoạn 2.</p></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Đăng tin, tải học liệu, nhập đề, soạn flashcards và duyệt giáo viên.</p></div>
 <div class="wrap" style="padding-bottom:72px" id="adm"><div class="card"><p class="muted">Đang kiểm tra quyền…</p></div></div>
 </main>
 <script type="module">
@@ -22,28 +22,151 @@ import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL }
 import * as D from './assets/data.js';
 const S = init('');
 
+import { list, myResults } from './assets/db.js';
+const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
+const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
+const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
+const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 'Sự kiện': 'ok' };
+
+import { save, remove, list as listDB } from './assets/db.js';
+import { parseExam } from './assets/exam-parse.js';
 const box = document.getElementById('adm');
-onUser(async s => {
+const LOPS = ['6','7','8','9','10','11','12','vao10','thpt','ielts'], FC_LOPS = [...LOPS, 'bqt', 'cdt'];
+const opt = (arr, v, lab = k => D.LEVELS[k]) => arr.map(k => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${lab(k)}</option>`).join('');
+const TABS = [['news', 'Tin tức'], ['docs', 'Học liệu'], ['exams', 'Đề luyện'], ['decks', 'Flashcards'], ['users', 'Giáo viên & người dùng']];
+let tab = location.hash.slice(1) || 'news', lop = '9', items = [], editing = null;
+
+const CFG = {
+  news: { title: 'Tin tức', byLop: false, row: x => [x.title, `${x.cat} · ${fmtDate(x.createdAt)}`], view: x => 'tin-tuc.html?id=' + x.id },
+  docs: { title: 'Học liệu', byLop: true, row: x => [x.title, `${x.type === 'np' ? 'Ngữ pháp' : 'Phiếu tự luận'}${x.topic ? ' · ' + x.topic : ''}${x.url ? '' : ' · ⚠ chưa có link'}`], view: x => x.url },
+  exams: { title: 'Đề luyện', byLop: true, row: x => [x.title, `${x.topic || 'Chưa có chuyên đề'} · ${x.count} câu · ${x.minutes} phút`], view: x => 'lam-bai.html?id=' + x.id },
+  decks: { title: 'Bộ thẻ', byLop: true, lops: FC_LOPS, row: x => [x.name, `${(x.cards || []).length} thẻ`], view: x => `flashcards.html?lop=${x.lop}&bo=${x.id}` },
+};
+
+onUser(s => {
   if (s.role !== 'admin') { box.innerHTML = '<div class="card"><h3>Chỉ tài khoản quản trị mới vào được trang này.</h3>' + (s.user ? '' : '<button class="btn primary" type="button" data-login style="align-self:flex-start">Đăng nhập</button>') + '</div>'; return; }
-  const fb = getDB(), F = fb.F;
-  box.innerHTML = '<div class="card" style="background:var(--sun);border-color:#F0D89A;margin-bottom:20px"><h3 style="color:#8A5A00">Yêu cầu tài khoản giáo viên chờ duyệt</h3><div id="pend"><p class="muted">Đang tải…</p></div></div><div class="card"><h3>Người dùng</h3><div class="table-wrap"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Lớp / trường</th></tr></thead><tbody id="users"></tbody></table></div></div>';
-  async function load() {
+  shell();
+});
+
+function shell() {
+  box.innerHTML = `<div class="chips" id="tabs" style="margin-bottom:20px">${TABS.map(([k, l]) => `<button type="button" class="chip ${k === tab ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div><div id="pane"></div>`;
+  box.querySelector('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; history.replaceState(null, '', '#' + tab); editing = null; shell(); };
+  tab === 'users' ? users() : listView();
+}
+const pane = () => document.getElementById('pane');
+
+async function listView() {
+  const c = CFG[tab];
+  pane().innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px">${c.byLop ? `<label class="field" style="flex-direction:row;align-items:center;gap:8px;margin:0">Lớp / mục <select id="lop">${opt(c.lops || LOPS, lop)}</select></label>` : ''}<button class="btn red" type="button" id="add" style="margin-left:auto">＋ Thêm ${c.title.toLowerCase()}</button></div><div class="list" id="items"><p class="empty">Đang tải…</p></div>`;
+  if (c.byLop) document.getElementById('lop').onchange = e => { lop = e.target.value; listView(); };
+  document.getElementById('add').onclick = () => edit(null);
+  try { items = await listDB(tab, c.byLop ? { lop } : {}, { fresh: true }); }
+  catch (e) { document.getElementById('items').innerHTML = `<p class="empty">Chưa đọc được dữ liệu: ${esc(e.code || e.message)}. Thầy kiểm tra Quy tắc bảo mật (firestore.rules) đã dán đúng chưa.</p>`; return; }
+  document.getElementById('items').innerHTML = items.map(x => { const [t, m] = c.row(x); const v = c.view(x); return `<div class="row"><span class="t"><b>${esc(t)}</b><small>${esc(m)}${x.order != null && x.order !== '' ? ' · thứ tự ' + esc(x.order) : ''}</small></span>${v ? `<a class="btn" href="${esc(v)}" target="_blank" rel="noopener">Xem</a>` : ''}<button class="btn primary" type="button" data-edit="${x.id}">Sửa</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-del="${x.id}">Xóa</button></div>`; }).join('') || '<p class="empty">Chưa có mục nào. Bấm "＋ Thêm" để tạo.</p>';
+  document.getElementById('items').onclick = async e => {
+    const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+    if (ed) edit(items.find(x => x.id === ed.dataset.edit));
+    if (del) { const x = items.find(y => y.id === del.dataset.del); if (!confirm(`Xóa "${x.title || x.name}"? Không khôi phục được.`)) return; try { await remove(tab, x.id); toast('Đã xóa.'); listView(); } catch (err) { toast('Chưa xóa được: ' + (err.code || err.message), true); } }
+  };
+}
+
+const F = (label, html, hint = '') => `<label class="field">${label}${html}${hint ? `<small class="faint" style="font-weight:500">${hint}</small>` : ''}</label>`;
+const inp = (n, v = '', a = '') => `<input name="${n}" value="${esc(v ?? '')}" ${a}>`;
+const ta = (n, v = '', rows = 4, a = '') => `<textarea name="${n}" rows="${rows}" ${a}>${esc(v ?? '')}</textarea>`;
+
+function form(x) {
+  x = x || {};
+  if (tab === 'news') return F('Tiêu đề', inp('title', x.title, 'required')) + F('Mục', `<select name="cat">${opt(['Thông báo', 'Tuyển sinh', 'Kinh nghiệm', 'Sự kiện'], x.cat, k => k)}</select>`) + F('Tóm tắt (hiện ở danh sách tin)', ta('sum', x.sum, 2)) + F('Nội dung', ta('body', x.body, 14), 'Mỗi đoạn một dòng. Viết **chữ** để in đậm. Dán link (https://…) trên một dòng riêng để thành liên kết.');
+  if (tab === 'docs') return F('Tên tài liệu', inp('title', x.title, 'required')) + `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">${F('Lớp / mục', `<select name="lop">${opt(LOPS, x.lop ?? lop)}</select>`)}${F('Loại', `<select name="type">${opt(['np', 'bt'], x.type, k => k === 'np' ? 'Ngữ pháp (lý thuyết)' : 'Phiếu tự luận')}</select>`)}${F('Thứ tự', inp('order', x.order, 'type="number" min="0"'), 'Số nhỏ hiện trước')}</div>` + F('Chuyên đề', inp('topic', x.topic, 'list="topics"'), 'Ghi giống hệt tên chuyên đề bên Đề luyện thì tài liệu lý thuyết tự hiện trong Luyện đề.') + F('Mô tả ngắn', inp('meta', x.meta), 'Ví dụ: PDF · 4 trang · có đáp án') + F('Link Google Drive', inp('url', x.url, 'type="url" placeholder="https://drive.google.com/file/d/…"'), 'Trên Drive: chuột phải file → Chia sẻ → "Bất kỳ ai có đường liên kết" → Sao chép đường liên kết.');
+  if (tab === 'exams') return F('Tên đề', inp('title', x.title, 'required placeholder="Ví dụ: Các thì cơ bản (Đề số 01)"')) + `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">${F('Lớp / mục', `<select name="lop">${opt(LOPS, x.lop ?? lop)}</select>`)}${F('Thời gian (phút)', inp('minutes', x.minutes || 30, 'type="number" min="5" max="240" required'))}${F('Thứ tự', inp('order', x.order, 'type="number" min="0"'), 'Số nhỏ hiện trước')}</div>` + F('Chuyên đề', inp('topic', x.topic, 'list="topics" placeholder="Ví dụ: Chuyên đề 1. Các thì cơ bản"'), 'Các đề cùng chuyên đề được gom vào một nhóm.') + `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start"><div>${F('Nội dung đề', ta('src', x.src, 22, 'spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px" placeholder="Dán đề từ Word vào đây. Xem cách viết ở khung bên phải."'))}</div><div class="card" style="background:var(--bg)" id="pv"></div></div>`;
+  if (tab === 'decks') return F('Tên bộ thẻ', inp('name', x.name, 'required placeholder="Ví dụ: Unit 1 – Local community"')) + `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">${F('Lớp / chủ đề', `<select name="lop">${opt(FC_LOPS, x.lop ?? lop)}</select>`)}${F('Thứ tự', inp('order', x.order, 'type="number" min="0"'))}</div>` + F('Các thẻ', ta('cardsTxt', (x.cards || []).map(c => [c.w, c.ipa, c.pos, c.vi, c.ex].join(' | ').replace(/( \| )+$/, '')).join('\n'), 16, 'spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px" placeholder="community | /kəˈmjuːnəti/ | n | cộng đồng | Our community has a big festival."'), 'Mỗi dòng một thẻ: <b>từ | phiên âm | từ loại | nghĩa | câu ví dụ</b>. Chỉ bắt buộc từ và nghĩa, ví dụ: <code>preserve | | v | bảo tồn</code>. Có thể dán từ Excel (mỗi cột cách nhau bằng Tab).') + '<p class="faint" id="cnt"></p>';
+}
+
+const HELP = `<b style="color:var(--navy)">Cách viết đề</b><pre style="white-space:pre-wrap;font-size:13px;margin:0;color:var(--mute)"># Phần 1 · Ngữ pháp
+Choose the best answer to complete each sentence.
+1. The bridge _______ last year.
+A. built
+*B. was built
+C. is built
+D. has built
+Giải thích: "last year" → quá khứ đơn, bị động.
+
+# Phần 2 · Đọc hiểu
+Read the passage and answer the questions.
+[Đoạn văn]
+Community gardens
+In many cities, people are …
+[/Đoạn văn]
+2. What is the passage mainly about?
+A. …   B. …   C. …   D. …
+Đáp án: B</pre><p class="faint" style="margin:0">Đánh dấu đáp án đúng bằng dấu <b>*</b>, dòng <b>Đáp án: B</b>, hoặc bảng <b>ĐÁP ÁN: 1B 2C 3A…</b> ở cuối đề. Dòng <b># …</b> mở phần mới. Ô chỗ trống trong đoạn văn: đặt câu hỏi là <b>(6)</b>, <b>(7)</b>…</p>`;
+
+function preview() {
+  const pv = document.getElementById('pv'), src = document.querySelector('[name=src]').value;
+  if (!src.trim()) { pv.innerHTML = HELP; return null; }
+  const r = parseExam(src);
+  pv.innerHTML = `<b style="color:${r.errors.length ? 'var(--red)' : 'var(--ok)'}">${r.errors.length ? '⚠ Cần sửa ' + r.errors.length + ' lỗi' : '✓ Đề hợp lệ'}: ${r.total} câu, ${r.parts.length} phần</b>${r.errors.length ? `<ul style="margin:0;padding-left:18px;color:var(--red);font-size:14px">${r.errors.slice(0, 12).map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
+   <div style="max-height:520px;overflow:auto;font-size:14px;display:flex;flex-direction:column;gap:10px">${r.parts.map(p => `<div><b>${esc(p.name)}</b>${p.passage ? `<div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:4px 0;max-height:120px;overflow:auto">${p.passage}</div>` : ''}${p.qs.map((q, n) => `<div style="margin-top:6px">${q[0]}<br>${q[1].map((o, k) => `<span style="margin-right:12px;${k === q[2] ? 'color:var(--ok);font-weight:700' : ''}">${'ABCD'[k]}. ${o}</span>`).join('')}</div>`).join('')}</div>`).join('')}</div>
+   <details><summary class="faint" style="cursor:pointer">Xem cách viết đề</summary>${HELP}</details>`;
+  return r;
+}
+const parseCards = t => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const c = (l.includes('\t') ? l.split('\t') : l.split('|')).map(x => x.trim()); return c.length >= 2 && c[0] ? { w: c[0], ipa: c[1] || '', pos: c[2] || '', vi: c[3] || (c.length === 2 ? c[1] : ''), ex: c[4] || '' } : null; });
+
+function edit(x) {
+  editing = x;
+  const c = CFG[tab];
+  pane().innerHTML = `<form class="card" id="ef" style="gap:14px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">${x ? 'Sửa' : 'Thêm'} ${c.title.toLowerCase()}</h3><button class="btn" type="button" id="cancel" style="margin-left:auto">← Quay lại danh sách</button></div>
+    ${form(x)}<datalist id="topics"></datalist>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn red" type="submit">Lưu</button>${x && c.view(x) ? `<a class="btn" href="${esc(c.view(x))}" target="_blank" rel="noopener">Xem trên web</a>` : ''}</div></form>`;
+  document.getElementById('cancel').onclick = () => { editing = null; listView(); };
+  const f = document.getElementById('ef');
+  // gợi ý tên chuyên đề đã có
+  if (tab === 'docs' || tab === 'exams') Promise.all([listDB('exams', { lop: f.lop.value }), listDB('docs', { lop: f.lop.value })]).then(([a, b]) => { document.getElementById('topics').innerHTML = [...new Set([...a, ...b].map(y => y.topic).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join(''); }).catch(() => {});
+  if (tab === 'exams') { preview(); let tm; f.src.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(preview, 300); }); }
+  if (tab === 'decks') { const up = () => { const n = parseCards(f.cardsTxt.value), bad = n.filter(v => !v).length; document.getElementById('cnt').innerHTML = `${n.length - bad} thẻ hợp lệ${bad ? ` · <span style="color:var(--red)">${bad} dòng thiếu nghĩa (cần ít nhất "từ | nghĩa")</span>` : ''}`; }; up(); f.cardsTxt.addEventListener('input', up); }
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f)); let data;
+    if (d.order !== undefined) d.order = d.order === '' ? null : +d.order;
+    if (tab === 'news') data = { title: d.title.trim(), cat: d.cat, sum: d.sum.trim(), body: d.body };
+    if (tab === 'docs') data = { title: d.title.trim(), lop: d.lop, type: d.type, topic: d.topic.trim(), meta: d.meta.trim(), url: d.url.trim(), order: d.order };
+    if (tab === 'exams') {
+      const r = preview(); if (!r || !r.total) return toast('Đề chưa có câu hỏi nào.', true);
+      if (r.errors.length && !confirm(`Đề còn ${r.errors.length} lỗi (xem khung bên phải). Vẫn lưu?`)) return;
+      data = { title: d.title.trim(), lop: d.lop, topic: d.topic.trim(), minutes: +d.minutes || 30, order: d.order, src: d.src, data: JSON.stringify(r.parts), count: r.total };
+    }
+    if (tab === 'decks') { const cards = parseCards(d.cardsTxt).filter(Boolean); if (!cards.length) return toast('Bộ thẻ chưa có thẻ nào.', true); data = { name: d.name.trim(), lop: d.lop, order: d.order, cards }; }
+    const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Đang lưu…';
+    try { await save(tab, x?.id, data); toast('Đã lưu.'); if (data.lop) lop = data.lop; editing = null; listView(); }
+    catch (err) { btn.disabled = false; btn.textContent = 'Lưu'; toast('Chưa lưu được: ' + (err.code || err.message), true); }
+  };
+}
+
+async function users() {
+  const fb = getDB(), Fs = fb.F;
+  pane().innerHTML = '<div class="card" style="background:var(--sun);border-color:#F0D89A;margin-bottom:20px"><h3 style="color:#8A5A00">Yêu cầu tài khoản giáo viên chờ duyệt</h3><div id="pend"><p class="muted">Đang tải…</p></div></div><div class="card"><h3 id="uh">Người dùng</h3><div class="table-wrap"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Lớp / trường</th><th></th></tr></thead><tbody id="users"></tbody></table></div></div>';
+  let all = [];
+  async function load2() {
     try {
-      const snap = await F.getDocs(F.query(F.collection(fb.db, 'users'), F.limit(500)));
-      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const snap = await Fs.getDocs(Fs.query(Fs.collection(fb.db, 'users'), Fs.limit(1000)));
+      all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       const pend = all.filter(u => u.teacherRequest && u.role !== 'teacher');
       document.getElementById('pend').innerHTML = pend.length ? pend.map(u => `<div class="row" style="padding:12px 0"><span class="t"><b>${esc(u.name)}</b><small>${esc(u.email)} · Trường dạy: ${esc(u.teachSchool || u.school || '—')}</small></span><button class="btn" style="background:var(--ok);border-color:var(--ok);color:#fff" type="button" data-ok="${u.id}">Duyệt</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-no="${u.id}">Từ chối</button></div>`).join('') : '<p class="muted" style="margin:0">Không có yêu cầu nào.</p>';
-      document.getElementById('users').innerHTML = all.map(u => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="tag ${u.role === 'teacher' ? 'navy' : ''}">${u.role === 'teacher' ? 'Giáo viên' : 'Học sinh'}</span></td><td>${esc(u.grade === 'khac' ? '' : 'Lớp ' + (u.grade || ''))} ${esc(u.school || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Chưa có người dùng.</td></tr>';
-    } catch (e) { document.getElementById('pend').innerHTML = '<p class="muted">Chưa đọc được dữ liệu: ' + esc(e.code || e.message) + '. Thầy kiểm tra đã dán Quy tắc bảo mật (firestore.rules) chưa.</p>'; }
+      document.getElementById('uh').textContent = `Người dùng (${all.length})`;
+      document.getElementById('users').innerHTML = all.map(u => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="tag ${u.role === 'teacher' ? 'navy' : ''}">${u.role === 'teacher' ? 'Giáo viên' : 'Học sinh'}</span></td><td>${esc(u.grade === 'khac' ? '' : 'Lớp ' + (u.grade || ''))} ${esc(u.school || '')}</td><td>${u.role === 'teacher' ? `<button class="btn" style="min-height:34px;padding:0 10px;font-size:13px" type="button" data-demote="${u.id}">Bỏ quyền GV</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Chưa có người dùng.</td></tr>';
+    } catch (e) { document.getElementById('pend').innerHTML = '<p class="muted">Chưa đọc được dữ liệu: ' + esc(e.code || e.message) + '.</p>'; }
   }
-  box.addEventListener('click', async e => {
-    const ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]'); if (!ok && !no) return;
-    const id = (ok || no).dataset.ok || (ok || no).dataset.no;
-    try { await F.updateDoc(F.doc(fb.db, 'users', id), ok ? { role: 'teacher', teacherRequest: false } : { teacherRequest: false }); toast(ok ? 'Đã duyệt tài khoản giáo viên.' : 'Đã từ chối yêu cầu.'); load(); }
+  pane().onclick = async e => {
+    const b = e.target.closest('[data-ok],[data-no],[data-demote]'); if (!b) return;
+    const id = b.dataset.ok || b.dataset.no || b.dataset.demote;
+    const patch = b.dataset.ok ? { role: 'teacher', teacherRequest: false } : b.dataset.no ? { teacherRequest: false } : { role: 'student' };
+    if (b.dataset.demote && !confirm('Bỏ quyền giáo viên của người này?')) return;
+    try { await Fs.updateDoc(Fs.doc(fb.db, 'users', id), patch); toast('Đã cập nhật.'); load2(); }
     catch (err) { toast('Chưa cập nhật được: ' + (err.code || err.message), true); }
-  });
-  load();
-});
+  };
+  load2();
+}
 </script>
 </body>
 </html>

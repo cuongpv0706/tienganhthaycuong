@@ -12,15 +12,25 @@
 </head>
 <body>
 <main id="main">
+
 <div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><b>Trang cá nhân</b></nav>
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Trang cá nhân</h1></div>
 <p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub"></p></div>
 <div class="wrap layout" id="me"><div class="main"><div class="card"><p class="muted">Đang tải…</p></div></div></div>
+
 </main>
 <script type="module">
 import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
 import * as D from './assets/data.js';
 const S = init('');
+
+import { list, myResults } from './assets/db.js';
+const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
+const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
+const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
+const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 'Sự kiện': 'ok' };
+
 
 const box = document.getElementById('me');
 onUser(s => {
@@ -36,7 +46,14 @@ onUser(s => {
    <button class="btn primary" type="submit">Lưu thông tin</button><button class="btn" type="button" id="out" style="border-color:#D5DCEA;color:var(--mute)">Đăng xuất</button>
    ${s.role === 'student' ? (p.teacherRequest ? '<p class="faint" style="text-align:center">Yêu cầu tài khoản giáo viên đang chờ duyệt.</p>' : '<button class="btn" type="button" id="reqT" style="border-color:transparent">Thầy cô là giáo viên? Gửi yêu cầu tài khoản giáo viên</button>') : ''}
   </form></aside>
-  <div class="main"><h2 class="h2" style="font-size:28px;margin-bottom:16px">Kết quả học tập của em</h2><div class="card"><p>Điểm, lịch sử làm bài và tiến độ Flashcards sẽ hiện ở đây khi các đề luyện được đưa lên (giai đoạn 2).</p><a class="btn red" href="luyen-de.html" style="align-self:flex-start">Vào luyện đề</a></div></div>`;
+  <div class="main"><h2 class="h2" style="font-size:28px;margin-bottom:16px">Kết quả học tập của em</h2><div id="hist"><p class="muted">Đang tải…</p></div></div>`;
+  myResults(u.uid).then(rs => {
+    const h = document.getElementById('hist'), real = rs.filter(r => r.mode !== 'day');
+    if (!real.length) { h.innerHTML = '<div class="card"><p>Em chưa làm đề nào. Điểm và lịch sử làm bài sẽ hiện ở đây.</p><a class="btn red" href="luyen-de.html" style="align-self:flex-start">Vào luyện đề</a></div>'; return; }
+    const avg = (real.reduce((a, r) => a + r.score, 0) / real.length).toFixed(1);
+    h.innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px"><div class="card" style="padding:18px"><b style="font-size:28px;color:var(--navy)">${real.length}</b><span class="muted">Lượt làm bài</span></div><div class="card" style="padding:18px"><b style="font-size:28px;color:var(--navy)">${new Set(real.map(r => r.examId)).size}</b><span class="muted">Đề đã làm</span></div><div class="card" style="padding:18px"><b style="font-size:28px;color:var(--red)">${avg}</b><span class="muted">Điểm trung bình</span></div></div>
+    <div class="card"><h3>Lịch sử làm bài</h3><div class="table-wrap"><table><thead><tr><th>Ngày</th><th>Đề</th><th>Chế độ</th><th>Kết quả</th><th>Điểm</th><th></th></tr></thead><tbody>${real.slice(0, 100).map(r => `<tr><td>${fmtDate(r.createdAt)}</td><td><b>${esc(r.title)}</b></td><td>${r.mode === 'thi' ? 'Thi thật' : 'Luyện tập'}</td><td>${r.right}/${r.total}</td><td><b style="color:${r.score >= 8 ? 'var(--ok)' : r.score >= 5 ? 'var(--navy)' : 'var(--red)'}">${r.score}</b></td><td><a href="lam-bai.html?id=${r.examId}">Làm lại</a></td></tr>`).join('')}</tbody></table></div></div>`;
+  }).catch(() => { document.getElementById('hist').innerHTML = FAIL; });
   const fb = getDB();
   document.getElementById('pf').addEventListener('submit', async e => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
@@ -47,6 +64,7 @@ onUser(s => {
   const rq = document.getElementById('reqT');
   if (rq) rq.onclick = async () => { try { await fb.F.setDoc(fb.F.doc(fb.db, 'users', u.uid), { teacherRequest: true }, { merge: true }); toast('Đã gửi yêu cầu tài khoản giáo viên.'); rq.replaceWith(Object.assign(document.createElement('p'), { className: 'faint', textContent: 'Yêu cầu tài khoản giáo viên đang chờ duyệt.' })); } catch (err) { toast('Chưa gửi được: ' + (err.code || err.message), true); } };
 });
+
 </script>
 </body>
 </html>

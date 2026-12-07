@@ -15,8 +15,8 @@
 <div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><span>Flashcards</span><span aria-hidden="true">›</span><b id="crumbLv"></b></nav>
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Flashcards</h1></div>
 <p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub"></p></div>
-<div class="wrap layout"><div class="main" id="fc"></div>
-<aside><div class="card"><h3>Cách học</h3><p>Đọc từ, đoán nghĩa rồi bấm vào thẻ để lật. Đánh dấu <b style="color:var(--ok)">Đã thuộc</b> hoặc <b style="color:var(--red)">Chưa thuộc</b>. Lần sau chỉ ôn lại những thẻ chưa thuộc.</p></div>
+<div class="wrap layout"><div class="main"><div class="chips" id="decks" style="margin-bottom:16px"></div><div id="fc"><p class="muted">Đang tải…</p></div></div>
+<aside><div class="card"><h3>Cách học</h3><p>Đọc từ, đoán nghĩa rồi bấm vào thẻ để lật. Đánh dấu <b style="color:var(--ok)">Đã thuộc</b> hoặc <b style="color:var(--red)">Chưa thuộc</b>. Bấm "Chỉ ôn thẻ chưa thuộc" để ôn lại.</p></div>
 <div class="card"><h3>Chọn bộ thẻ khác</h3><div class="chips" id="lv"></div></div></aside></div>
 </main>
 <script type="module">
@@ -24,36 +24,52 @@ import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL }
 import * as D from './assets/data.js';
 const S = init('flash');
 
+import { list, myResults } from './assets/db.js';
+const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
+const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
+const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
+const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 'Sự kiện': 'ok' };
+
 const lop = param('lop') || '9';
 document.getElementById('crumbLv').textContent = D.LEVELS[lop] || '';
+document.getElementById('h1').textContent = 'Flashcards ' + (D.LEVELS[lop] || '');
 document.getElementById('lv').innerHTML = ['6','7','8','9','10','11','12','vao10','thpt','ielts','bqt','cdt'].map(k => `<a class="chip ${k === lop ? 'on' : ''}" href="?lop=${k}">${D.LEVELS[k]}</a>`).join('');
-const deck = (D.DECKS[lop] || [])[0];
-const box = document.getElementById('fc');
-if (!deck) { document.getElementById('h1').textContent = 'Flashcards ' + (D.LEVELS[lop] || ''); box.innerHTML = '<div class="list"><p class="empty">Thầy đang soạn bộ thẻ cho mục này.</p></div>'; }
+const box = document.getElementById('fc'), decks = await load('decks', { lop });
+if (decks === null) box.innerHTML = FAIL;
+else if (!decks.length) box.innerHTML = '<div class="list"><p class="empty">Thầy đang soạn bộ thẻ cho mục này.</p></div>';
 else {
+  const deck = decks.find(d => d.id === param('bo')) || decks[0];
+  if (decks.length > 1) document.getElementById('decks').innerHTML = decks.map(d => `<a class="chip ${d.id === deck.id ? 'on' : ''}" href="?lop=${lop}&bo=${d.id}">${esc(d.name)} (${(d.cards || []).length})</a>`).join('');
   document.getElementById('h1').textContent = deck.name;
-  const KEY = 'fc:' + lop + ':' + deck.name; let known = {}; try { known = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
-  let i = 0, flip = false;
+  const all = (deck.cards || []).map((c, k) => ({ ...c, k }));
+  const KEY = 'fc:' + deck.id; let known = {}; try { known = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  let only = false, cards = all, i = 0, flip = false;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(known)); } catch (e) {} };
   const speak = w => { try { const u = new SpeechSynthesisUtterance(w); u.lang = 'en-GB'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} };
+  const pick = () => { cards = only ? all.filter(c => known[c.k] !== true) : all; if (!cards.length) { cards = all; only = false; toast('Em đã thuộc hết bộ thẻ này!'); } i = Math.min(i, cards.length - 1); };
   function draw() {
-    const c = deck.cards[i], k = Object.values(known).filter(v => v).length, u = Object.values(known).filter(v => v === false).length;
-    box.innerHTML = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-weight:700;margin-bottom:8px"><span style="color:var(--navy)">Thẻ ${i + 1} / ${deck.cards.length}</span><span><span style="color:var(--ok)">Đã thuộc: ${k}</span> · <span style="color:var(--red)">Chưa thuộc: ${u}</span></span></div>
-    <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-bottom:16px"><div style="height:100%;width:${Math.round(100 * (i + 1) / deck.cards.length)}%;background:var(--red)"></div></div>
+    const c = cards[i], k = all.filter(x => known[x.k] === true).length, u = all.filter(x => known[x.k] === false).length;
+    box.innerHTML = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-weight:700;margin-bottom:8px"><span style="color:var(--navy)">Thẻ ${i + 1} / ${cards.length}${only ? ' (chưa thuộc)' : ''}</span><span><span style="color:var(--ok)">Đã thuộc: ${k}</span> · <span style="color:var(--red)">Chưa thuộc: ${u}</span></span></div>
+    <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-bottom:16px"><div style="height:100%;width:${Math.round(100 * (i + 1) / cards.length)}%;background:var(--red)"></div></div>
     <button type="button" id="card" aria-label="Lật thẻ" style="width:100%;min-height:320px;border-radius:20px;padding:36px 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;${flip ? 'background:var(--navy);border:2px solid var(--navy);color:#fff' : 'background:#fff;border:2px solid var(--line);box-shadow:0 10px 30px rgba(18,53,127,.08)'}">
-     ${flip ? `<b style="font-size:34px">${esc(c[3])}</b><i style="font-size:18px;color:#D6E0F5">“${esc(c[4])}”</i>` : `<b style="font-size:46px;color:var(--navy)">${esc(c[0])}</b><span class="muted" style="font-size:19px">${esc(c[1])} · <i>${esc(c[2])}</i></span>`}
+     ${flip ? `<b style="font-size:34px">${esc(c.vi)}</b>${c.ex ? `<i style="font-size:18px;color:#D6E0F5">“${esc(c.ex)}”</i>` : ''}` : `<b style="font-size:46px;color:var(--navy)">${esc(c.w)}</b><span class="muted" style="font-size:19px">${esc(c.ipa)}${c.pos ? ` · <i>${esc(c.pos)}</i>` : ''}</span>`}
      <small style="color:${flip ? '#D6E0F5' : 'var(--faint)'}">Bấm vào thẻ để lật</small></button>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:16px 0 24px"><button class="btn" type="button" data-a="prev">← Trước</button><button class="btn" type="button" data-a="say">🔊 Nghe phát âm</button><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" style="background:var(--pink);border-color:#F5B8BB;color:var(--red-d)" type="button" data-a="no">Chưa thuộc</button><button class="btn" style="background:var(--okbg);border-color:#A8D5B5;color:var(--ok)" type="button" data-a="yes">Đã thuộc</button></div><button class="btn primary" type="button" data-a="next">Sau →</button></div>
-    <div class="list"><div class="row"><b style="color:var(--navy);font-size:18px">Các từ trong bộ thẻ</b></div>${deck.cards.map((w, j) => `<div class="row"><b style="flex:0 0 140px;color:var(--navy)">${esc(w[0])}</b><span class="muted" style="flex:0 0 150px">${esc(w[1])}</span><span style="flex:1 1 160px">${esc(w[3])}</span><span class="tag ${known[j] === true ? 'ok' : known[j] === false ? 'red' : ''}">${known[j] === true ? 'Đã thuộc' : known[j] === false ? 'Chưa thuộc' : 'Chưa học'}</span></div>`).join('')}</div>`;
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:16px 0 12px"><button class="btn" type="button" data-a="prev">← Trước</button><button class="btn" type="button" data-a="say">🔊 Nghe phát âm</button><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" style="background:var(--pink);border-color:#F5B8BB;color:var(--red-d)" type="button" data-a="no">Chưa thuộc</button><button class="btn" style="background:var(--okbg);border-color:#A8D5B5;color:var(--ok)" type="button" data-a="yes">Đã thuộc</button></div><button class="btn primary" type="button" data-a="next">Sau →</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px"><button class="btn" type="button" data-a="only">${only ? 'Ôn tất cả các thẻ' : 'Chỉ ôn thẻ chưa thuộc'}</button><button class="btn" type="button" data-a="mix">Trộn thẻ</button><button class="btn" type="button" data-a="reset" style="border-color:#D5DCEA;color:var(--mute)">Học lại từ đầu</button></div>
+    <div class="list"><div class="row"><b style="color:var(--navy);font-size:18px">Các từ trong bộ thẻ</b></div>${all.map(w => `<div class="row"><b style="flex:0 0 140px;color:var(--navy)">${esc(w.w)}</b><span class="muted" style="flex:0 0 150px">${esc(w.ipa)}</span><span style="flex:1 1 160px">${esc(w.vi)}</span><span class="tag ${known[w.k] === true ? 'ok' : known[w.k] === false ? 'red' : ''}">${known[w.k] === true ? 'Đã thuộc' : known[w.k] === false ? 'Chưa thuộc' : 'Chưa học'}</span></div>`).join('')}</div>`;
   }
   box.addEventListener('click', e => {
     if (e.target.closest('#card')) { flip = !flip; return draw(); }
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
-    const n = deck.cards.length;
+    const n = cards.length;
     if (a === 'prev') { i = (i - 1 + n) % n; flip = false; }
     if (a === 'next') { i = (i + 1) % n; flip = false; }
-    if (a === 'say') return speak(deck.cards[i][0]);
-    if (a === 'yes' || a === 'no') { known[i] = a === 'yes'; save(); i = (i + 1) % n; flip = false; }
+    if (a === 'say') return speak(cards[i].w);
+    if (a === 'yes' || a === 'no') { known[cards[i].k] = a === 'yes'; save(); if (only && a === 'yes') { pick(); } else i = (i + 1) % n; flip = false; }
+    if (a === 'only') { only = !only; i = 0; pick(); flip = false; }
+    if (a === 'mix') { all.sort(() => Math.random() - .5); i = 0; pick(); flip = false; }
+    if (a === 'reset') { known = {}; save(); only = false; i = 0; pick(); flip = false; }
     draw();
   });
   draw();

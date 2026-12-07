@@ -142,3 +142,6 @@ td{padding:14px 12px;border-top:1px solid #EEF1F7}
 .nav>a,.dd>a,.acct,.acct a,.acct .who,.acct .btn{white-space:nowrap}
 .acct .who{max-width:140px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:1320px){.nav{gap:6px 14px;font-size:14.5px}.site-header .acct .who{display:none}}
+.field textarea{resize:vertical;line-height:1.5}
+.field small code,.field small b{font-weight:700}
+details>summary::-webkit-details-marker{display:none}
