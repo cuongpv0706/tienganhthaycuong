@@ -4,7 +4,9 @@
 //   GEMINI_API_KEY (bắt buộc, dạng Secret), GEMINI_MODEL (không bắt buộc).
 // Kết quả được lưu đệm 30 ngày để tiết kiệm lượt gọi.
 
-const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+// Gói miễn phí (12/2026): gemini-3.1-flash-lite 15 lượt/phút, 500 lượt/ngày; gemma-4-31b-it 30 lượt/phút, 14.400 lượt/ngày.
+// Mẫu chính hết lượt (429) → tự chuyển sang mẫu dự phòng.
+const MODELS = ['gemini-3.1-flash-lite', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it'];
 const ALLOW = [/\.pages\.dev$/, /(^|\.)tienganhthaycuong\.vn$/, /^localhost$/, /^127\.0\.0\.1$/];
 
 const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...extra } });
@@ -50,13 +52,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: PROMPT(text, context) }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: 400 } })
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: PROMPT(text, context) }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: 1500 } })
     });
-    if (r.status === 404 || r.status === 400) { lastErr = model + ': ' + r.status; continue; }   // mẫu không còn → thử mẫu khác
-    if (!r.ok) return json({ error: 'ai-' + r.status }, r.status === 429 ? 429 : 502);
+    if (!r.ok) { lastErr = model + ': ' + r.status; continue; }   // hết lượt (429), mẫu không còn (404)… → thử mẫu tiếp theo
     const j = await r.json();
-    const out = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-    let data; try { data = JSON.parse(out.replace(/^```json\s*|\s*```$/g, '')); } catch (e) { lastErr = 'parse'; continue; }
+    const out = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+    const m = out.match(/\{[\s\S]*\}/);
+    let data; try { data = JSON.parse(m ? m[0] : out); } catch (e) { lastErr = model + ': parse'; continue; }
+    if (!data.meaning_vi) { lastErr = model + ': empty'; continue; }
     const res = json({ ...data, text, model }, 200, { 'cache-control': 'public, max-age=2592000' });
     waitUntil(cache.put(cacheKey, res.clone()));
     return res;
