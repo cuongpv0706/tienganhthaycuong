@@ -49,7 +49,9 @@ function versionBlocks(v, code, head, first) {
     for (const q of p.qs) {
       n++;
       const txt = plain(q[0]).trim(), blank = /^\(\d+\)$/.test(txt);
-      B.push({ p: [{ t: `Question ${n}. `, b: true }, ...(blank ? [] : html(q[0]))], keep: true, before: 60, after: 20, align: 'both' });
+      const lines = blank ? [''] : q[0].split(/<br\s*\/?>/i);
+      B.push({ p: [{ t: `Question ${n}. `, b: true }, ...html(lines[0])], keep: true, before: 60, after: 20 });
+      lines.slice(1).forEach(l => B.push({ p: html(l), keep: true, indent: 284, after: 20 }));
       B.push(...optionBlocks(q[1]));
     }
   }
