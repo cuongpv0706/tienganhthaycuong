@@ -193,3 +193,25 @@ export function init(active) {
   return state;
 }
 export const param = k => new URLSearchParams(location.search).get(k);
+
+/* ---------- Bảo vệ nội dung: chặn sao chép, chuột phải, in, lưu trang ----------
+   Vẫn cho sao chép / dán trong các ô nhập liệu (ô soạn đề, ô viết câu trả lời…).
+   Không chặn được chụp màn hình; đây là lớp ngăn sao chép thông thường. */
+(() => {
+  if (window.__protected) return; window.__protected = true;
+  const EDIT = el => !!(el && el.closest && el.closest('input,textarea,select,[contenteditable="true"],.rt'));
+  let last = 0;
+  const say = () => { if (Date.now() - last < 2500) return; last = Date.now(); (window.__protectToast || toast)('Nội dung thuộc bản quyền Tiếng Anh Thầy Cường, không sao chép được.'); };
+  const block = e => { if (EDIT(document.activeElement) && EDIT(e.target)) return; e.preventDefault(); say(); };
+  ['copy', 'cut'].forEach(ev => document.addEventListener(ev, block, true));
+  document.addEventListener('contextmenu', e => { if (!EDIT(e.target)) e.preventDefault(); }, true);
+  document.addEventListener('dragstart', e => { if (!EDIT(e.target)) e.preventDefault(); }, true);
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const k = (e.key || '').toLowerCase();
+    if (k === 's' || k === 'p' || (k === 'u' && !EDIT(e.target)) || ((k === 'c' || k === 'x') && !EDIT(e.target))) { e.preventDefault(); say(); }
+  }, true);
+  const st = document.createElement('style');
+  st.textContent = 'body{-webkit-touch-callout:none}@media print{body>*{display:none!important}body:before{content:"Nội dung thuộc bản quyền Tiếng Anh Thầy Cường – không in được.";display:block;padding:40px;font:18px sans-serif}}';
+  document.head.appendChild(st);
+})();
