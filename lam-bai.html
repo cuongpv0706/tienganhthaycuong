@@ -301,6 +301,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[role=but
  else if(t.id==='fUp'){S.fs=Math.min(30,S.fs+2);$('split').style.setProperty('--fs',S.fs+'px')}else if(t.id==='fDown'){S.fs=Math.max(14,S.fs-2);$('split').style.setProperty('--fs',S.fs+'px')}
  else if(t.id==='clrHl'){[...MARKS].filter(m=>!m.at['data-note']).forEach(m=>unmark(m.id));toast('Đã xóa các đánh dấu màu.')}
  else if(t.id==='hdSubmit'){S.mode==='luyen'?submit():ask()}else if(t.id==='mOk'){$('modal').classList.add('hide');submit()}else if(t.id==='mNo')$('modal').classList.add('hide');
+ else if(t.id==='hdBack'&&S.replay){if(S.review){S.review=false;S.done=true;show('result');hdr();scrollTo(0,0)}else location.href='ca-nhan.html'}
  else if(t.id==='hdBack'){clearInterval(tm);S.mode=null;S.review=false;document.body.classList.remove('teach');$('drawer').classList.add('hide');$('wb').classList.add('hide');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}show('start');hdr()}
  else if(t.id==='rRev'){S.review=true;S.part=0;S.filter='all';show('exam');render();hdr()}else if(t.id==='rAgain')start(S.mode);else if(t.id==='rHome'){S.mode=null;show('start');hdr()}
  else if(t.id==='hdFlash'||t.id==='fcClose')$('drawer').classList.toggle('hide');
@@ -458,7 +459,6 @@ if (prev) {
       window.__boot({ title: r.title, minutes: r.minutes, parts: r.data });
       document.title = 'Bài làm: ' + r.title + ' – Tiếng Anh Thầy Cường'; $('hdTitle').textContent = r.title;
       window.__replay(r);
-      modes()?.classList.add('hide'); $('stT').textContent = r.title; $('stL').textContent = 'Bài làm ngày ' + new Date(r.createdAt).toLocaleString('vi-VN') + ' · ' + r.score + ' điểm'; $('stN').innerHTML = '<a href="lam-bai.html?xem=' + r.id + '">Xem lại phiếu điểm</a> · <a href="ca-nhan.html">← Về Trang cá nhân</a>';
       const rh = $('rHome'); if (rh) { rh.textContent = '← Về Trang cá nhân'; rh.onclick = e => { e.stopPropagation(); location.href = 'ca-nhan.html'; }; }
     } catch (e) { fail(e.message || 'Không mở được bài làm.', '<a href="ca-nhan.html">← Về Trang cá nhân</a>'); }
   }
