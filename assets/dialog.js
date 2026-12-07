@@ -16,6 +16,8 @@ textarea.dg-in{min-height:140px;resize:vertical;font-size:14px}
 .dg-act .dg-ok{border-color:#12357F;background:#12357F;color:#fff}.dg-act .dg-ok:hover{background:#0C2760}
 .dg-act .dg-ok.danger{border-color:#D3141C;background:#D3141C}.dg-act .dg-ok.danger:hover{background:#A80F15}
 .dg-act button:focus-visible{outline:3px solid rgba(18,53,127,.35);outline-offset:2px}
+html[data-theme=dark] .dg-box{background:#162035;box-shadow:0 24px 60px rgba(0,0,0,.5)}html[data-theme=dark] .dg-t{color:#DCE6FA}html[data-theme=dark] .dg-m{color:#A9B6CF}html[data-theme=dark] .dg-ic{background:#1E2B47;color:#9DB8FF}html[data-theme=dark] .dg-ic.danger{background:#3A1E26;color:#FF8A8F}
+html[data-theme=dark] .dg-in{background:#0F1729;color:#E6ECF7;border-color:#2A3755}html[data-theme=dark] .dg-act button{background:#162035;border-color:#2A3755;color:#C9D7F5}html[data-theme=dark] .dg-act .dg-ok{background:#3D6FDB;border-color:#3D6FDB;color:#fff}html[data-theme=dark] .dg-act .dg-ok.danger{background:#E5484D;border-color:#E5484D}
 @keyframes dgFade{from{opacity:0}}@keyframes dgPop{from{opacity:0;transform:scale(.94) translateY(8px)}}
 @media (max-width:420px){.dg-act{flex-direction:column-reverse}}`;
 const ICON = {

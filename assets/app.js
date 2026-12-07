@@ -40,6 +40,7 @@ function headerHTML(active) {
   return `<div class="wrap">
   <a class="brand" href="index.html"><img src="assets/logo.png" alt="Logo Tiếng Anh Thầy Cường"><span><b>TIẾNG ANH <span>THẦY CƯỜNG</span></b><small>Better You - Better Life</small></span></a>
   <nav class="nav" aria-label="Menu chính">${items}</nav>
+  <button class="theme-btn" type="button" data-theme-btn aria-label="Đổi chế độ sáng / tối"></button>
   <div class="acct" id="acct"><button class="btn pill google" type="button" data-login>${G}<span class="who">Đăng nhập với Google</span></button></div>
   <button class="menu-btn" type="button" id="menuBtn" aria-label="Mở menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>`;
@@ -195,7 +196,7 @@ function renderAcct() {
 
 /* ---------- Khởi động trang ---------- */
 export function init(active) {
-  const h = document.createElement('header'); h.className = 'site-header'; h.innerHTML = headerHTML(active);
+  const h = document.createElement('header'); h.className = 'site-header'; h.innerHTML = headerHTML(active); setTimeout(() => window.tatcTheme && window.tatcTheme.paint());
   document.body.prepend(h);
   const f = document.createElement('footer'); f.className = 'site-footer'; f.innerHTML = footerHTML();
   document.body.appendChild(f);

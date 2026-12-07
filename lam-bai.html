@@ -1,7 +1,10 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="google" content="notranslate">
+<script src="assets/theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Làm bài – Tiếng Anh Thầy Cường</title>
 <link rel="icon" href="assets/favicon.png">
@@ -10,13 +13,26 @@
 <style>
 /* VOICE: bàn thi nghiêm túc, gọn. IDEA: phòng thi trên máy giống MCS. PICTURE: khung đề | câu hỏi.
    COLOUR: navy #12357F, đỏ #D3141C, nền trắng. TYPE: Be Vietnam Pro cho toàn trang, cả chữ đề. LAYOUT: thanh trên, tab phần, 2 khung, thanh tiến độ dưới. */
-:root{color-scheme:light !important;--bg:#F7F9FC;--card:#fff;--ink:#1B2540;--mute:#4A5878;--line:#E3E8F2;--navy:#12357F;--navyT:#12357F;--red:#D3141C;--soft:#E8EEFA;--ok:#E6F4EA;--okT:#1E6B34;--bad:#FDECEC;--badT:#B00F16}
-html,:root[data-theme]{color-scheme:light !important;background:#F7F9FC}
+:root{color-scheme:only light;--bg:#F7F9FC;--card:#fff;--ink:#1B2540;--mute:#4A5878;--line:#E3E8F2;--navy:#12357F;--navyT:#12357F;--red:#D3141C;--soft:#E8EEFA;--ok:#E6F4EA;--okT:#1E6B34;--bad:#FDECEC;--badT:#B00F16}
+html{background:var(--bg)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;cursor:pointer;color:inherit}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ===== Chế độ tối (tự chọn, mặc định sáng) ===== */
+.tbtn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--navyT);cursor:pointer}
+html[data-theme=dark]{color-scheme:dark;--bg:#0E1525;--card:#162035;--ink:#E6ECF7;--mute:#A9B6CF;--line:#2A3755;--navy:#3D6FDB;--navyT:#9DB8FF;--red:#E5484D;--soft:#1E2B47;--ok:#14301F;--okT:#6EE7A0;--bad:#3A1E26;--badT:#FF8A8F}
+html[data-theme=dark] .tbtn{color:#FFD166}
+html[data-theme=dark] #hdNote{background:#3A3118!important;border-color:#6B5A24!important;color:#FFD98A!important}
+html[data-theme=dark] input,html[data-theme=dark] textarea,html[data-theme=dark] select{background:#0F1729;color:var(--ink);border-color:var(--line)}
+html[data-theme=dark] .brand img{background:#fff;border-radius:50%}
+/* che đề khi rời cửa sổ thi */
+body.shield #exam{filter:blur(22px);pointer-events:none;user-select:none}
+#shield{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.35)}
+#shield>div{max-width:440px;background:var(--card);border-radius:18px;padding:26px;text-align:center;border-top:6px solid var(--navy);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#shield h2{margin:6px 0;font-size:20px;color:var(--navyT)}#shield p{margin:0 0 16px;color:var(--mute)}
+#shield button{min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--navy);color:#fff;font-weight:700}
 </style>
 </head>
 <body>
@@ -37,6 +53,7 @@ button{font:inherit;cursor:pointer;color:inherit}
   <span id="hdTimer" class="pill hide">⏱ <b id="timer">30:00</b></span>
   <button id="hdFlash" class="btn hide" type="button"><span>Flashcard (<span id="fcN">0</span>)</span></button>
   <button id="hdSubmit" class="btn r hide" type="button">Nộp bài</button>
+  <button class="tbtn" type="button" data-theme-btn aria-label="Đổi chế độ sáng / tối"></button>
   <button id="hdBack" class="btn p hide" type="button">← Thoát</button>
 </header>
 
@@ -81,7 +98,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .paper h3{font-family:'Be Vietnam Pro',sans-serif;font-size:16px;color:var(--navyT);margin:0 0 10px}
 .instr{font-family:'Be Vietnam Pro',sans-serif;font-size:15px;font-weight:700;color:var(--navyT);margin:0 0 14px}
 .user-highlight{background:#fef08a;color:#854d0e;padding:0 2px;border-radius:3px}.user-highlight[data-color=cyan]{background:#a5f3fc;color:#164e63}.user-highlight[data-color=pink]{background:#fbcfe8;color:#831843}.user-highlight[data-color=green]{background:#bbf7d0;color:#14532d}
-.arr{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;background:#fff}.arr>b{display:block;color:var(--navyT);margin-bottom:4px}.arr p{margin:.2em 0;text-indent:0!important;text-align:left!important;hyphens:manual}.arr.cur{border:2px solid var(--navy);box-shadow:0 0 0 3px rgba(18,53,127,.12)}
+.arr{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;background:var(--card)}.arr>b{display:block;color:var(--navyT);margin-bottom:4px}.arr p{margin:.2em 0;text-indent:0!important;text-align:left!important;hyphens:manual}.arr.cur{border:2px solid var(--navy);box-shadow:0 0 0 3px rgba(18,53,127,.12)}
 .user-note-mark{background:#dbeafe;color:#1e3a8a;border-bottom:2px dashed #1870B8;padding:0 3px;border-radius:3px;cursor:pointer}
 .div{cursor:col-resize;background:var(--line);display:flex;align-items:center;justify-content:center}.div::after{content:'';width:3px;height:40px;border-radius:3px;background:var(--mute)}
 .q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;scroll-margin-top:12px}
@@ -91,7 +108,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .flag.on{background:var(--red);border-color:var(--red);color:#fff}
 .opts{display:grid;gap:8px;margin-top:8px}
 .wr{display:flex;flex-direction:column;gap:6px;margin-top:8px}.wr .stem{font-weight:600;color:var(--navyT,#12357F)}
-.winp{width:100%;min-height:60px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;line-height:1.5;resize:vertical;background:#fff;color:inherit}.winp:focus{outline:2px solid #12357F;outline-offset:1px}
+.winp{width:100%;min-height:60px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;line-height:1.5;resize:vertical;background:var(--card);color:inherit}.winp:focus{outline:2px solid #12357F;outline-offset:1px}
 .wans{display:block;padding:10px 12px;border-radius:10px;border:1.5px solid}.wans.ok{border-color:#1E6B34;background:#EAF6EE}.wans.no{border-color:#D3141C;background:#FDECEC}
 .wline{display:block;border-bottom:2px dotted #94A3B8;height:2.2em}
 .opt{cursor:pointer;user-select:text;-webkit-user-select:text;display:flex;gap:10px;align-items:flex-start;text-align:left;min-height:44px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-family:inherit;font-size:inherit;line-height:1.45}
@@ -149,15 +166,15 @@ button{font:inherit;cursor:pointer;color:inherit}
 .pop{position:fixed;z-index:70;display:flex;align-items:center;gap:6px;padding:6px;border-radius:12px;background:#0f172a;color:#fff;border:1px solid #334155;box-shadow:0 12px 30px rgba(0,0,0,.3)}
 .pop .tb{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#fff;font-size:12px;font-weight:700}.pop .tb:hover{background:#1870B8}.pop .tb.del:hover{background:#e11d48}
 .pop .hc{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.3)}.pop .hc:hover{transform:scale(1.1);border-color:rgba(255,255,255,.7)}.pop .sep{width:1px;height:20px;background:#334155}
-.bub{position:fixed;z-index:71;max-width:min(92vw,380px);background:#fff;color:#0f172a;border:2px solid #1870B8;border-radius:12px;padding:10px 14px;box-shadow:0 12px 30px rgba(0,0,0,.2);font-size:14px;line-height:1.4}
+.bub{position:fixed;z-index:71;max-width:min(92vw,380px);background:var(--card);color:#0f172a;border:2px solid #1870B8;border-radius:12px;padding:10px 14px;box-shadow:0 12px 30px rgba(0,0,0,.2);font-size:14px;line-height:1.4}
 .bub .term{font-size:13px;font-weight:700;color:#0f172a;margin-bottom:4px;font-style:italic}.bub .src{margin-top:6px;font-size:11px;color:#64748b}.bub .say{border:0;background:#E8F1FB;border-radius:6px;padding:1px 6px;cursor:pointer;font-size:13px}.bub .add[disabled]{opacity:.5}
 .bub .ipa{font-size:13px;font-weight:700;color:#1870B8;margin-bottom:2px}.bub .vi{font-size:16px;font-weight:800}.bub .add{margin-top:8px;width:100%;min-height:34px;border:0;border-radius:8px;background:#f59e0b;color:#fff;font-size:12px;font-weight:800}
 .toast{position:fixed;top:76px;right:16px;z-index:90;max-width:min(92vw,380px);padding:12px 18px;border-radius:12px;background:#15803D;color:#fff;font-size:14px;font-weight:700;box-shadow:0 12px 32px rgba(21,128,61,.35)}
-.notes{position:fixed;inset:0;z-index:75;background:rgba(15,23,42,.5);display:flex;justify-content:flex-end}.notes>div{background:#fff;width:min(440px,100%);height:100%;display:flex;flex-direction:column}
+.notes{position:fixed;inset:0;z-index:75;background:rgba(15,23,42,.5);display:flex;justify-content:flex-end}.notes>div{background:var(--card);width:min(440px,100%);height:100%;display:flex;flex-direction:column}
 .nh{padding:16px 18px;border-bottom:1px solid #e2e8f0;background:#fffbeb}.nh b{font-size:16px}.nq{padding:14px 18px;border-bottom:1px solid #e2e8f0;background:#f8fafc;display:flex;gap:8px}
 .nq input,.ned textarea{flex:1;padding:9px 12px;border:1px solid #cbd5e1;border-radius:12px;font:inherit;font-size:14px}.nl{flex:1;overflow:auto;padding:14px 18px}
 .ni{padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px;font-size:14px}.ni q{display:block;font-style:italic;color:#125894;margin-bottom:4px}
-.ned{width:min(440px,100%);background:#fff;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px}.ned .quote{padding:10px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#125894;font-style:italic;font-size:13px}
+.ned{width:min(440px,100%);background:var(--card);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px}.ned .quote{padding:10px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#125894;font-style:italic;font-size:13px}
 .drawer{position:fixed;top:61px;right:0;bottom:0;z-index:60;width:min(360px,100%);background:var(--card);border-left:1px solid var(--line);padding:18px;overflow:auto;box-shadow:-10px 0 30px rgba(0,0,0,.12)}
 .drawer h2{margin:0 0 6px;font-size:18px;color:var(--navyT)}
 .fc{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-weight:700}
@@ -289,8 +306,19 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[role=but
  else if(t.dataset.rm!=null){S.fc.splice(+t.dataset.rm,1);fcR()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)violate('chuyển sang tab hoặc ứng dụng khác.')});
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{if(!fsOn()&&(document.fullscreenEnabled||document.webkitFullscreenEnabled))violate('thoát chế độ toàn màn hình.')}));
-document.body.insertAdjacentHTML('beforeend',`<div id="guard" class="hide" role="alertdialog" aria-modal="true" style="position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:16px"><div style="background:#fff;border-radius:16px;max-width:460px;padding:24px;text-align:center;border-top:6px solid #D3141C"><div style="font-size:40px">⚠️</div><h2 id="gTitle" style="font-size:20px;margin:6px 0;color:#D3141C"></h2><p id="gBody" style="margin:0 0 16px;color:#334155"></p><button type="button" id="gBack" style="min-height:48px;padding:0 22px;border:0;border-radius:12px;background:#12357F;color:#fff;font:inherit;font-weight:700;cursor:pointer">Quay lại làm bài (toàn màn hình)</button></div></div>`);
+document.body.insertAdjacentHTML('beforeend',`<div id="guard" class="hide" role="alertdialog" aria-modal="true" style="position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:16px"><div style="background:var(--card);border-radius:16px;max-width:460px;padding:24px;text-align:center;border-top:6px solid #D3141C"><div style="font-size:40px">⚠️</div><h2 id="gTitle" style="font-size:20px;margin:6px 0;color:#D3141C"></h2><p id="gBody" style="margin:0 0 16px;color:var(--mute)"></p><button type="button" id="gBack" style="min-height:48px;padding:0 22px;border:0;border-radius:12px;background:#12357F;color:#fff;font:inherit;font-weight:700;cursor:pointer">Quay lại làm bài (toàn màn hình)</button></div></div>`);
 $('gBack').onclick=()=>{$('guard').classList.add('hide');goFs()};
+/* Thi thật: chỉ hiện đề khi cửa sổ bài thi đang được dùng và ở toàn màn hình (máy hỗ trợ).
+   Mở Google Dịch, thanh bên của trình duyệt, ứng dụng khác… → đề bị che và tính 1 lần rời bài. */
+const fsSup=()=>!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+function shieldCheck(){const on=inThi()&&(!document.hasFocus()||(fsSup()&&!fsOn()));document.body.classList.toggle('shield',on);$('shield').classList.toggle('hide',!on||!$('guard').classList.contains('hide'))}
+document.body.insertAdjacentHTML('beforeend',`<div id="shield" class="hide" role="alertdialog" aria-modal="true" aria-labelledby="shT"><div><div style="font-size:38px">🔒</div><h2 id="shT">Đề thi đang được ẩn</h2><p>Khi thi thật, đề chỉ hiện ở chế độ toàn màn hình. Không mở Google Dịch, thanh bên hay ứng dụng khác.</p><button type="button" id="shBack">Quay lại làm bài</button></div></div>`);
+$('shBack').onclick=()=>{goFs();window.focus();setTimeout(shieldCheck,400)};
+addEventListener('blur',()=>{if(inThi()){violate('rời khỏi cửa sổ bài thi (ví dụ mở Google Dịch hoặc ứng dụng khác).');shieldCheck()}});
+addEventListener('focus',()=>setTimeout(shieldCheck,50));
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(shieldCheck,50)));
+setInterval(shieldCheck,700);
+$('gBack').addEventListener('click',()=>setTimeout(shieldCheck,400));
 window.__protectToast=toast;
 document.addEventListener('paste',e=>{if(inThi()){e.preventDefault();toast('Không được dán nội dung khi làm bài thi.')}},true);
 document.addEventListener('keydown',e=>{if(S.mode==='day'&&!$('exam').classList.contains('hide')&&!e.target.closest('input,textarea')){if(e.key==='ArrowRight')go(Math.min(Q.length,S.cur+2));if(e.key==='ArrowLeft')go(Math.max(1,S.cur))}if(e.key==='Escape')$('modal').classList.add('hide')});
