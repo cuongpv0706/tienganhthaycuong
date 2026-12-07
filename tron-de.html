@@ -21,7 +21,7 @@
   <div class="chips" id="srcTabs"><button type="button" class="chip on" data-s="mine">Từ Đề của tôi</button><button type="button" class="chip" data-s="word">Tải file Word</button><button type="button" class="chip" data-s="paste">Dán nội dung</button></div>
   <div id="srcMine"><label class="field">Đề<select id="mineSel"><option value="">Đang tải…</option></select></label></div>
   <div id="srcWord" class="hide"><button class="btn primary" type="button" id="word">📄 Chọn file Word (.docx)</button><input type="file" id="wordIn" accept=".docx" hidden><p class="faint" style="margin:8px 0 0;font-size:14px">Tô màu nền (highlight) phương án đúng, hoặc để bảng ĐÁP ÁN: 1B 2C… ở cuối file.</p></div>
-  <div id="srcPaste" class="hide"><label class="field">Nội dung đề<textarea id="src" rows="10" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px" placeholder="Dán đề theo cách viết của trang Tạo đề."></textarea></label></div>
+  <div id="srcPaste" class="hide"><label class="field">Nội dung đề<textarea id="src" rows="10" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px" placeholder="Dán đề theo cách viết của trang Tạo đề."></textarea></label><div class="card" style="background:var(--bg);margin-top:10px" id="pv2"></div></div>
   <div id="srcInfo" class="faint"></div>
  </div>
  <form class="card" id="cfg" style="gap:12px"><h3 style="margin:0">2. Thiết lập</h3>
@@ -56,6 +56,7 @@ onUser(s => { if (started || !(s.role === 'teacher' || s.role === 'admin')) retu
 
 import { parseExam } from './assets/exam-parse.js';
 import { bindWordUpload } from './assets/word-import.js';
+import { bindPreview } from './assets/exam-editor.js';
 import { makeVersion, answers, docxAll, docxOne, docxKey } from './assets/shuffle.js';
 import { download } from './assets/docx-write.js';
 let parts = null, srcName = '', versions = [], codes = [], headInfo = {};
@@ -71,7 +72,7 @@ function fromText(t, name) {
   const r = parseExam(t);
   if (!r.total) { setParts(null); $('srcInfo').innerHTML = '<span style="color:var(--red)">Chưa tìm thấy câu hỏi nào.</span>'; return; }
   setParts(r.parts, name);
-  if (r.errors.length) $('srcInfo').innerHTML += `<br><span style="color:var(--red)">⚠ ${r.errors.length} lỗi: ${esc(r.errors.slice(0, 3).join('; '))}${r.errors.length > 3 ? '…' : ''}</span><br><span class="faint">Câu chưa có đáp án sẽ tính là A. Nên sửa đề trong Tạo đề trước khi trộn.</span>`;
+  if (r.errors.length) $('srcInfo').innerHTML += `<br><span style="color:var(--red)">⚠ ${r.errors.length} lỗi: ${esc(r.errors.slice(0, 3).join('; '))}${r.errors.length > 3 ? '…' : ''}</span><br><span class="faint">Mở thẻ "Dán nội dung" và bấm vào phương án đúng ở khung xem trước để bổ sung đáp án.</span>`;
 }
 async function start(u) {
   $('srcTabs').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; document.querySelectorAll('#srcTabs .chip').forEach(c => c.classList.toggle('on', c === b)); ['mine', 'word', 'paste'].forEach(k => $('src' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hide', k !== b.dataset.s)); };
@@ -80,7 +81,8 @@ async function start(u) {
   $('mineSel').innerHTML = '<option value="">— Chọn một đề —</option>' + mine.map(e => `<option value="${e.id}">${esc(e.title)} (${e.count} câu)</option>`).join('') + (mine.length ? '' : '<option disabled>Chưa có đề. Hãy tạo đề hoặc tải file Word.</option>');
   $('mineSel').onchange = e => { const x = mine.find(y => y.id === e.target.value); if (x) setParts(JSON.parse(x.data), x.title, x.minutes); else setParts(null); if (x && !cfg.title.value) cfg.title.value = x.title.toUpperCase(); };
   const ta = $('src'); let tm; ta.addEventListener('input', e => { if (e.isTrusted) delete ta.dataset.name; clearTimeout(tm); tm = setTimeout(() => ta.value.trim() ? fromText(ta.value, ta.dataset.name || 'Đề đã dán') : setParts(null), 300); });
-  bindWordUpload($('word'), $('wordIn'), ta, { toast, onDone: (r, file) => { ta.dataset.name = file.name; fromText(r.text, file.name); if (r.title && !cfg.title.value) cfg.title.value = r.title.toUpperCase(); } });
+  bindPreview(ta, $('pv2'));
+  bindWordUpload($('word'), $('wordIn'), ta, { toast, onDone: (r, file) => { ta.dataset.name = file.name; fromText(r.text, file.name); if (parseExam(r.text).missing.length) { $('srcTabs').querySelector('[data-s=paste]').click(); toast('File chưa đánh dấu đáp án. Bấm vào phương án đúng ở khung xem trước để chọn.', true); } if (r.title && !cfg.title.value) cfg.title.value = r.title.toUpperCase(); } });
   // Đề tải từ Word được điền vào ô "Dán nội dung" để thầy cô sửa nếu cần
   cfg.onsubmit = e => {
     e.preventDefault();

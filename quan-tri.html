@@ -32,6 +32,8 @@ const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 
 import { save, remove, list as listDB } from './assets/db.js';
 import { parseExam } from './assets/exam-parse.js';
 import { bindWordUpload } from './assets/word-import.js';
+import { bindPreview } from './assets/exam-editor.js';
+let previewFn = () => null;
 const box = document.getElementById('adm');
 const LOPS = ['6','7','8','9','10','11','12','vao10','thpt','ielts'], FC_LOPS = [...LOPS, 'bqt', 'cdt'];
 const opt = (arr, v, lab = k => D.LEVELS[k]) => arr.map(k => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${lab(k)}</option>`).join('');
@@ -124,7 +126,7 @@ function edit(x) {
   const f = document.getElementById('ef');
   // gợi ý tên chuyên đề đã có
   if (tab === 'docs' || tab === 'exams') Promise.all([listDB('exams', { lop: f.lop.value }), listDB('docs', { lop: f.lop.value })]).then(([a, b]) => { document.getElementById('topics').innerHTML = [...new Set([...a, ...b].map(y => y.topic).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join(''); }).catch(() => {});
-  if (tab === 'exams') { preview(); let tm; f.src.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(preview, 300); });
+  if (tab === 'exams') { const preview = previewFn = bindPreview(f.src, document.getElementById('pv'));
     bindWordUpload(document.getElementById('word'), document.getElementById('wordIn'), f.src, { titleInput: f.title, toast, onDone: (r, file) => { const p = preview(); if (!p) return; const miss = p.errors.filter(e => /chưa có đáp án/.test(e)).length; toast(`Đã đọc "${file.name}": ${p.total} câu.` + (miss ? ` ${miss} câu chưa có đáp án.` : '') + (r.images ? ` File có ${r.images} hình, web chưa nhập được hình.` : ''), !!(miss || r.images)); } }); }
   if (tab === 'decks') { const up = () => { const n = parseCards(f.cardsTxt.value), bad = n.filter(v => !v).length; document.getElementById('cnt').innerHTML = `${n.length - bad} thẻ hợp lệ${bad ? ` · <span style="color:var(--red)">${bad} dòng thiếu nghĩa (cần ít nhất "từ | nghĩa")</span>` : ''}`; }; up(); f.cardsTxt.addEventListener('input', up); }
   f.onsubmit = async e => {
@@ -134,7 +136,7 @@ function edit(x) {
     if (tab === 'news') data = { title: d.title.trim(), cat: d.cat, sum: d.sum.trim(), body: d.body };
     if (tab === 'docs') data = { title: d.title.trim(), lop: d.lop, type: d.type, topic: d.topic.trim(), meta: d.meta.trim(), url: d.url.trim(), order: d.order };
     if (tab === 'exams') {
-      const r = preview(); if (!r || !r.total) return toast('Đề chưa có câu hỏi nào.', true);
+      const r = previewFn(); if (!r || !r.total) return toast('Đề chưa có câu hỏi nào.', true);
       if (r.errors.length && !confirm(`Đề còn ${r.errors.length} lỗi (xem khung bên phải). Vẫn lưu?`)) return;
       data = { title: d.title.trim(), lop: d.lop, topic: d.topic.trim(), minutes: +d.minutes || 30, order: d.order, src: d.src, data: JSON.stringify(r.parts), count: r.total };
     }
