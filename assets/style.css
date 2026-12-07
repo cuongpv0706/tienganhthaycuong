@@ -212,3 +212,9 @@ html[data-theme=dark] .theme-btn{color:#FFD166}
 
 .just-saved{animation:justSaved 9s ease-out;border-color:#16803C!important}
 @keyframes justSaved{0%,40%{background:#E7F6EC;box-shadow:0 0 0 3px rgba(22,128,60,.35)}100%{box-shadow:none}}
+
+*{scrollbar-width:thin;scrollbar-color:#CBD5E6 transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#D3DBEA;border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#AEBBD3;background-clip:padding-box}
+html[data-theme=dark] *{scrollbar-color:#2E3B5A transparent}html[data-theme=dark] ::-webkit-scrollbar-thumb{background:#2E3B5A;background-clip:padding-box}
