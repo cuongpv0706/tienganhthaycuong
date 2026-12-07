@@ -164,7 +164,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 <div id="toast" class="toast hide" role="status"></div>
 <div id="notes" class="notes hide"><div><div class="nh"><b>Sổ tay Note</b><p class="note" style="margin:2px 0 0">Bôi đen từ khóa bất kỳ và chọn <b>Note</b> để ghi chú.</p></div><div class="nq"><input id="qn" type="text" placeholder="Nhập công thức, từ vựng, lưu ý…" aria-label="Ghi chú nhanh"><button class="btn p" type="button" id="qnAdd">+ Lưu</button></div><div class="nl" id="nList"></div><div style="padding:12px 18px;border-top:1px solid #e2e8f0"><button class="btn" type="button" id="nClose">Đóng</button></div></div></div>
 <div id="ned" class="modal hide"><div class="ned" role="dialog" aria-modal="true" aria-labelledby="nedT"><b id="nedT" style="font-size:17px">Thêm ghi chú (Note)</b><div class="quote" id="nedQ"></div><textarea id="nedTx" rows="3" placeholder="Nhập ghi chú nghĩa từ vựng, cấu trúc ngữ pháp hoặc gợi ý làm bài…"></textarea><div class="acts" style="justify-content:flex-end"><button class="btn" type="button" id="nedNo">Hủy</button><button class="btn p" type="button" id="nedOk">Lưu Note</button></div></div></div>
-<aside id="drawer" class="drawer hide" aria-label="Flashcard"><h2>Từ đã thêm vào Flashcard</h2><p class="note">Bôi đen từ trong đề, khung dịch nghĩa hiện ra, bấm "＋ Thêm vào Flashcard". Trên website thật, từ sẽ lưu vào Đề của tôi → Từ vựng đã lưu.</p><div id="fcList"></div><button class="btn" type="button" id="fcClose" style="margin-top:12px">Đóng</button></aside>
+<aside id="drawer" class="drawer hide" aria-label="Flashcard"><h2>Từ đã thêm vào Flashcard</h2><p class="note">Bôi đen từ trong đề, khung dịch nghĩa hiện ra, bấm "＋ Thêm vào Flashcard". Khi thầy cô đã đăng nhập, từ được lưu vào <b>Đề của tôi → Từ vựng đã lưu</b>.</p><div id="fcList"></div><button class="btn" type="button" id="fcClose" style="margin-top:12px">Đóng</button></aside>
 <div id="wb" class="wb hide"><div class="wbt"><b style="margin-right:6px">Bảng trắng</b><button class="sw on" style="background:#1B2540" data-c="#1B2540" aria-label="Bút đen" type="button"></button><button class="sw" style="background:#D3141C" data-c="#D3141C" aria-label="Bút đỏ" type="button"></button><button class="sw" style="background:#12357F" data-c="#12357F" aria-label="Bút xanh" type="button"></button><button class="sm" data-c="erase" type="button">Tẩy</button><button class="sm" id="wbClr" type="button">Xóa hết</button><button class="btn p" id="wbClose" type="button" style="margin-left:auto">Đóng bảng</button></div><canvas id="cv"></canvas></div>
 
 <script>
@@ -249,6 +249,12 @@ document.addEventListener('keydown',e=>{if(S.mode==='day'&&!$('exam').classList.
 /* bôi chữ: highlight 4 màu, Note, Delete; Giảng dạy: dịch + Flashcard (giống MCS) */
 let rng=null;const NOTES=[];
 function hl(){}
+const LOOK={};
+const lookHtml=v=>v.none?'Từ điển chưa có từ này.':`${v.ipa?`🇬🇧 ${esc(v.ipa)} · `:''}${v.pos?`<i>${esc(v.pos)}</i> · `:''}${esc(v.def)}`;
+async function look(term){const k=term.toLowerCase();if(!/^[a-z' -]{1,40}$/i.test(term)){LOOK[k]={none:1};return}
+ try{const r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(k));if(!r.ok)throw 0;const j=await r.json(),e=j[0]||{},m=(e.meanings||[])[0]||{};
+  LOOK[k]={ipa:e.phonetic||((e.phonetics||[]).find(x=>x.text)||{}).text||'',pos:m.partOfSpeech||'',def:((m.definitions||[])[0]||{}).definition||''}}catch(e){LOOK[k]={none:1}}
+ const el=document.getElementById('bubLook');if(el&&$('bub').dataset.term.toLowerCase()===k)el.innerHTML=lookHtml(LOOK[k])}
 const DICT={house:['/haʊs/','danh từ','ngôi nhà'],houses:['/ˈhaʊzɪz/','danh từ','những ngôi nhà'],festival:['/ˈfestɪvl/','danh từ','lễ hội'],important:['/ɪmˈpɔːtnt/','tính từ','quan trọng'],decorate:['/ˈdekəreɪt/','động từ','trang trí'],traditional:['/trəˈdɪʃənl/','tính từ','truyền thống'],'sticky rice':['/ˈstɪki raɪs/','cụm từ','gạo nếp'],relatives:['/ˈrelətɪvz/','danh từ','họ hàng'],'lucky money':['/ˈlʌki ˈmʌni/','cụm từ','tiền lì xì'],community:['/kəˈmjuːnəti/','danh từ','cộng đồng'],gardens:['/ˈɡɑːdnz/','danh từ','những khu vườn'],neighbours:['/ˈneɪbəz/','danh từ','hàng xóm'],benefits:['/ˈbenɪfɪts/','danh từ','lợi ích'],elderly:['/ˈeldəli/','tính từ','người cao tuổi'],active:['/ˈæktɪv/','tính từ','năng động'],environment:['/ɪnˈvaɪrənmənt/','danh từ','môi trường'],herbs:['/hɜːbz/','danh từ','rau thơm, thảo mộc'],empty:['/ˈempti/','tính từ','trống, bỏ không'],provide:['/prəˈvaɪd/','động từ','cung cấp'],bridge:['/brɪdʒ/','danh từ','cây cầu'],workers:['/ˈwɜːkəz/','danh từ','công nhân'],matters:['/ˈmætəz/','động từ','quan trọng, có ý nghĩa'],outdoors:['/ˌaʊtˈdɔːz/','trạng từ','ngoài trời']};
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),2200)}
 function hidePop(){$('pop').classList.add('hide');$('bub').classList.add('hide')}
@@ -260,8 +266,8 @@ document.addEventListener('mouseup',e=>{if(e.target.closest('#pop,#bub'))return;
  pop.style.top=Math.max(70,r.top-50)+'px';pop.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';
  if(S.mode==='day'){const term=s.toString().trim().replace(/\s+/g,' ').replace(/^[^A-Za-z]+|[^A-Za-z]+$/g,''),d=DICT[term.toLowerCase()];const b=$('bub');
   const has=S.fc.some(x=>x.term.toLowerCase()===term.toLowerCase());
-  b.innerHTML=(d?`<div class="ipa">🇬🇧 ${d[0]} · <span style="color:#475569">${d[1]}</span></div><div class="vi">${esc(d[2])}</div>`:`<div class="vi">${esc(term)}</div><div class="note">Bản thử chưa có từ này. Trên website thật, nghĩa và phiên âm tự hiện.</div>`)+(has?`<div style="margin-top:8px;font-size:12px;font-weight:700;color:#047857">✓ Đã có trong Flashcard</div>`:`<button type="button" class="add" id="fcAddBtn">＋ Thêm vào Flashcard</button>`);
-  b.dataset.term=term;b.classList.remove('hide');const bw=b.offsetWidth,bh=b.offsetHeight;let top=r.bottom+10;if(top+bh>innerHeight-8)top=Math.max(8,r.top-bh-60);
+  b.innerHTML=(d?`<div class="ipa">🇬🇧 ${d[0]} · <span style="color:#475569">${d[1]}</span></div><div class="vi">${esc(d[2])}</div>`:`<div class="vi">${esc(term)}</div><div class="note" id="bubLook">${LOOK[term.toLowerCase()]?lookHtml(LOOK[term.toLowerCase()]):'Đang tra từ điển…'}</div>`)+(has?`<div style="margin-top:8px;font-size:12px;font-weight:700;color:#047857">✓ Đã có trong Flashcard</div>`:`<button type="button" class="add" id="fcAddBtn">＋ Thêm vào Flashcard</button>`);
+  b.dataset.term=term;b.classList.remove('hide');if(!d&&!LOOK[term.toLowerCase()])look(term);const bw=b.offsetWidth,bh=b.offsetHeight;let top=r.bottom+10;if(top+bh>innerHeight-8)top=Math.max(8,r.top-bh-60);
   b.style.top=top+'px';b.style.left=Math.min(innerWidth-bw-8,Math.max(8,r.left+r.width/2-bw/2))+'px'}else $('bub').classList.add('hide')},0)});
 function wrap(cls,attrs){if(!rng)return null;const m=document.createElement('span');m.className=cls;for(const k in attrs)m.setAttribute(k,attrs[k]);try{rng.surroundContents(m)}catch(e){try{m.appendChild(rng.extractContents());rng.insertNode(m)}catch(e2){return null}}window.getSelection().removeAllRanges();hidePop();return m}
 document.querySelectorAll('[data-hc]').forEach(b=>b.onclick=()=>wrap('user-highlight',{'data-color':b.dataset.hc}));
@@ -269,7 +275,7 @@ $('popDel').onclick=()=>{const n=rng&&rng.startContainer;const el=n&&(n.nodeType
 $('popNote').onclick=()=>{$('nedQ').textContent='“'+rng.toString().trim()+'”';$('nedTx').value='';$('ned').classList.remove('hide');$('pop').classList.add('hide');$('nedTx').focus()};
 $('nedNo').onclick=()=>$('ned').classList.add('hide');
 $('nedOk').onclick=()=>{const tx=$('nedTx').value.trim(),id=Date.now();const q=rng.toString().trim();const m=wrap('user-note-mark',{'data-note':id,title:tx});if(m){NOTES.push({id,q,tx});nR();toast('Đã lưu Note.')}$('ned').classList.add('hide')};
-$('bub').addEventListener('click',e=>{if(!e.target.closest('#fcAddBtn'))return;const term=$('bub').dataset.term,d=DICT[term.toLowerCase()];S.fc.push({term,ipa:d?d[0]:'',mean:d?d[2]:''});fcR();toast(`Đã thêm “${term}” vào Flashcard.`);hidePop();window.getSelection().removeAllRanges()});
+$('bub').addEventListener('click',e=>{if(!e.target.closest('#fcAddBtn'))return;const term=$('bub').dataset.term,d=DICT[term.toLowerCase()];const L0=LOOK[term.toLowerCase()]||{};const W={term,ipa:d?d[0]:(L0.ipa||''),mean:d?d[2]:(L0.def||'')};S.fc.push(W);try{window.__onWord&&window.__onWord(W)}catch(e){};fcR();toast(`Đã thêm “${term}” vào Flashcard.`);hidePop();window.getSelection().removeAllRanges()});
 function nR(){$('noteN').textContent=NOTES.length;$('nList').innerHTML=NOTES.map(n=>`<div class="ni">${n.q?`<q>${esc(n.q)}</q>`:''}${esc(n.tx||'(chưa có nội dung)')}</div>`).join('')||'<p class="note">Chưa có ghi chú nào.</p>'}nR();
 $('hdNote').onclick=()=>$('notes').classList.remove('hide');$('nClose').onclick=()=>$('notes').classList.add('hide');
 $('qnAdd').onclick=()=>{const v=$('qn').value.trim();if(!v)return;NOTES.push({id:Date.now(),q:'',tx:v});$('qn').value='';nR()};
@@ -291,34 +297,42 @@ if(EXAM){$('stT').textContent=TITLE;$('stL').textContent=Q.length+' câu, '+P.le
 </script>
 <script type="module">
 import { ensureFirebase, onUser } from './assets/app.js';
-import { getOne, addResult } from './assets/db.js';
-const $ = id => document.getElementById(id), id = new URLSearchParams(location.search).get('id');
+import { getOne, addResult, save } from './assets/db.js';
+const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), id = P.get('id'), mine = P.get('mine');
 const LV = { 6:'Lớp 6',7:'Lớp 7',8:'Lớp 8',9:'Lớp 9',10:'Lớp 10',11:'Lớp 11',12:'Lớp 12',vao10:'Ôn thi vào 10',thpt:'Ôn thi TN THPT',ielts:'IELTS' };
 let user = null, exam = null;
 ensureFirebase({ noOnboard: true });
-const note = () => { if (exam) $('stN').innerHTML = (user ? 'Điểm của em được lưu vào Trang cá nhân. ' : 'Em chưa đăng nhập nên điểm sẽ không được lưu. ') + back(exam.lop); };
+const firstUser = new Promise(r => onUser(s => r(s.user)));
+function back(lop) {
+  if (mine) return '<a href="de-cua-toi.html">← Về Đề của tôi</a>';
+  const href = lop === 'vao10' || lop === 'thpt' ? 'on-thi.html?ky=' + lop : lop === 'ielts' ? 'ielts.html' : 'luyen-de.html' + (lop ? '?lop=' + lop : '');
+  return `<a href="${href}">← Về ${LV[lop] ? 'Luyện đề ' + LV[lop] : 'Luyện đề'}</a>`;
+}
+const note = () => { if (exam) $('stN').innerHTML = (mine ? 'Đề riêng của thầy cô, không lưu điểm. ' : user ? 'Điểm của em được lưu vào Trang cá nhân. ' : 'Em chưa đăng nhập nên điểm sẽ không được lưu. ') + back(exam.lop); };
 onUser(s => { user = s.user; note(); });
-function back(lop) { const href = lop === 'vao10' || lop === 'thpt' ? 'on-thi.html?ky=' + lop : lop === 'ielts' ? 'ielts.html' : 'luyen-de.html' + (lop ? '?lop=' + lop : ''); return `<a href="${href}">← Về ${LV[lop] ? 'Luyện đề ' + LV[lop] : 'Luyện đề'}</a>`; }
-if (!id) {
+function fail(msg) { $('stT').textContent = 'Không mở được đề'; $('stL').textContent = msg; $('stN').innerHTML = back(''); document.querySelector('.modes')?.classList.add('hide'); }
+if (!id && !mine) {
   window.__boot(null);
   $('stT').textContent = 'Đề mẫu: Lớp 9 – Ngữ pháp và đọc hiểu'; $('stL').textContent = '12 câu, 3 phần, 30 phút. Chọn cách em muốn làm bài.';
   $('stN').innerHTML = 'Đề mẫu để thử giao diện, không lưu điểm. ' + back('');
 } else {
   try {
-    exam = await getOne('exams', id);
+    if (mine) { const u = await firstUser; if (!u) throw new Error('login'); exam = await getOne(`users/${u.uid}/exams`, mine); }
+    else exam = await getOne('exams', id);
     if (!exam) throw new Error('Không tìm thấy đề');
     window.__boot({ title: exam.title, minutes: exam.minutes || 30, parts: JSON.parse(exam.data) });
     document.title = exam.title + ' – Tiếng Anh Thầy Cường';
-    $('hdTitle').textContent = exam.title;
-    note();
-  } catch (e) {
-    $('stT').textContent = 'Không mở được đề'; $('stL').textContent = 'Đề có thể đã bị xóa, hoặc mạng đang chậm. Em tải lại trang thử nhé.';
-    $('stN').innerHTML = back(''); document.querySelector('.modes')?.classList.add('hide');
-  }
+    $('hdTitle').textContent = exam.title; note();
+    if (P.get('mode') === 'day') document.querySelector('[data-start=day]')?.click();
+  } catch (e) { console.warn(e); fail(e.message === 'login' ? 'Thầy cô cần đăng nhập để mở đề của mình.' : 'Đề có thể đã bị xóa, hoặc mạng đang chậm. Em tải lại trang thử nhé.'); }
 }
 window.__onResult = async r => {
-  if (!exam || !user || r.mode === 'day') return;
+  if (!exam || mine || !user || r.mode === 'day') return;
   try { await addResult(user.uid, { examId: exam.id, title: exam.title, lop: exam.lop || '', ...r }); } catch (e) { console.warn('Chưa lưu được điểm', e); }
+};
+window.__onWord = async w => {
+  if (!user) return;
+  try { await save(`users/${user.uid}/words`, null, { term: w.term, ipa: w.ipa || '', mean: w.mean || '', from: exam ? exam.title : 'Đề mẫu' }); } catch (e) { console.warn('Chưa lưu được từ', e); }
 };
 </script>
 </body>

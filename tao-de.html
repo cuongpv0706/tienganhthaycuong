@@ -14,8 +14,22 @@
 <main id="main">
 <div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="goc-giao-vien.html">Góc giáo viên</a><span aria-hidden="true">›</span><b>Tạo đề</b></nav>
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Tạo đề</h1><span class="tag navy" style="border-radius:99px;padding:4px 12px">Dành cho giáo viên</span></div>
-<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Nhập nhanh từ file Word hoặc soạn trực tiếp. Đề lưu trong Đề của tôi, dùng được ngay cho Giảng dạy.</p></div>
-<div class="wrap" style="padding-bottom:72px"><div class="card" id="gate"><p class="muted">Đang kiểm tra tài khoản…</p></div><div id="content" class="hide"><div class="card" style="border-left:4px solid var(--red)"><h3>Đang hoàn thiện ở giai đoạn 2</h3><ul style="margin:0;padding-left:20px;color:var(--mute)"><li>Nhập đề từ file Word, 16 dạng bài như trang MCS</li><li>Soạn trực tiếp theo phần: ngữ liệu bên trái, câu hỏi bên phải</li><li>Nút AI gợi ý câu hỏi</li><li>Lưu vào Đề của tôi, đăng lên Luyện đề (tài khoản quản trị)</li><li>Xuất Word nhiều mã đề</li></ul></div></div></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Dán đề từ Word hoặc gõ trực tiếp. Đề lưu trong Đề của tôi, mở Chế độ giảng dạy để chiếu lên TV.</p></div>
+<div class="wrap" style="padding-bottom:72px"><div class="card" id="gate"><p class="muted">Đang kiểm tra tài khoản…</p></div><div id="content" class="hide">
+<form class="card" id="ef" style="gap:14px">
+ <label class="field">Tên đề<input name="title" required placeholder="Ví dụ: Unit 3 – Kiểm tra 15 phút"></label>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+  <label class="field">Lớp<select name="lop" id="lop"></select></label>
+  <label class="field">Thời gian (phút)<input name="minutes" type="number" min="5" max="240" value="30" required></label>
+  <label class="field">Thư mục<input name="folder" list="folders" placeholder="Ví dụ: Lớp 9A, Ôn thi HK1"></label>
+ </div><datalist id="folders"></datalist>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:8px"><label class="field">Nội dung đề<textarea name="src" rows="24" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px" placeholder="Dán đề từ Word vào đây. Cách viết xem ở khung bên phải."></textarea></label>
+   <button class="btn" type="button" id="sample" style="align-self:flex-start">Chèn đề mẫu để xem cách viết</button></div>
+  <div class="card" style="background:var(--bg)" id="pv"></div>
+ </div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn red" type="submit" data-go="">Lưu đề</button><button class="btn primary" type="submit" data-go="day">Lưu và mở Giảng dạy</button><a class="btn" href="de-cua-toi.html">Đề của tôi</a></div>
+</form></div></div>
 </main>
 <script type="module">
 import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
@@ -29,6 +43,39 @@ onUser(s => {
   if (!s.user) gate.innerHTML = `<h3>Dành cho tài khoản giáo viên</h3><p>Thầy cô đăng nhập bằng Google, đánh dấu "Tôi là giáo viên" để gửi yêu cầu. Thầy Cường duyệt xong sẽ mở quyền.</p><button class="btn primary" type="button" data-login style="align-self:flex-start">Đăng nhập với Google</button>`;
   else if (!ok) gate.innerHTML = s.profile?.teacherRequest ? '<h3>Yêu cầu tài khoản giáo viên đang chờ duyệt</h3><p>Thầy Cường duyệt xong, thầy cô tải lại trang là dùng được.</p>' : '<h3>Tài khoản của em là tài khoản học sinh</h3><p>Nếu thầy cô là giáo viên, vào <a href="ca-nhan.html">Trang cá nhân</a> để gửi yêu cầu tài khoản giáo viên.</p>';
 });
+import { list, getOne, save, remove } from './assets/db.js';
+const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
+let started = false;
+onUser(s => { if (started || !(s.role === 'teacher' || s.role === 'admin')) return; started = true; start(s.user); });
+const LV = { ...D.LEVELS, khac: 'Khác' }, LOPS = ['6','7','8','9','10','11','12','vao10','thpt','ielts','khac'];
+import { bindPreview, SAMPLE } from './assets/exam-editor.js';
+async function start(u) {
+  const f = document.getElementById('ef'), col = `users/${u.uid}/exams`;
+  let id = param('id'), x = null;
+  f.lop.innerHTML = LOPS.map(k => `<option value="${k}">${LV[k]}</option>`).join(''); f.lop.value = '9';
+  const preview = bindPreview(f.src, document.getElementById('pv'));
+  document.getElementById('sample').onclick = () => { if (f.src.value.trim() && !confirm('Thay nội dung đang có bằng đề mẫu?')) return; f.src.value = SAMPLE; preview(); };
+  list(col, {}, { fresh: true }).then(a => { document.getElementById('folders').innerHTML = [...new Set(a.map(e => e.folder).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join(''); }).catch(() => {});
+  if (id) {
+    try { x = await getOne(col, id); } catch (e) {}
+    if (!x) { toast('Không tìm thấy đề.', true); id = null; }
+    else { document.getElementById('h1').textContent = 'Sửa đề'; f.title.value = x.title; f.lop.value = x.lop || '9'; f.minutes.value = x.minutes || 30; f.folder.value = x.folder || ''; f.src.value = x.src || ''; preview(); }
+  }
+  let dirty = false; f.addEventListener('input', () => dirty = true);
+  addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const go = e.submitter?.dataset.go, r = preview();
+    if (!r || !r.total) return toast('Đề chưa có câu hỏi nào.', true);
+    if (r.errors.length && !confirm(`Đề còn ${r.errors.length} lỗi (xem khung bên phải). Vẫn lưu?`)) return;
+    const data = { title: f.title.value.trim(), lop: f.lop.value, minutes: +f.minutes.value || 30, folder: f.folder.value.trim(), src: f.src.value, data: JSON.stringify(r.parts), count: r.total };
+    try {
+      id = await save(col, id, data); dirty = false; history.replaceState(null, '', '?id=' + id);
+      document.getElementById('h1').textContent = 'Sửa đề'; toast('Đã lưu đề.');
+      if (go === 'day') location.href = 'lam-bai.html?mine=' + id + '&mode=day';
+    } catch (err) { toast('Chưa lưu được: ' + (err.code || err.message), true); }
+  };
+}
 </script>
 </body>
 </html>

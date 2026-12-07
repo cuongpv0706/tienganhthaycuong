@@ -14,8 +14,10 @@
 <main id="main">
 <div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="goc-giao-vien.html">Góc giáo viên</a><span aria-hidden="true">›</span><b>Đề của tôi</b></nav>
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Đề của tôi</h1><span class="tag navy" style="border-radius:99px;padding:4px 12px">Dành cho giáo viên</span></div>
-<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Quản lý đề đã tạo, mở Chế độ giảng dạy và lưu từ vựng gặp khi giảng.</p></div>
-<div class="wrap" style="padding-bottom:72px"><div class="card" id="gate"><p class="muted">Đang kiểm tra tài khoản…</p></div><div id="content" class="hide"><div class="card" style="border-left:4px solid var(--red)"><h3>Đang hoàn thiện ở giai đoạn 2</h3><ul style="margin:0;padding-left:20px;color:var(--mute)"><li>Thư mục đề, trạng thái Bản nháp / Đã đăng / Chỉ giáo viên</li><li>Chế độ giảng dạy giống trang MCS: chiếu TV, chữa từng câu, bảng trắng</li><li>Bôi từ để thêm vào Flashcard, lưu ở tab Từ vựng đã lưu</li></ul></div><p style="margin-top:16px"><a class="btn primary" href="lam-bai.html">Thử chế độ làm bài và giảng dạy với đề mẫu</a></p></div></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Quản lý đề đã tạo, mở Chế độ giảng dạy và xem từ vựng đã lưu khi giảng.</p></div>
+<div class="wrap" style="padding-bottom:72px"><div class="card" id="gate"><p class="muted">Đang kiểm tra tài khoản…</p></div><div id="content" class="hide">
+<div class="chips" id="tabs" style="margin-bottom:18px"><button type="button" class="chip on" data-tab="exams">Đề của tôi</button><button type="button" class="chip" data-tab="words">Từ vựng đã lưu</button></div>
+<div id="pane"></div></div></div>
 </main>
 <script type="module">
 import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
@@ -29,6 +31,60 @@ onUser(s => {
   if (!s.user) gate.innerHTML = `<h3>Dành cho tài khoản giáo viên</h3><p>Thầy cô đăng nhập bằng Google, đánh dấu "Tôi là giáo viên" để gửi yêu cầu. Thầy Cường duyệt xong sẽ mở quyền.</p><button class="btn primary" type="button" data-login style="align-self:flex-start">Đăng nhập với Google</button>`;
   else if (!ok) gate.innerHTML = s.profile?.teacherRequest ? '<h3>Yêu cầu tài khoản giáo viên đang chờ duyệt</h3><p>Thầy Cường duyệt xong, thầy cô tải lại trang là dùng được.</p>' : '<h3>Tài khoản của em là tài khoản học sinh</h3><p>Nếu thầy cô là giáo viên, vào <a href="ca-nhan.html">Trang cá nhân</a> để gửi yêu cầu tài khoản giáo viên.</p>';
 });
+import { list, getOne, save, remove } from './assets/db.js';
+const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
+let started = false;
+onUser(s => { if (started || !(s.role === 'teacher' || s.role === 'admin')) return; started = true; start(s.user); });
+const LV = { ...D.LEVELS, khac: 'Khác' }, LOPS = ['6','7','8','9','10','11','12','vao10','thpt','ielts','khac'];
+let U, tab = 'exams', folder = '', q = '';
+async function start(u) {
+  U = u;
+  document.getElementById('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; document.querySelectorAll('#tabs .chip').forEach(c => c.classList.toggle('on', c === b)); draw(); };
+  draw();
+}
+const pane = () => document.getElementById('pane');
+function draw() { tab === 'exams' ? exams() : words(); }
+
+async function exams() {
+  const col = `users/${U.uid}/exams`;
+  pane().innerHTML = '<p class="muted">Đang tải…</p>';
+  let all; try { all = await list(col, {}, { fresh: true }); } catch (e) { pane().innerHTML = '<p class="empty">Chưa tải được đề: ' + esc(e.code || e.message) + '</p>'; return; }
+  all.sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt));
+  const folders = [...new Set(all.map(e => e.folder).filter(Boolean))].sort();
+  const render = () => {
+    const items = all.filter(e => (!folder || e.folder === folder) && (!q || e.title.toLowerCase().includes(q)));
+    document.getElementById('rows').innerHTML = items.map(e => `<div class="row"><span class="t"><b>${esc(e.title)}</b><small>${[e.folder, LV[e.lop], e.count + ' câu', e.minutes + ' phút', 'sửa ' + fmtDate(e.updatedAt || e.createdAt)].filter(Boolean).map(esc).join(' · ')}</small></span>
+      <a class="btn primary" href="lam-bai.html?mine=${e.id}&mode=day">Giảng dạy</a><a class="btn" href="lam-bai.html?mine=${e.id}">Làm thử</a><a class="btn" href="tao-de.html?id=${e.id}">Sửa</a><button class="btn" type="button" data-dup="${e.id}">Nhân bản</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-del="${e.id}">Xóa</button></div>`).join('')
+      || `<p class="empty">${all.length ? 'Không có đề phù hợp.' : 'Thầy cô chưa có đề nào. Bấm "＋ Tạo đề mới" để bắt đầu.'}</p>`;
+  };
+  pane().innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px"><input id="q" placeholder="Tìm theo tên đề…" style="min-height:44px;padding:0 12px;border:1px solid #D5DCEA;border-radius:10px;font:inherit;flex:1 1 220px;max-width:360px" value="${esc(q)}"><a class="btn red" href="tao-de.html" style="margin-left:auto">＋ Tạo đề mới</a></div>
+   ${folders.length ? `<div class="chips" id="fd" style="margin-bottom:14px"><button type="button" class="chip ${!folder ? 'on' : ''}" data-f="">Tất cả (${all.length})</button>${folders.map(f => `<button type="button" class="chip ${f === folder ? 'on' : ''}" data-f="${esc(f)}">${esc(f)} (${all.filter(e => e.folder === f).length})</button>`).join('')}</div>` : ''}
+   <div class="list" id="rows"></div>`;
+  document.getElementById('q').oninput = e => { q = e.target.value.trim().toLowerCase(); render(); };
+  document.getElementById('fd')?.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; folder = b.dataset.f; exams(); });
+  document.getElementById('rows').onclick = async e => {
+    const d = e.target.closest('[data-del]'), c = e.target.closest('[data-dup]');
+    if (d) { const x = all.find(y => y.id === d.dataset.del); if (!confirm(`Xóa đề "${x.title}"? Không khôi phục được.`)) return; try { await remove(col, x.id); toast('Đã xóa đề.'); exams(); } catch (err) { toast('Chưa xóa được: ' + (err.code || err.message), true); } }
+    if (c) { const x = all.find(y => y.id === c.dataset.dup); const { id, createdAt, updatedAt, ...rest } = x; try { await save(col, null, { ...rest, title: x.title + ' (bản sao)' }); toast('Đã nhân bản.'); exams(); } catch (err) { toast('Chưa nhân bản được: ' + (err.code || err.message), true); } }
+  };
+  render();
+}
+
+async function words() {
+  const col = `users/${U.uid}/words`;
+  pane().innerHTML = '<p class="muted">Đang tải…</p>';
+  let all; try { all = await list(col, {}, { fresh: true }); } catch (e) { pane().innerHTML = '<p class="empty">Chưa tải được: ' + esc(e.code || e.message) + '</p>'; return; }
+  all.sort((a, b) => b.createdAt - a.createdAt);
+  pane().innerHTML = `<div class="card" style="margin-bottom:14px"><p style="margin:0">Trong <b>Chế độ giảng dạy</b>, bôi đen một từ trong đề → bấm <b>＋ Thêm vào Flashcard</b>, từ được lưu ở đây. Thầy cô sửa nghĩa tiếng Việt ngay trong bảng (tự lưu khi rời ô).</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" type="button" id="copy" ${all.length ? '' : 'disabled'}>Sao chép dạng Flashcards</button></div><small class="faint">Bản sao chép có dạng "từ | phiên âm | | nghĩa", dán thẳng vào ô Các thẻ khi tạo bộ Flashcards.</small></div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>Từ</th><th>Phiên âm</th><th>Nghĩa</th><th>Từ đề</th><th></th></tr></thead><tbody>${all.map(w => `<tr><td><b>${esc(w.term)}</b></td><td class="muted">${esc(w.ipa)}</td><td><input data-mean="${w.id}" value="${esc(w.mean)}" placeholder="Nhập nghĩa…" style="min-height:38px;width:100%;min-width:160px;padding:0 10px;border:1px solid #D5DCEA;border-radius:8px;font:inherit"></td><td class="faint">${esc(w.from)}</td><td><button class="btn" style="min-height:34px;padding:0 10px;font-size:13px" type="button" data-rm="${w.id}">Xóa</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Chưa có từ nào.</td></tr>'}</tbody></table></div></div>`;
+  pane().onchange = async e => { const i = e.target.closest('[data-mean]'); if (!i) return; const w = all.find(x => x.id === i.dataset.mean); try { await save(col, w.id, { mean: i.value.trim() }); w.mean = i.value.trim(); toast('Đã lưu nghĩa.'); } catch (err) { toast('Chưa lưu được.', true); } };
+  pane().onclick = async e => {
+    const r = e.target.closest('[data-rm]');
+    if (r) { try { await remove(col, r.dataset.rm); words(); } catch (err) { toast('Chưa xóa được.', true); } }
+    if (e.target.closest('#copy')) { const t = all.map(w => [w.term, w.ipa, '', w.mean].join(' | ')).join('\n'); try { await navigator.clipboard.writeText(t); toast('Đã sao chép ' + all.length + ' từ.'); } catch (err) { prompt('Sao chép nội dung dưới đây:', t); } }
+  };
+}
 </script>
 </body>
 </html>
