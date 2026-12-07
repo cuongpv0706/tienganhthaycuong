@@ -20,7 +20,7 @@
 
 </main>
 <script type="module">
-import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
+import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL, ask, askText, tell, showCopy } from './assets/app.js';
 import * as D from './assets/data.js';
 const S = init('');
 
@@ -62,8 +62,8 @@ onUser(s => {
   });
   document.getElementById('out').onclick = logout;
   document.getElementById('del').onclick = async () => {
-    if (!confirm('Xóa tài khoản sẽ xóa vĩnh viễn hồ sơ, điểm, lịch sử làm bài, đề và từ vựng đã lưu của em. Tiếp tục?')) return;
-    if (prompt('Gõ chữ XOA để xác nhận xóa tài khoản:') !== 'XOA') return toast('Chưa xóa tài khoản.');
+    if (!(await ask('Xóa tài khoản?', { message: 'Hồ sơ, điểm, lịch sử làm bài, đề và từ vựng đã lưu sẽ bị xóa vĩnh viễn.', danger: true, ok: 'Tiếp tục' }))) return;
+    if ((await askText('Xác nhận lần cuối', { message: 'Gõ chữ XOA (viết hoa) vào ô dưới đây để xóa tài khoản.', placeholder: 'XOA', require: 'XOA', danger: true, icon: 'danger', ok: 'Xóa tài khoản' })) !== 'XOA') return toast('Chưa xóa tài khoản.');
     try { const { api } = await import('./assets/app.js'); await api('me', { method: 'DELETE' }); try { await fb.auth.currentUser.delete(); } catch (e) {} toast('Đã xóa tài khoản và dữ liệu.'); setTimeout(logout, 1200); }
     catch (err) { toast('Chưa xóa được: ' + err.message, true); }
   };

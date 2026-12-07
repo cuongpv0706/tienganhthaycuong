@@ -1,3 +1,4 @@
+import { ask } from './dialog.js';
 // Đọc file Word (.docx) ngay trong trình duyệt, không cần thư viện ngoài.
 // Kết quả là văn bản theo cách viết đề của trang Tạo đề:
 //  - Phương án được TÔ MÀU NỀN (highlight / shading) → đánh dấu là đáp án đúng (*B.)
@@ -136,7 +137,7 @@ export function bindWordUpload(btn, input, ta, { titleInput, onDone, toast }) {
   input.onchange = async () => {
     const file = input.files[0]; input.value = ''; if (!file) return;
     if (!/\.docx$/i.test(file.name)) { toast('Chỉ đọc được file .docx. File .doc cũ: mở bằng Word → Lưu thành (Save As) → chọn .docx.', true); return; }
-    if (ta.value.trim() && !confirm('Thay nội dung đang có bằng nội dung file Word?')) return;
+    if (ta.value.trim() && !(await ask('Thay nội dung đang có?', { message: 'Nội dung đang soạn sẽ được thay bằng nội dung file Word.', ok: 'Thay nội dung', icon: 'warn' }))) return;
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'Đang đọc file…';
     try {
       const r = await docxToText(file);

@@ -1,3 +1,4 @@
+import { ask } from './dialog.js';
 // Trình soạn đề trên web: 16 dạng bài thường gặp trong đề thi tiếng Anh.
 // Dạng có đoạn văn: màn hình chia đôi (ngữ liệu | câu hỏi). Dạng không có đoạn văn: chỉ khung câu hỏi.
 // Dữ liệu xuất ra giống định dạng đề cũ (parts) nên dùng chung với Làm bài, Giảng dạy, Trộn đề.
@@ -227,7 +228,7 @@ export function mount(root, init, { onChange } = {}) {
 
   // ---- sự kiện ----
   root.addEventListener('mousedown', e => { if (e.target.closest('[data-cmd],.bd-tb button')) e.preventDefault(); });
-  root.addEventListener('click', e => {
+  root.addEventListener('click', async e => {
     const b = e.target.closest('button,[data-ans]'); if (!b) return;
     const p = state[cur], ds = b.dataset, qEl = b.closest('[data-qi]'), qi = qEl ? +qEl.dataset.qi : -1;
     if (ds.tab != null) { cur = +ds.tab; render(); return; }
@@ -250,7 +251,7 @@ export function mount(root, init, { onChange } = {}) {
       ed.dispatchEvent(new Event('input', { bubbles: true })); return;
     }
     if (ds.pup != null || ds.pdown != null) { const j = cur + (ds.pup != null ? -1 : 1); [state[cur], state[j]] = [state[j], state[cur]]; cur = j; render(); fire(); return; }
-    if (ds.pdel != null) { if (!confirm(`Xóa Phần ${cur + 1} và ${p.qs.length} câu hỏi của phần này?`)) return; state.splice(cur, 1); cur = Math.max(0, cur - 1); render(); fire(); return; }
+    if (ds.pdel != null) { if (!(await ask(`Xóa Phần ${cur + 1}?`, { message: `Phần này có ${p.qs.length} câu hỏi. Xóa rồi không khôi phục được.`, danger: true, ok: 'Xóa phần' }))) return; state.splice(cur, 1); cur = Math.max(0, cur - 1); render(); fire(); return; }
     if (ds.qadd != null) { p.qs.push(newQ(T[p.type].kind)); if (T[p.type].kind.startsWith('blank')) toast2('Nhớ chèn thêm chỗ trống trong đoạn văn cho câu mới.'); rerenderQs(); fire(); root.querySelector('.bd-q:last-of-type')?.scrollIntoView({ block: 'nearest' }); return; }
     if (qi < 0) return;
     const q = p.qs[qi];
@@ -260,12 +261,12 @@ export function mount(root, init, { onChange } = {}) {
     if (ds.qup != null && qi > 0) { [p.qs[qi - 1], p.qs[qi]] = [p.qs[qi], p.qs[qi - 1]]; rerenderQs(); fire(); return; }
     if (ds.qdown != null && qi < p.qs.length - 1) { [p.qs[qi + 1], p.qs[qi]] = [p.qs[qi], p.qs[qi + 1]]; rerenderQs(); fire(); return; }
     if (ds.qdup != null) { p.qs.splice(qi + 1, 0, JSON.parse(JSON.stringify(q))); rerenderQs(); fire(); return; }
-    if (ds.qdel != null) { if (!confirm(`Xóa câu ${starts()[cur] + qi}?`)) return; p.qs.splice(qi, 1); rerenderQs(); renumberPassage(); fire(); return; }
+    if (ds.qdel != null) { if (!(await ask(`Xóa câu ${starts()[cur] + qi}?`, { danger: true, ok: 'Xóa câu' }))) return; p.qs.splice(qi, 1); rerenderQs(); renumberPassage(); fire(); return; }
   });
-  root.addEventListener('change', e => {
+  root.addEventListener('change', async e => {
     const s = e.target.closest('[data-settype]'); if (!s) return;
     const p = state[cur], from = T[p.type], to = T[s.value];
-    if (from.kind !== to.kind && p.qs.length && !confirm('Đổi dạng bài sẽ đổi cách nhập câu hỏi. Nội dung câu hỏi được giữ lại nếu phù hợp. Tiếp tục?')) { s.value = p.type; return; }
+    if (from.kind !== to.kind && p.qs.length && !(await ask('Đổi dạng bài?', { message: 'Cách nhập câu hỏi sẽ thay đổi. Nội dung câu hỏi được giữ lại nếu phù hợp.', ok: 'Đổi dạng bài', icon: 'warn' }))) { s.value = p.type; return; }
     if (p.instr === from.instr) p.instr = to.instr;
     p.qs.forEach(q => { if (to.kind === 'tf') { q.opts = ['True', 'False']; if (q.ans > 1) q.ans = null; } else if ((to.kind === 'mcq' || to.kind.startsWith('blank') || to.kind === 'arrange') && !q.opts.length) q.opts = ['', '', '', '']; });
     if (!to.passage) p.passage = '';

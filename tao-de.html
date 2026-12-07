@@ -57,7 +57,7 @@
 </div></div>
 </main>
 <script type="module">
-import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
+import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL, ask, askText, tell, showCopy } from './assets/app.js';
 import * as D from './assets/data.js';
 const S = init('gv');
 
@@ -124,7 +124,7 @@ $('modes').onclick = e => { const b = e.target.closest('[data-m]'); if (b) setMo
 // ---- tải file lên ----
 async function handleFiles(files) {
   if (!files || !files.length) return;
-  if (B.get().length && !confirm('Thay toàn bộ nội dung đề đang soạn bằng nội dung file?')) return;
+  if (B.get().length && !(await ask('Thay nội dung đang soạn?', { message: 'Toàn bộ đề đang soạn sẽ được thay bằng nội dung file vừa chọn.', icon: 'warn', ok: 'Thay nội dung' }))) return;
   const pr = $('prog'); pr.textContent = 'Đang đọc file…'; $('pick').disabled = true;
   try {
     const r = await importFiles(files, m => pr.textContent = m);
@@ -153,7 +153,7 @@ async function doSave(st) {
   const total = parts.reduce((a, p) => a + p.qs.length, 0);
   if (!d.title.trim()) { M.title.focus(); toast('Nhập tên đề trước khi lưu.', true); return null; }
   if (!total) { toast('Đề chưa có câu hỏi nào.', true); return null; }
-  if (st === 'published') { const v = check(); if (v.errs.length && !confirm(`Đề còn ${v.errs.length} chỗ cần kiểm tra (bấm "Xem lỗi" để xem). Vẫn xuất bản?`)) { showIssues(v); return null; } }
+  if (st === 'published') { const v = check(); if (v.errs.length && !(await ask(`Đề còn ${v.errs.length} chỗ cần kiểm tra`, { message: 'Bấm "Xem lỗi" để xem chi tiết. Thầy cô vẫn muốn xuất bản?', icon: 'warn', ok: 'Vẫn xuất bản', cancel: 'Xem lỗi' }))) { showIssues(v); return null; } }
   const data = { title: d.title.trim(), lop: d.lop, minutes: +d.minutes || 45, status: st, src: partsToText(parts), data: JSON.stringify(parts), count: total };
   if (pub) Object.assign(data, { topic: (d.topic || '').trim(), order: d.order === '' || d.order == null ? null : +d.order }); else data.folder = (d.folder || '').trim();
   saving = true;
@@ -209,7 +209,7 @@ async function start(u) {
   } else {
     try {
       const a = JSON.parse(localStorage.getItem(AKEY()) || 'null');
-      if (a && a.parts && a.parts.length && confirm(`Có bản đang soạn dở lúc ${new Date(a.t).toLocaleString('vi-VN')}. Mở lại để soạn tiếp?`)) {
+      if (a && a.parts && a.parts.length && (await ask('Mở lại bản đang soạn dở?', { message: `Bản lưu tự động lúc ${new Date(a.t).toLocaleString('vi-VN')}.`, icon: 'draft', ok: 'Soạn tiếp', cancel: 'Soạn đề mới' }))) {
         Object.entries(a.meta || {}).forEach(([k, v]) => { if (M[k]) M[k].value = v; }); B.set(fromParts(a.parts));
       }
     } catch (e) {}

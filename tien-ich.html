@@ -49,7 +49,7 @@
 </div>
 </main>
 <script type="module">
-import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
+import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL, ask, askText, tell, showCopy } from './assets/app.js';
 import * as D from './assets/data.js';
 const S = init('gv');
 
@@ -61,8 +61,8 @@ const names = () => data.list[data.cur].names.split('\n').map(s => s.replace(/^\
 function drawCls() { $('cls').innerHTML = data.list.map((c, i) => `<option value="${i}" ${i === data.cur ? 'selected' : ''}>${esc(c.name)}</option>`).join(''); $('names').value = data.list[data.cur].names; $('cnt').textContent = names().length + ' học sinh'; }
 $('cls').onchange = e => { data.cur = +e.target.value; saveD(); drawCls(); resetPick(); draw(); };
 let nt; $('names').oninput = e => { data.list[data.cur].names = e.target.value; saveD(); $('cnt').textContent = names().length + ' học sinh'; resetPick(); groups = null; clearTimeout(nt); nt = setTimeout(() => { if (tab !== 'timer') draw(); }, 300); };
-$('newCls').onclick = () => { const n = prompt('Tên lớp mới:', 'Lớp '); if (!n) return; data.list.push({ name: n.trim(), names: '' }); data.cur = data.list.length - 1; saveD(); drawCls(); resetPick(); draw(); };
-$('delCls').onclick = () => { if (data.list.length < 2) return toast('Cần giữ ít nhất một lớp.', true); if (!confirm(`Xóa lớp "${data.list[data.cur].name}"?`)) return; data.list.splice(data.cur, 1); data.cur = 0; saveD(); drawCls(); resetPick(); draw(); };
+$('newCls').onclick = async () => { const n = await askText('Thêm lớp mới', { message: 'Nhập tên lớp, ví dụ 9A1.', value: 'Lớp ', ok: 'Thêm lớp' }); if (!n) return; data.list.push({ name: n.trim(), names: '' }); data.cur = data.list.length - 1; saveD(); drawCls(); resetPick(); draw(); };
+$('delCls').onclick = async () => { if (data.list.length < 2) return toast('Cần giữ ít nhất một lớp.', true); if (!(await ask(`Xóa lớp "${data.list[data.cur].name}"?`, { message: 'Danh sách tên học sinh của lớp này sẽ bị xóa.', danger: true, ok: 'Xóa lớp' }))) return; data.list.splice(data.cur, 1); data.cur = 0; saveD(); drawCls(); resetPick(); draw(); };
 drawCls();
 
 let tab = 'pick';
@@ -132,7 +132,7 @@ function groupDraw() {
     const a = names().sort(() => Math.random() - .5), k = gMode === 'count' ? Math.min(gNum, a.length) : Math.max(1, Math.ceil(a.length / gNum));
     groups = Array.from({ length: k }, () => []); a.forEach((n, i) => groups[i % k].push(n)); groupDraw();
   };
-  $('cp') && ($('cp').onclick = async () => { const t = groups.map((g, i) => `Nhóm ${i + 1}: ${g.join(', ')}`).join('\n'); try { await navigator.clipboard.writeText(t); toast('Đã sao chép danh sách nhóm.'); } catch (e) { prompt('Sao chép:', t); } });
+  $('cp') && ($('cp').onclick = async () => { const t = groups.map((g, i) => `Nhóm ${i + 1}: ${g.join(', ')}`).join('\n'); try { await navigator.clipboard.writeText(t); toast('Đã sao chép danh sách nhóm.'); } catch (e) { showCopy('Sao chép danh sách nhóm', t); } });
 }
 function draw() { tab === 'pick' ? pickDraw() : tab === 'timer' ? timerDraw() : groupDraw(); }
 draw();

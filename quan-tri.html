@@ -18,7 +18,7 @@
 <div class="wrap" style="padding-bottom:72px" id="adm"><div class="card"><p class="muted">Đang kiểm tra quyền…</p></div></div>
 </main>
 <script type="module">
-import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
+import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL, ask, askText, tell, showCopy } from './assets/app.js';
 import * as D from './assets/data.js';
 const S = init('');
 
@@ -71,7 +71,7 @@ async function listView() {
   document.getElementById('items').onclick = async e => {
     const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
     if (ed) { if (tab === 'exams') { location.href = 'tao-de.html?pub=' + ed.dataset.edit; return; } let x = items.find(y => y.id === ed.dataset.edit); if (tab === 'news' || tab === 'decks') { try { x = { ...x, ...(await getItem(tab, x.id)) }; } catch (err) { return toast('Chưa tải được nội dung: ' + err.message, true); } } edit(x); }
-    if (del) { const x = items.find(y => y.id === del.dataset.del); if (!confirm(`Xóa "${x.title || x.name}"? Không khôi phục được.`)) return; try { await remove(tab, x.id); toast('Đã xóa.'); listView(); } catch (err) { toast('Chưa xóa được: ' + (err.code || err.message), true); } }
+    if (del) { const x = items.find(y => y.id === del.dataset.del); if (!(await ask(`Xóa "${x.title || x.name}"?`, { message: 'Xóa rồi không khôi phục được.', danger: true, ok: 'Xóa' }))) return; try { await remove(tab, x.id); toast('Đã xóa.'); listView(); } catch (err) { toast('Chưa xóa được: ' + (err.code || err.message), true); } }
   };
 }
 
@@ -138,7 +138,7 @@ function edit(x) {
     if (tab === 'docs') data = { title: d.title.trim(), lop: d.lop, type: d.type, topic: d.topic.trim(), meta: d.meta.trim(), url: d.url.trim(), order: d.order };
     if (tab === 'exams') {
       const r = previewFn(); if (!r || !r.total) return toast('Đề chưa có câu hỏi nào.', true);
-      if (r.errors.length && !confirm(`Đề còn ${r.errors.length} lỗi (xem khung bên phải). Vẫn lưu?`)) return;
+      if (r.errors.length && !(await ask(`Đề còn ${r.errors.length} lỗi`, { message: 'Xem chi tiết ở khung bên phải. Thầy cô vẫn muốn lưu?', icon: 'warn', ok: 'Vẫn lưu', cancel: 'Sửa tiếp' }))) return;
       data = { title: d.title.trim(), lop: d.lop, topic: d.topic.trim(), minutes: +d.minutes || 30, order: d.order, src: d.src, data: JSON.stringify(r.parts), count: r.total };
     }
     if (tab === 'decks') { const cards = parseCards(d.cardsTxt).filter(Boolean); if (!cards.length) return toast('Bộ thẻ chưa có thẻ nào.', true); data = { name: d.name.trim(), lop: d.lop, order: d.order, cards }; }
@@ -166,7 +166,7 @@ async function users() {
     const b = e.target.closest('[data-ok],[data-no],[data-demote]'); if (!b) return;
     const id = b.dataset.ok || b.dataset.no || b.dataset.demote;
     const patch = b.dataset.ok ? { role: 'teacher', teacherRequest: false } : b.dataset.no ? { teacherRequest: false } : { role: 'student', teacherRequest: false };
-    if (b.dataset.demote && !confirm('Bỏ quyền giáo viên của người này?')) return;
+    if (b.dataset.demote && !(await ask('Bỏ quyền giáo viên?', { message: 'Người này sẽ không dùng được Góc giáo viên nữa.', danger: true, icon: 'warn', ok: 'Bỏ quyền' }))) return;
     try { await api('admin/users/' + id, { method: 'PUT', body: patch }); toast('Đã cập nhật.'); load2(); }
     catch (err) { toast('Chưa cập nhật được: ' + err.message, true); }
   };
