@@ -177,6 +177,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 
 <script>
 window.__boot=function(EXAM){
+window.__answers=()=>Q.filter(q=>S.a[q.n]!=null&&S.a[q.n]!=='').map(q=>[q.n,S.a[q.n]]);
+window.__fillAnswers=parts=>{let n=0;parts.forEach((p,pi)=>p.qs.forEach((q,qi)=>{const o=Q[n++];if(o){o.ans=q[2];o.exp=q[3]||'';if(P[pi]&&P[pi].qs[qi]){P[pi].qs[qi][2]=q[2];P[pi].qs[qi][3]=q[3]}}}))};
 const P=EXAM?EXAM.parts:[
 {name:'Phần 1 · Ngữ pháp',topic:'Ngữ pháp',instr:'Choose the best answer (A, B, C or D) to complete each sentence.',passage:'',
  qs:[['The new bridge _______ by local workers last year.',['built','was built','is built','has built'],1,'"last year" → quá khứ đơn. Cây cầu được xây (bị tác động) → bị động: was/were + V3 → <b>was built</b>.'],
@@ -198,11 +200,12 @@ const P=EXAM?EXAM.parts:[
 ];
 const DUR=(EXAM&&EXAM.minutes||30)*60,TITLE=EXAM?EXAM.title:'Đề mẫu Lớp 9 – Ngữ pháp và đọc hiểu';
 const Q=[];P.forEach((p,pi)=>p.qs.forEach(q=>Q.push({pi,text:q[0],opts:q[1],ans:q[2],exp:q[3],w:!!(q[4]&&q[4].w),stem:(q[4]&&q[4].stem)||'',n:Q.length+1})));
+window.__Q=()=>Q;
 /* câu tự luận: so khớp không phân biệt hoa thường, dấu câu, dạng viết tắt (haven't = have not) */
 const NORM=s=>String(s||'').replace(/<[^>]+>/g,'').toLowerCase().replace(/[’‘`´]/g,"'").replace(/\bwon't\b/g,'will not').replace(/\bcan't\b/g,'can not').replace(/\bcannot\b/g,'can not').replace(/\bshan't\b/g,'shall not').replace(/n't\b/g,' not').replace(/'re\b/g,' are').replace(/'ve\b/g,' have').replace(/'ll\b/g,' will').replace(/'m\b/g,' am').replace(/[.,!?;:"“”()\[\]…]/g,' ').replace(/\s+/g,' ').trim();
 const ARR=q=>!q.w&&/<br>/i.test(q.text)&&q.text.split(/<br\s*\/?>/i).filter(l=>/^\s*[a-e]\s*[.)]\s/.test(l.replace(/<[^>]+>/g,''))).length>=2;
 const BL=q=>S.a[q.n]==null||(q.w&&!String(S.a[q.n]).trim());
-const OK=q=>{if(!q.w)return S.a[q.n]===q.ans;if(BL(q))return false;const x=NORM(S.a[q.n]),y=NORM((q.stem?q.stem+' ':'')+S.a[q.n]);return q.ans.some(t=>[t.replace(/\([^)]*\)/g,' '),t.replace(/[()]/g,' ')].some(v=>{const z=NORM(v);return z===x||z===y}))};/* (that) trong đáp án = có hoặc không đều đúng */
+const OK=q=>{if(S.okMap)return !!S.okMap[q.n];if(!q.w)return S.a[q.n]===q.ans;if(BL(q))return false;const x=NORM(S.a[q.n]),y=NORM((q.stem?q.stem+' ':'')+S.a[q.n]);return q.ans.some(t=>[t.replace(/\([^)]*\)/g,' '),t.replace(/[()]/g,' ')].some(v=>{const z=NORM(v);return z===x||z===y}))};/* (that) trong đáp án = có hoặc không đều đúng */
 const ANS=q=>q.w?'Đáp án: '+(q.ans.length?q.ans.map(t=>esc(t)).join(' <i>hoặc</i> '):'(chưa có)'):q.ans==null?'Chưa có đáp án.':'Đáp án '+'ABCD'[q.ans]+'.';
 const S={mode:null,part:0,chk:{},a:{},f:{},tried:{},shown:{},done:false,review:false,filter:'all',cur:0,left:DUR,leave:0,fs:18,fc:[]};
 const $=id=>document.getElementById(id);let tm=null;
@@ -213,7 +216,7 @@ function hdr(){const m=S.mode,ex=!$('exam').classList.contains('hide');
  $('hdMode').classList.toggle('hide',!m);$('hdMode').textContent=S.review?'Xem lời giải':({thi:'Thi thật',luyen:'Luyện tập',day:'Giảng dạy'}[m]||'');
  $('hdTab').classList.toggle('hide',!(m==='thi'&&ex&&!S.review));$('hdTimer').classList.toggle('hide',!(m==='thi'&&ex&&!S.review));
  $('hdSubmit').classList.toggle('hide',!(ex&&!S.review&&m!=='day'));$('hdFlash').classList.toggle('hide',m!=='day');$('hdNote').classList.toggle('hide',!(ex&&!S.review));$('hdBack').classList.toggle('hide',!m)}
-function start(m){MARKS.length=0;Object.assign(S,{mode:m,part:0,a:{},f:{},tried:{},shown:{},chk:{},done:false,review:false,filter:'all',cur:0,left:DUR,leave:0});
+function start(m){MARKS.length=0;Object.assign(S,{graded:false,grading:false,okMap:null,noReview:false,mode:m,part:0,a:{},f:{},tried:{},shown:{},chk:{},done:false,review:false,filter:'all',cur:0,left:DUR,leave:0});
  document.body.classList.toggle('teach',m==='day');S.fs=m==='day'?24:17;$('split').style.setProperty('--fs',S.fs+'px');$('timer').textContent='30:00';$('tabN').textContent='0/3';show('exam');render();hdr();clearInterval(tm);
  if(m==='thi'){tm=setInterval(()=>{S.left--;$('timer').textContent=String(Math.floor(S.left/60)).padStart(2,'0')+':'+String(S.left%60).padStart(2,'0');if(S.left<=0)submit()},1000)}
  if(m==='day'||m==='thi')goFs();
@@ -251,7 +254,12 @@ function cells(){const rv=S.review,day=S.mode==='day';
  $('cells').innerHTML=Q.map(q=>{let c='';if(rv)c=OK(q)?' ok':' no';else if(day)c=S.cur===q.n-1?' a':'';else if(S.f[q.n])c=' f';else if(!BL(q))c=' a';
   return `<button type="button" class="cell${c}${day&&S.cur===q.n-1?' cur':''}" data-go="${q.n}" aria-label="Câu ${q.n}">${q.n}</button>`}).join('')}
 function go(n){const q=Q[n-1];S.cur=n-1;if(q.pi!==S.part){S.part=q.pi}render();const el=$('q'+n);el&&el.scrollIntoView({block:'center',behavior:'smooth'})}
-function submit(){clearInterval(tm);S.done=true;S.review=false;document.body.classList.remove('teach');$('guard')&&$('guard').classList.add('hide');try{fsOn()&&document.exitFullscreen()}catch(e){}
+function submit(){
+ if(window.__serverGrade&&S.mode==='thi'&&!S.graded){if(S.grading)return;S.grading=true;toast('Đang nộp bài và chấm điểm…');
+  const ans={};Q.forEach(q=>{const v=S.a[q.n];if(v!=null&&v!=='')ans[q.n]=v});
+  window.__serverGrade({mode:S.mode,answers:ans,used:DUR-Math.max(0,S.left),leaves:S.leave||0}).then(r=>{S.graded=true;S.okMap={};Object.entries(r.detail||{}).forEach(([n,d])=>{S.okMap[n]=d.ok;if(d.ans!==undefined&&Q[n-1]){Q[n-1].ans=d.ans;Q[n-1].exp=d.exp||''}});S.noReview=!r.showAnswers;submit()})
+   .catch(e=>{S.grading=false;toast('Chưa nộp được bài: '+(e.message||'lỗi mạng')+'. Kiểm tra mạng rồi bấm Nộp bài lại.')});return}
+ clearInterval(tm);S.done=true;S.review=false;document.body.classList.remove('teach');$('guard')&&$('guard').classList.add('hide');try{fsOn()&&document.exitFullscreen()}catch(e){}
  const right=Q.filter(OK).length,blank=Q.filter(BL).length,wrong=Q.length-right-blank,sc=(right/Q.length*10).toFixed(2),used=DUR-S.left;
  const rows=P.map((p,pi)=>{const qs=Q.filter(q=>q.pi===pi),r=qs.filter(OK).length,pc=Math.round(100*r/qs.length);return `<div class="row"><span>${p.name}</span><span class="meter"><i style="width:${pc}%"></i></span><b style="text-align:right">${r}/${qs.length}</b></div>`}).join('');
  $('result').innerHTML=`<div class="rhead"><div><small>PHIẾU BÁO ĐIỂM · TIẾNG ANH THẦY CƯỜNG</small><div style="font-size:20px;font-weight:700;margin-top:6px">${esc(TITLE)}</div><div style="color:#D6E0F5;font-size:14px">${S.mode==='thi'?'Thi thật · Thời gian làm: '+Math.floor(used/60)+' phút '+used%60+' giây · Rời tab: '+S.leave+' lần':'Luyện tập'}</div></div><div style="text-align:right"><small>ĐIỂM SỐ</small><div class="big">${sc}</div><small>thang điểm 10</small></div></div>
@@ -259,13 +267,14 @@ function submit(){clearInterval(tm);S.done=true;S.review=false;document.body.cla
  <div class="card"><h2 style="margin:0 0 6px;font-size:18px;color:var(--navyT)">Phân tích theo từng phần</h2>${rows}</div>
  <div class="acts"><button class="btn p" type="button" id="rRev">Xem lời giải song song đề bài</button><button class="btn r" type="button" id="rAgain">Làm lại đề</button><button class="btn" type="button" id="rHome">Chọn chế độ khác</button></div>`;
  if(S.mode==='thi')$('result').insertAdjacentHTML('beforeend',`<p style="text-align:center;color:${S.leave?'#D3141C':'#64748b'};font-size:14px;margin-top:10px">Số lần rời bài trong khi thi: <b>${S.leave}</b>${S.leave>MAXLEAVE?' (bài đã tự động nộp)':''}</p>`);
+ if(S.noReview){const rv=$('rRev');if(rv)rv.style.display='none';$('result').insertAdjacentHTML('beforeend','<p style="text-align:center;color:#64748b;font-size:14px">Giáo viên chưa cho xem đáp án của bài này.</p>')}
  show('result');hdr();try{window.__onResult&&window.__onResult({right,total:Q.length,score:+sc,mode:S.mode,used,leaves:S.leave||0})}catch(e){}}
 function ask(){const blank=Q.filter(BL).length;$('mB').textContent=blank?`Em còn ${blank} câu chưa làm. Nộp bài thì không sửa được nữa.`:'Em đã làm hết các câu. Nộp bài thì không sửa được nữa.';$('modal').classList.remove('hide');$('mOk').focus()}
 document.addEventListener('input',e=>{const t=e.target.closest('[data-w]');if(!t)return;S.a[+t.dataset.w]=t.value;cells()});
 document.addEventListener('keydown',e=>{const o=e.target.closest&&e.target.closest('[role=button][data-q]');if(o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();o.click()}});
 document.addEventListener('click',e=>{const t=e.target.closest('button,[role=button][data-q]');if(!t)return;const d=t.dataset;
  if(d.q){const sl=getSelection();if(S.review||(sl&&!sl.isCollapsed&&t.contains(sl.anchorNode)))return;const a=document.getElementById('arr'+d.q);if(a)a.scrollIntoView({block:'nearest',behavior:'smooth'})}
- if(d.start)start(d.start);else if(d.part!=null){S.part=+d.part;render()}else if(d.filter){S.filter=d.filter;render()}
+ if(d.start){const go=()=>start(d.start);window.__beforeStart?window.__beforeStart(d.start).then(go,er=>toast(er.message||'Chưa mở được đề.')):go()}else if(d.part!=null){S.part=+d.part;render()}else if(d.filter){S.filter=d.filter;render()}
  else if(d.q){const n=+d.q,o=+d.o;if(S.mode==='day'){S.tried[n]=o;S.cur=n-1}else if(S.mode==='luyen'&&S.a[n]!=null){return}else S.a[n]=o;render()}
  else if(d.chk){if(BL(Q[+d.chk-1]))return toast('Em viết câu trả lời trước nhé.');S.chk[d.chk]=true;render()}
  else if(d.flag){S.f[d.flag]=!S.f[d.flag];render()}else if(d.go)go(+d.go);else if(d.show){S.shown[d.show]=true;S.cur=+d.show-1;render()}
@@ -357,26 +366,58 @@ if(EXAM){$('stT').textContent=TITLE;$('stL').textContent=Q.length+' câu, '+P.le
 };
 </script>
 <script type="module">
-import { ensureFirebase, onUser } from './assets/app.js';
-import { getOne, addResult, save } from './assets/db.js';
-const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), id = P.get('id'), mine = P.get('mine');
+import { ensureFirebase, onUser, api, login } from './assets/app.js';
+import { getOne, save } from './assets/db.js';
+const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), id = P.get('id'), mine = P.get('mine'), giao = P.get('giao'), prev = P.get('preview');
 const LV = { 6:'Lớp 6',7:'Lớp 7',8:'Lớp 8',9:'Lớp 9',10:'Lớp 10',11:'Lớp 11',12:'Lớp 12',vao10:'Ôn thi vào 10',thpt:'Ôn thi TN THPT',ielts:'IELTS' };
-let user = null, exam = null;
-ensureFirebase({ noOnboard: true });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let user = null, exam = null, assign = null;
+ensureFirebase({ noOnboard: !giao });
 const firstUser = new Promise(r => onUser(s => r(s.user)));
+const modes = () => document.querySelector('.modes');
+const onlyModes = list => document.querySelectorAll('[data-start]').forEach(b => b.classList.toggle('hide', !list.includes(b.dataset.start)));
 function back(lop) {
+  if (giao) return '<a href="index.html">← Về trang chủ</a>';
   if (mine) return '<a href="de-cua-toi.html">← Về Đề của tôi</a>';
   const href = lop === 'vao10' || lop === 'thpt' ? 'on-thi.html?ky=' + lop : lop === 'ielts' ? 'ielts.html' : 'luyen-de.html' + (lop ? '?lop=' + lop : '');
   return `<a href="${href}">← Về ${LV[lop] ? 'Luyện đề ' + LV[lop] : 'Luyện đề'}</a>`;
 }
-const note = () => { if (exam && !P.get('preview')) $('stN').innerHTML = (mine ? 'Đề riêng của thầy cô, không lưu điểm. ' : user ? 'Điểm của em được lưu vào Trang cá nhân. ' : 'Em chưa đăng nhập nên điểm sẽ không được lưu. ') + back(exam.lop); };
+const note = () => { if (exam && !prev && !giao) $('stN').innerHTML = (mine ? 'Đề riêng của thầy cô, không lưu điểm. ' : user ? 'Điểm của em được lưu vào Trang cá nhân. ' : 'Em chưa đăng nhập nên điểm sẽ không được lưu. ') + back(exam.lop); };
 onUser(s => { user = s.user; note(); });
-function fail(msg) { $('stT').textContent = 'Không mở được đề'; $('stL').textContent = msg; $('stN').innerHTML = back(''); document.querySelector('.modes')?.classList.add('hide'); }
-const prev = P.get('preview');
+function fail(msg, extra = '') { $('stT').textContent = 'Không mở được đề'; $('stL').textContent = msg; $('stN').innerHTML = extra || back(''); modes()?.classList.add('hide'); }
+const hasProfile = () => new Promise(r => onUser(s => r(!!s.profile)));
+const fmt = t => t ? new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : 'không giới hạn';
+
 if (prev) {
   let x = null; try { x = JSON.parse(localStorage.getItem('tatc:preview') || 'null'); } catch (e) {}
   if (!x) fail('Không có đề để xem trước. Quay lại trang Tạo đề và bấm Xem trước.');
   else { exam = { title: x.title, lop: '' }; window.__boot({ title: x.title, minutes: x.minutes, parts: x.parts }); $('hdTitle').textContent = x.title + ' (xem trước)'; $('stN').innerHTML = '<b>Bản xem trước</b>: thử làm như học sinh, không lưu điểm. Đóng tab này để quay lại soạn đề.'; }
+} else if (giao) {
+  /* ---- Bài giáo viên giao qua link ---- */
+  $('stT').textContent = 'Đang mở bài được giao…';
+  const u = await firstUser;
+  try { assign = await api('assign/' + encodeURIComponent(giao)); } catch (e) { assign = null; fail(e.message || 'Không mở được bài.', '<a href="index.html">← Về trang chủ</a>'); }
+  if (assign) {
+    const info = `<b>${esc(assign.title)}</b><br>Giáo viên: ${esc(assign.teacher)}${assign.className ? ' · Lớp ' + esc(assign.className) : ''}<br>Hạn nộp: <b>${fmt(assign.closesAt)}</b> · ${assign.count} câu · ${assign.minutes} phút · Được làm ${assign.attempts} lần${u ? ` (đã làm ${assign.used})` : ''}`;
+    document.title = assign.title + ' – Tiếng Anh Thầy Cường'; $('hdTitle').textContent = assign.title;
+    if (!u) { $('stT').textContent = assign.title; $('stL').innerHTML = info; $('stN').innerHTML = '<button type="button" id="gLogin" style="min-height:48px;padding:0 22px;border:0;border-radius:12px;background:#12357F;color:#fff;font:inherit;font-weight:700;cursor:pointer">Đăng nhập Google để làm bài</button><br><span style="font-size:13px">Đăng nhập để giáo viên nhận được bài làm của em.</span>'; modes()?.classList.add('hide'); $('gLogin').onclick = () => login(); onUser(s => { if (s.user) location.reload(); }); }
+    else if (!assign.isOwner && !(await hasProfile())) { $('stT').textContent = assign.title; $('stL').innerHTML = info; $('stN').innerHTML = '<b>Em hoàn tất thông tin (họ tên, lớp, trường) ở hộp bên trên để giáo viên nhận ra bài của em.</b>'; modes()?.classList.add('hide'); onUser(s => { if (s.profile) location.reload(); }); }
+    else if (assign.isOwner) {
+      exam = { title: assign.title, lop: '' };
+      window.__boot({ title: assign.title, minutes: assign.minutes, parts: assign.data });
+      $('stT').textContent = assign.title; $('stL').innerHTML = info; $('stN').innerHTML = '<b>Thầy cô đang xem bài mình giao</b>: làm thử không lưu điểm. <a href="ket-qua.html?giao=' + giao + '">Xem kết quả của lớp →</a>';
+    } else if (!assign.data) {
+      const why = { early: 'Bài chưa đến giờ mở (mở lúc ' + fmt(assign.opensAt) + ').', late: 'Đã hết hạn nộp bài.', closed: 'Giáo viên đã đóng bài này.' }[assign.state] || (assign.used >= assign.attempts ? 'Em đã dùng hết số lần làm bài.' : 'Chưa mở được bài.');
+      $('stT').textContent = assign.title; $('stL').innerHTML = info; $('stN').innerHTML = '<b style="color:#D3141C">' + why + '</b> <a href="ca-nhan.html">Xem điểm của em →</a>'; modes()?.classList.add('hide');
+    } else {
+      exam = { title: assign.title, lop: '' };
+      window.__boot({ title: assign.title, minutes: assign.minutes, parts: assign.data });
+      $('stT').textContent = assign.title; $('stL').innerHTML = info;
+      $('stN').innerHTML = 'Bài làm ở chế độ <b>Thi thật</b>: toàn màn hình, rời bài quá 3 lần sẽ tự nộp. Nộp xong, giáo viên nhận được kết quả.';
+      onlyModes(['thi']);
+      window.__serverGrade = p => api('submit', { method: 'POST', body: { src: 'assign', ref: giao, ...p } });
+    }
+  }
 } else if (!id && !mine) {
   window.__boot(null);
   $('stT').textContent = 'Đề mẫu: Lớp 9 – Ngữ pháp và đọc hiểu'; $('stL').textContent = '12 câu, 3 phần, 30 phút. Chọn cách em muốn làm bài.';
@@ -384,20 +425,27 @@ if (prev) {
 } else {
   try {
     if (mine) { const u = await firstUser; if (!u) throw new Error('login'); exam = await getOne(`users/${u.uid}/exams`, mine); }
-    else exam = await getOne('exams', id);
+    else { await firstUser; exam = await getOne('exams', id); }
     if (!exam) throw new Error('Không tìm thấy đề');
     window.__boot({ title: exam.title, minutes: exam.minutes || 30, parts: JSON.parse(exam.data) });
     document.title = exam.title + ' – Tiếng Anh Thầy Cường';
     $('hdTitle').textContent = exam.title; note();
+    if (id && exam.graded === 'server') {
+      // đề công khai: khi thi, máy chủ chấm; khi luyện tập / giảng dạy mới tải đáp án
+      let full = false;
+      window.__beforeStart = async m => { if (m === 'thi' || full) return; const x = await getOne('exams', id, { mode: m }); window.__fillAnswers(JSON.parse(x.data)); full = true; };
+      window.__serverGrade = p => api('submit', { method: 'POST', body: { src: 'pub', ref: id, ...p } });
+    }
     if (P.get('mode') === 'day') document.querySelector('[data-start=day]')?.click();
   } catch (e) { console.warn(e); fail(e.message === 'login' ? 'Thầy cô cần đăng nhập để mở đề của mình.' : 'Đề có thể đã bị xóa, hoặc mạng đang chậm. Em tải lại trang thử nhé.'); }
 }
 window.__onResult = async r => {
-  if (!exam || mine || P.get('preview') || !user || r.mode === 'day') return;
-  try { await addResult(user.uid, { examId: exam.id, title: exam.title, lop: exam.lop || '', ...r }); } catch (e) { console.warn('Chưa lưu được điểm', e); }
+  // Thi thật đã được máy chủ chấm và lưu khi nộp; Luyện tập đề công khai: gửi để lưu tiến độ
+  if (!exam || mine || prev || giao || !user || r.mode !== 'luyen' || !id) return;
+  try { const ans = {}; (window.__answers ? window.__answers() : []).forEach(([n, v]) => ans[n] = v); await api('submit', { method: 'POST', body: { src: 'pub', ref: id, mode: 'luyen', answers: ans, used: r.used, leaves: 0 } }); } catch (e) { console.warn('Chưa lưu được điểm', e); }
 };
 window.__onWord = async w => {
-  if (!user || P.get('preview')) return;
+  if (!user || prev) return;
   try { await save(`users/${user.uid}/words`, null, { term: w.term, ipa: w.ipa || '', mean: w.mean || '', from: exam ? exam.title : 'Đề mẫu' }); } catch (e) { console.warn('Chưa lưu được từ', e); }
 };
 </script>

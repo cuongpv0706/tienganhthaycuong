@@ -20,7 +20,7 @@ export const NAV = [
     ['THEO LỚP', GRADES.map(([l, g]) => [l, 'flashcards.html?lop=' + g])],
     ['CHỦ ĐỀ', [['Từ vựng ôn thi vào 10', 'flashcards.html?lop=vao10'], ['Từ vựng ôn thi TN THPT', 'flashcards.html?lop=thpt'], ['Từ vựng IELTS', 'flashcards.html?lop=ielts'], ['Động từ bất quy tắc', 'flashcards.html?lop=bqt'], ['Cụm động từ', 'flashcards.html?lop=cdt']]]] },
   { key: 'gv', label: 'Góc giáo viên', href: 'goc-giao-vien.html', right: true, cols: [
-    ['CÔNG CỤ', [['Tạo đề', 'tao-de.html'], ['Đề của tôi', 'de-cua-toi.html'], ['Chế độ giảng dạy', 'de-cua-toi.html'], ['Trộn đề trắc nghiệm', 'tron-de.html'], ['Tiện ích giảng dạy', 'tien-ich.html'], ['Công cụ AI soạn bài', 'ai-soan-bai.html'], ['AI chấm Writing & Speaking', 'ai-cham-bai.html'], ['Tài liệu giáo viên', 'tai-lieu-giao-vien.html']]]] }
+    ['CÔNG CỤ', [['Tạo đề', 'tao-de.html'], ['Đề của tôi', 'de-cua-toi.html'], ['Chế độ giảng dạy', 'de-cua-toi.html'], ['Giao bài và kết quả', 'de-cua-toi.html?tab=assign'], ['Trộn đề trắc nghiệm', 'tron-de.html'], ['Tiện ích giảng dạy', 'tien-ich.html'], ['Công cụ AI soạn bài', 'ai-soan-bai.html'], ['AI chấm Writing & Speaking', 'ai-cham-bai.html'], ['Tài liệu giáo viên', 'tai-lieu-giao-vien.html']]]] }
 ];
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -46,7 +46,7 @@ function headerHTML(active) {
 function footerHTML() {
   return `<div class="wrap">
   <div style="display:flex;gap:16px;align-items:center;flex:1 1 320px"><img src="assets/logo.png" alt="" style="width:84px;height:84px;background:#fff;border-radius:50%"><div><b style="display:block;color:#fff;font-size:20px">Tiếng Anh Thầy Cường</b><i>Better You - Better Life</i></div></div>
-  <div class="col" style="flex:1 1 200px"><h4>Khám phá</h4><a href="tin-tuc.html">Tin tức</a><a href="hoc-lieu.html">Học liệu</a><a href="luyen-de.html">Luyện đề</a><a href="flashcards.html">Flashcards</a><a href="goc-giao-vien.html">Góc giáo viên</a></div>
+  <div class="col" style="flex:1 1 200px"><h4>Khám phá</h4><a href="tin-tuc.html">Tin tức</a><a href="hoc-lieu.html">Học liệu</a><a href="luyen-de.html">Luyện đề</a><a href="flashcards.html">Flashcards</a><a href="goc-giao-vien.html">Góc giáo viên</a><a href="chinh-sach.html">Chính sách bảo vệ dữ liệu</a></div>
   <div class="col" style="flex:1 1 240px"><h4>Liên hệ</h4><span>Email: tienganhthaycuong@gmail.com</span><a href="https://www.youtube.com/@Ti%E1%BA%BFngAnhTh%E1%BA%A7yC%C6%B0%E1%BB%9Dng" target="_blank" rel="noopener">YouTube: Tiếng Anh Thầy Cường</a></div>
 </div><div class="copy">© ${new Date().getFullYear()} Tiếng Anh Thầy Cường · Website dạy và học tiếng Anh miễn phí</div>`;
 }
@@ -87,31 +87,47 @@ export function askLogin(reason) {
   m.querySelector('[data-login]').addEventListener('click', () => m.remove());
 }
 
-/* ---------- Firebase ---------- */
+/* ---------- Đăng nhập (Firebase Auth) + máy chủ dữ liệu (/api) ---------- */
 let fb = null;
 const state = { user: null, profile: null, role: 'guest', ready: false };
 const listeners = [];
 export function onUser(cb) { listeners.push(cb); if (state.ready) cb(state); }
 const emit = () => { state.ready = true; renderAcct(); listeners.forEach(cb => cb(state)); };
 
+/** Gọi máy chủ dữ liệu. Tự gắn mã đăng nhập. Lỗi → throw Error(message) có .status */
+export async function api(path, { method = 'GET', body } = {}) {
+  const h = { 'content-type': 'application/json' };
+  try { const u = fb && fb.auth.currentUser; if (u) h.authorization = 'Bearer ' + await u.getIdToken(); } catch (e) {}
+  const r = await fetch('/api/' + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw Object.assign(new Error((j && j.error) || ('Lỗi ' + r.status)), { status: r.status, code: r.status });
+  return j;
+}
+const mapProfile = p => p && { name: p.name, email: p.email, photo: p.photo, grade: p.grade, province: p.province, school: p.school, role: p.role, teacherRequest: !!p.teacher_request, teachSchool: p.teach_school, createdAt: p.created_at };
+export async function refreshProfile() {
+  if (!state.user) return null;
+  const me = await api('me'); state.profile = mapProfile(me.profile);
+  state.role = me.isAdmin ? 'admin' : state.profile?.role === 'teacher' ? 'teacher' : 'student';
+  try { sessionStorage.setItem('me:' + state.user.uid, JSON.stringify({ t: Date.now(), profile: state.profile, role: state.role })); } catch (e) {}
+  return state.profile;
+}
+
 let noOnboard = false, fbPromise = null;
-/** Tải Firebase một lần; trả về { auth, db, A, F } hoặc null nếu không kết nối được. */
+/** Tải Firebase (chỉ phần đăng nhập) một lần. */
 export function ensureFirebase(opts = {}) { if (opts.noOnboard) noOnboard = true; return fbPromise || (fbPromise = loadFirebase()); }
 async function loadFirebase() {
   try {
-    const [appM, authM, fsM] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
+    const [appM, authM] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js')]);
     const app = appM.initializeApp(firebaseConfig);
-    fb = { auth: authM.getAuth(app), db: fsM.getFirestore(app), A: authM, F: fsM };
+    fb = { auth: authM.getAuth(app), A: authM };
     fb.auth.languageCode = 'vi';
     authM.onAuthStateChanged(fb.auth, async u => {
       state.user = u; state.profile = null; state.role = 'guest';
       if (u) {
-        try {
-          const snap = await fsM.getDoc(fsM.doc(fb.db, 'users', u.uid));
-          state.profile = snap.exists() ? snap.data() : null;
-        } catch (e) { console.warn('Không đọc được hồ sơ', e); }
-        state.role = (u.email === ADMIN_EMAIL && u.emailVerified) ? 'admin' : (state.profile?.role === 'teacher' ? 'teacher' : 'student');
-        if (!state.profile && !noOnboard) onboarding();
+        let cached = null; try { cached = JSON.parse(sessionStorage.getItem('me:' + u.uid) || 'null'); } catch (e) {}
+        if (cached && Date.now() - cached.t < 10 * 60e3 && cached.profile) { state.profile = cached.profile; state.role = cached.role; }
+        else { try { await refreshProfile(); } catch (e) { console.warn('Không đọc được hồ sơ', e); state.role = (u.email === ADMIN_EMAIL && u.emailVerified) ? 'admin' : 'student'; state.profileError = true; } }
+        if (!state.profile && !state.profileError && !noOnboard) onboarding();
       }
       emit();
     });
@@ -124,7 +140,7 @@ async function loadFirebase() {
 }
 export function getDB() { return fb; }
 
-async function login() {
+export async function login() {
   if (!fb) { toast('Chưa kết nối được máy chủ đăng nhập. Em thử tải lại trang.', true); return; }
   try { await fb.A.signInWithPopup(fb.auth, new fb.A.GoogleAuthProvider()); }
   catch (e) {
@@ -132,20 +148,21 @@ async function login() {
     else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('Đăng nhập chưa được: ' + (e.code || e.message), true);
   }
 }
-export async function logout() { if (fb) { await fb.A.signOut(fb.auth); location.href = 'index.html'; } }
+export async function logout() { if (fb) { try { Object.keys(sessionStorage).filter(k => k.startsWith('me:') || k.startsWith('db:')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {} await fb.A.signOut(fb.auth); location.href = 'index.html'; } }
 
 function onboarding() {
   const u = state.user;
-  const m = modal(`<img src="assets/logo.png" alt="" style="width:72px;height:72px;align-self:center"><h2>Hoàn tất thông tin</h2><p>Chỉ cần làm một lần. Em có thể sửa lại trong Trang cá nhân.</p>
+  const m = modal(`<img src="assets/logo.png" alt="" style="width:72px;height:72px;align-self:center"><h2>Hoàn tất thông tin</h2><p>Chỉ cần làm một lần. Em có thể sửa lại hoặc xóa tài khoản trong Trang cá nhân.</p>
   <form id="ob" style="display:flex;flex-direction:column;gap:12px">
-    <label class="field">Họ và tên<input name="name" required value="${esc(u.displayName || '')}"></label>
+    <label class="field">Họ và tên<input name="name" required maxlength="80" value="${esc(u.displayName || '')}"></label>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
       <label class="field">Lớp<select name="grade">${[6, 7, 8, 9, 10, 11, 12].map(g => `<option value="${g}">Lớp ${g}</option>`).join('')}<option value="khac">Khác</option></select></label>
-      <label class="field">Tỉnh / thành phố<input name="province" placeholder="Ví dụ: Hải Phòng"></label>
+      <label class="field">Tỉnh / thành phố<input name="province" maxlength="60" placeholder="Ví dụ: Hải Phòng"></label>
     </div>
-    <label class="field">Trường<input name="school" placeholder="Tên trường của em"></label>
+    <label class="field">Trường<input name="school" maxlength="120" placeholder="Tên trường của em"></label>
     <label class="check"><input type="checkbox" name="teacher"><span><b style="color:var(--navy)">Tôi là giáo viên</b><br><span class="muted">Gửi yêu cầu dùng Góc giáo viên. Thầy Cường duyệt xong sẽ mở quyền.</span></span></label>
-    <label class="field hide" id="obTs">Trường đang dạy<input name="teachSchool" placeholder="Tên trường thầy cô đang dạy"></label>
+    <label class="field hide" id="obTs">Trường đang dạy<input name="teachSchool" maxlength="120" placeholder="Tên trường thầy cô đang dạy"></label>
+    <label class="check" style="background:var(--bg);border-radius:10px;padding:10px"><input type="checkbox" name="consent" required><span>Tôi đã đọc và đồng ý với <a href="chinh-sach.html" target="_blank" rel="noopener"><b>Chính sách bảo vệ dữ liệu cá nhân</b></a>. <span class="muted">Học sinh dưới 16 tuổi: bố mẹ hoặc người giám hộ đã đồng ý cho em sử dụng website.</span></span></label>
     <button class="btn red block" type="submit">Hoàn tất</button>
   </form>`, true);
   const f = m.querySelector('#ob');
@@ -153,13 +170,11 @@ function onboarding() {
   f.addEventListener('submit', async e => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f));
-    const prof = { name: d.name.trim(), email: u.email, photo: u.photoURL || '', grade: d.grade, province: d.province.trim(), school: d.school.trim(),
-      role: 'student', teacherRequest: !!d.teacher, teachSchool: (d.teachSchool || '').trim(), createdAt: fb.F.serverTimestamp() };
     try {
-      await fb.F.setDoc(fb.F.doc(fb.db, 'users', u.uid), prof);
-      state.profile = prof; m.remove(); emit();
+      await api('me', { method: 'PUT', body: { name: d.name.trim(), grade: d.grade, province: d.province.trim(), school: d.school.trim(), teacherRequest: !!d.teacher, teachSchool: (d.teachSchool || '').trim(), consent: !!d.consent } });
+      await refreshProfile(); m.remove(); emit();
       toast(d.teacher ? 'Đã lưu. Yêu cầu tài khoản giáo viên đã được gửi.' : 'Chào mừng em đến với Tiếng Anh Thầy Cường!');
-    } catch (err) { toast('Chưa lưu được thông tin: ' + (err.code || err.message), true); }
+    } catch (err) { toast('Chưa lưu được thông tin: ' + err.message, true); }
   });
 }
 

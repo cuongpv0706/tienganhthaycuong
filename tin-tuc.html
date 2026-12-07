@@ -22,7 +22,7 @@ import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL }
 import * as D from './assets/data.js';
 const S = init('tin');
 
-import { list, myResults } from './assets/db.js';
+import { list, myResults, getOne as getItem } from './assets/db.js';
 const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
 const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
 const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
@@ -33,7 +33,8 @@ const id = param('id'), box = document.getElementById('box');
 const news = await load('news');
 if (news === null) box.innerHTML = FAIL;
 else if (id) {
-  const n = news.find(x => x.id === id);
+  let n = news.find(x => x.id === id);
+  if (n) { try { n = { ...n, ...(await getItem('news', id)) }; } catch (e) {} }
   if (!n) box.innerHTML = '<p class="empty">Không tìm thấy bài viết. <a href="tin-tuc.html">Xem tất cả tin</a></p>';
   else {
     document.title = n.title + ' – Tiếng Anh Thầy Cường';

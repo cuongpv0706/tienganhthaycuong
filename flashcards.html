@@ -24,7 +24,7 @@ import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL }
 import * as D from './assets/data.js';
 const S = init('flash');
 
-import { list, myResults } from './assets/db.js';
+import { list, myResults, getOne as getItem } from './assets/db.js';
 const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
 const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
 const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
@@ -39,8 +39,9 @@ const box = document.getElementById('fc'), decks = await load('decks', { lop });
 if (decks === null) box.innerHTML = FAIL;
 else if (!decks.length) box.innerHTML = '<div class="list"><p class="empty">Thầy đang soạn bộ thẻ cho mục này.</p></div>';
 else {
-  const deck = decks.find(d => d.id === param('bo')) || decks[0];
-  if (decks.length > 1) document.getElementById('decks').innerHTML = decks.map(d => `<a class="chip ${d.id === deck.id ? 'on' : ''}" href="?lop=${lop}&bo=${d.id}">${esc(d.name)} (${(d.cards || []).length})</a>`).join('');
+  let deck = decks.find(d => d.id === param('bo')) || decks[0];
+  try { deck = { ...deck, ...(await getItem('decks', deck.id)) }; } catch (e) { deck.cards = []; }
+  if (decks.length > 1) document.getElementById('decks').innerHTML = decks.map(d => `<a class="chip ${d.id === deck.id ? 'on' : ''}" href="?lop=${lop}&bo=${d.id}">${esc(d.name)} (${d.count || (d.cards || []).length})</a>`).join('');
   document.getElementById('h1').textContent = deck.name;
   const all = (deck.cards || []).map((c, k) => ({ ...c, k }));
   const KEY = 'fc:' + deck.id; let known = {}; try { known = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}

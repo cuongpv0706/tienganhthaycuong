@@ -16,7 +16,7 @@
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Đề của tôi</h1><span class="tag navy" style="border-radius:99px;padding:4px 12px">Dành cho giáo viên</span></div>
 <p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Quản lý đề đã tạo, mở Chế độ giảng dạy và xem từ vựng đã lưu khi giảng.</p></div>
 <div class="wrap" style="padding-bottom:72px"><div class="card" id="gate"><p class="muted">Đang kiểm tra tài khoản…</p></div><div id="content" class="hide">
-<div class="chips" id="tabs" style="margin-bottom:18px"><button type="button" class="chip on" data-tab="exams">Đề của tôi</button><button type="button" class="chip" data-tab="words">Từ vựng đã lưu</button></div>
+<div class="chips" id="tabs" style="margin-bottom:18px"><button type="button" class="chip on" data-tab="exams">Đề của tôi</button><button type="button" class="chip" data-tab="assign">Bài đã giao</button><button type="button" class="chip" data-tab="words">Từ vựng đã lưu</button></div>
 <div id="pane"></div></div></div>
 </main>
 <script type="module">
@@ -36,14 +36,16 @@ const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
 let started = false;
 onUser(s => { if (started || !(s.role === 'teacher' || s.role === 'admin')) return; started = true; start(s.user); });
 const LV = { ...D.LEVELS, khac: 'Khác' }, LOPS = ['6','7','8','9','10','11','12','vao10','thpt','ielts','khac'];
-let U, tab = 'exams', folder = '', q = '';
+let U, tab = ['exams', 'assign', 'words'].includes(param('tab')) ? param('tab') : 'exams', folder = '', q = '';
+import { api } from './assets/app.js';
 async function start(u) {
   U = u;
+  document.querySelectorAll('#tabs .chip').forEach(c => c.classList.toggle('on', c.dataset.tab === tab));
   document.getElementById('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; document.querySelectorAll('#tabs .chip').forEach(c => c.classList.toggle('on', c === b)); draw(); };
   draw();
 }
 const pane = () => document.getElementById('pane');
-function draw() { tab === 'exams' ? exams() : words(); }
+function draw() { history.replaceState(null, '', '?tab=' + tab); tab === 'exams' ? exams() : tab === 'assign' ? assigns() : words(); }
 
 async function exams() {
   const col = `users/${U.uid}/exams`;
@@ -54,7 +56,7 @@ async function exams() {
   const render = () => {
     const items = all.filter(e => (!folder || e.folder === folder) && (!q || e.title.toLowerCase().includes(q)));
     document.getElementById('rows').innerHTML = items.map(e => `<div class="row"><span class="t"><b>${esc(e.title)}</b> ${e.status === 'draft' ? '<span class="tag sun">Bản nháp</span>' : ''}<small>${[e.folder, LV[e.lop], e.count + ' câu', e.minutes + ' phút', 'sửa ' + fmtDate(e.updatedAt || e.createdAt)].filter(Boolean).map(esc).join(' · ')}</small></span>
-      <a class="btn primary" href="lam-bai.html?mine=${e.id}&mode=day">Giảng dạy</a><a class="btn" href="lam-bai.html?mine=${e.id}">Làm thử</a><a class="btn" href="tao-de.html?id=${e.id}">Sửa</a><button class="btn" type="button" data-dup="${e.id}">Nhân bản</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-del="${e.id}">Xóa</button></div>`).join('')
+      <a class="btn primary" href="lam-bai.html?mine=${e.id}&mode=day">Giảng dạy</a><a class="btn" href="lam-bai.html?mine=${e.id}">Làm thử</a><button class="btn red" type="button" data-give="${e.id}">Giao bài</button><a class="btn" href="tao-de.html?id=${e.id}">Sửa</a><button class="btn" type="button" data-dup="${e.id}">Nhân bản</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-del="${e.id}">Xóa</button></div>`).join('')
       || `<p class="empty">${all.length ? 'Không có đề phù hợp.' : 'Thầy cô chưa có đề nào. Bấm "＋ Tạo đề mới" để bắt đầu.'}</p>`;
   };
   pane().innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px"><input id="q" placeholder="Tìm theo tên đề…" style="min-height:44px;padding:0 12px;border:1px solid #D5DCEA;border-radius:10px;font:inherit;flex:1 1 220px;max-width:360px" value="${esc(q)}"><a class="btn red" href="tao-de.html" style="margin-left:auto">＋ Tạo đề mới</a></div>
@@ -65,9 +67,61 @@ async function exams() {
   document.getElementById('rows').onclick = async e => {
     const d = e.target.closest('[data-del]'), c = e.target.closest('[data-dup]');
     if (d) { const x = all.find(y => y.id === d.dataset.del); if (!confirm(`Xóa đề "${x.title}"? Không khôi phục được.`)) return; try { await remove(col, x.id); toast('Đã xóa đề.'); exams(); } catch (err) { toast('Chưa xóa được: ' + (err.code || err.message), true); } }
-    if (c) { const x = all.find(y => y.id === c.dataset.dup); const { id, createdAt, updatedAt, ...rest } = x; try { await save(col, null, { ...rest, title: x.title + ' (bản sao)' }); toast('Đã nhân bản.'); exams(); } catch (err) { toast('Chưa nhân bản được: ' + (err.code || err.message), true); } }
+    const gv = e.target.closest('[data-give]'); if (gv) return give(all.find(y => y.id === gv.dataset.give));
+    if (c) { const x = await getOne(col, c.dataset.dup); const { id, createdAt, updatedAt, ...rest } = x; try { await save(col, null, { ...rest, title: x.title + ' (bản sao)' }); toast('Đã nhân bản.'); exams(); } catch (err) { toast('Chưa nhân bản được: ' + (err.code || err.message), true); } }
   };
   render();
+}
+
+/* ---- Giao bài qua link ---- */
+const LINK = id => location.origin + '/lam-bai.html?giao=' + id;
+const dt = v => { const d = new Date(v - new Date().getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
+function shareBox(id, title) {
+  const link = LINK(id);
+  return `<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center"><img alt="Mã QR" width="160" height="160" style="border:1px solid var(--line);border-radius:12px;background:#fff" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=8&data=${encodeURIComponent(link)}">
+   <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:8px"><b style="color:var(--navy)">${esc(title)}</b><span class="muted" style="font-size:14px">Mã bài: <b style="font-size:20px;letter-spacing:.1em;color:var(--red)">${id}</b></span>
+   <input readonly value="${link}" style="min-height:42px;padding:0 10px;border:1px solid #D5DCEA;border-radius:10px;font:inherit;font-size:14px" onclick="this.select()">
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-copy="${link}">Sao chép link</button><a class="btn" href="ket-qua.html?giao=${id}">Xem kết quả</a></div></div></div>`;
+}
+document.addEventListener('click', async e => { const b = e.target.closest('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); toast('Đã sao chép link. Dán vào nhóm Zalo của lớp.'); } catch (err) { prompt('Sao chép link:', b.dataset.copy); } });
+function give(x) {
+  const m = document.createElement('div'); m.className = 'modal';
+  const t0 = Date.now();
+  m.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" style="max-width:560px"><h2 style="margin:0">Giao bài: ${esc(x.title)}</h2>
+   <form id="gf" style="display:flex;flex-direction:column;gap:12px">
+    <label class="field">Tên bài giao<input name="title" value="${esc(x.title)}" required maxlength="200"></label>
+    <label class="field">Lớp<input name="className" placeholder="Ví dụ: 9A1" maxlength="80"></label>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><label class="field">Mở từ<input type="datetime-local" name="opensAt" value="${dt(t0)}"></label><label class="field">Hạn nộp<input type="datetime-local" name="closesAt" value="${dt(t0 + 7 * 864e5)}"></label></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><label class="field">Thời gian làm (phút)<input type="number" name="minutes" min="5" max="240" value="${x.minutes || 45}"></label><label class="field">Số lần được làm<input type="number" name="attempts" min="1" max="20" value="1"></label></div>
+    <label class="check"><input type="checkbox" name="showAnswers" checked> Cho học sinh xem đáp án và lời giải sau khi nộp</label>
+    <p class="faint" style="margin:0;font-size:13px">Học sinh đăng nhập Google để làm. Bài làm ở chế độ Thi thật: toàn màn hình, rời bài quá 3 lần tự nộp, máy chủ chấm điểm (học sinh không xem được đáp án khi đang làm).</p>
+    <div style="display:flex;gap:10px"><button class="btn red" type="submit">Tạo link giao bài</button><button class="btn" type="button" data-x>Huỷ</button></div></form></div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-x]')) m.remove(); });
+  m.querySelector('#gf').onsubmit = async ev => {
+    ev.preventDefault(); const d = Object.fromEntries(new FormData(ev.target));
+    const op = d.opensAt ? new Date(d.opensAt).getTime() : Date.now(), cl = d.closesAt ? new Date(d.closesAt).getTime() : null;
+    if (cl && cl <= op) return toast('Hạn nộp phải sau thời gian mở bài.', true);
+    try {
+      const r = await api('assign', { method: 'POST', body: { examId: x.id, title: d.title.trim(), className: d.className.trim(), opensAt: op, closesAt: cl, minutes: +d.minutes, attempts: +d.attempts, showAnswers: !!d.showAnswers } });
+      m.querySelector('.dialog').innerHTML = `<h2 style="margin:0">✓ Đã tạo bài giao</h2><p class="muted" style="margin:0">Gửi link hoặc chiếu mã QR cho học sinh. Học sinh cũng có thể nhập <b>mã bài</b> ở trang Luyện đề.</p>${shareBox(r.id, d.title)}<button class="btn" type="button" data-x style="align-self:flex-end">Đóng</button>`;
+    } catch (err) { toast('Chưa tạo được: ' + err.message, true); }
+  };
+}
+async function assigns() {
+  pane().innerHTML = '<p class="muted">Đang tải…</p>';
+  let all; try { all = (await api('my/assignments')).items; } catch (e) { pane().innerHTML = '<p class="empty">Chưa tải được: ' + esc(e.message) + '</p>'; return; }
+  const fmt = t => t ? new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : 'không giới hạn';
+  const st = a => a.closed ? ['Đã đóng', ''] : a.closes_at && Date.now() > a.closes_at ? ['Hết hạn', ''] : Date.now() < a.opens_at ? ['Chưa mở', 'sun'] : ['Đang mở', 'ok'];
+  pane().innerHTML = all.length ? `<div class="list">${all.map(a => `<div class="row" style="flex-wrap:wrap"><span class="t"><b>${esc(a.title)}</b> <span class="tag ${st(a)[1]}">${st(a)[0]}</span><small>${[a.class_name && 'Lớp ' + a.class_name, 'Mã ' + a.id, 'Hạn ' + fmt(a.closes_at), a.count + ' câu', a.students + ' học sinh đã nộp', a.avg != null ? 'TB ' + a.avg : ''].filter(Boolean).map(esc).join(' · ')}</small></span>
+     <a class="btn red" href="ket-qua.html?giao=${a.id}">Kết quả</a><button class="btn primary" type="button" data-share="${a.id}" data-title="${esc(a.title)}">Link &amp; QR</button><button class="btn" type="button" data-close="${a.id}">${a.closed ? 'Mở lại' : 'Đóng bài'}</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-adel="${a.id}">Xóa</button></div>`).join('')}</div>`
+    : '<div class="card"><p>Chưa giao bài nào. Vào thẻ <b>Đề của tôi</b>, bấm <b>Giao bài</b> ở đề muốn giao.</p></div>';
+  pane().onclick = async e => {
+    const s = e.target.closest('[data-share]'), c = e.target.closest('[data-close]'), d = e.target.closest('[data-adel]');
+    if (s) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="dialog" style="max-width:560px">${shareBox(s.dataset.share, s.dataset.title)}<button class="btn" type="button" data-x style="align-self:flex-end">Đóng</button></div>`; document.body.appendChild(m); m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-x]')) m.remove(); }); }
+    if (c) { const a = all.find(x => x.id === c.dataset.close); try { await api('assign/' + a.id, { method: 'PUT', body: { closed: !a.closed } }); assigns(); } catch (err) { toast(err.message, true); } }
+    if (d) { if (!confirm('Xóa bài giao và toàn bộ kết quả của học sinh? Không khôi phục được.')) return; try { await api('assign/' + d.dataset.adel, { method: 'DELETE' }); assigns(); } catch (err) { toast(err.message, true); } }
+  };
 }
 
 async function words() {

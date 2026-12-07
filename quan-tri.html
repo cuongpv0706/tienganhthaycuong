@@ -22,7 +22,7 @@ import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL }
 import * as D from './assets/data.js';
 const S = init('');
 
-import { list, myResults } from './assets/db.js';
+import { list, myResults, getOne as getItem } from './assets/db.js';
 const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
 const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
 const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
@@ -30,6 +30,7 @@ const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 'Sự kiện': 'ok' };
 
 import { save, remove, list as listDB } from './assets/db.js';
+import { api } from './assets/app.js';
 import { parseExam } from './assets/exam-parse.js';
 import { bindWordUpload } from './assets/word-import.js';
 import { bindPreview } from './assets/exam-editor.js';
@@ -37,14 +38,14 @@ let previewFn = () => null;
 const box = document.getElementById('adm');
 const LOPS = ['6','7','8','9','10','11','12','vao10','thpt','ielts'], FC_LOPS = [...LOPS, 'bqt', 'cdt'];
 const opt = (arr, v, lab = k => D.LEVELS[k]) => arr.map(k => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${lab(k)}</option>`).join('');
-const TABS = [['news', 'Tin tức'], ['docs', 'Học liệu'], ['exams', 'Đề luyện'], ['decks', 'Flashcards'], ['users', 'Giáo viên & người dùng']];
+const TABS = [['news', 'Tin tức'], ['docs', 'Học liệu'], ['exams', 'Đề luyện'], ['decks', 'Flashcards'], ['users', 'Giáo viên & người dùng'], ['system', 'Hệ thống']];
 let tab = location.hash.slice(1) || 'news', lop = '9', items = [], editing = null;
 
 const CFG = {
   news: { title: 'Tin tức', byLop: false, row: x => [x.title, `${x.cat} · ${fmtDate(x.createdAt)}`], view: x => 'tin-tuc.html?id=' + x.id },
   docs: { title: 'Học liệu', byLop: true, row: x => [x.title, `${x.type === 'np' ? 'Ngữ pháp' : 'Phiếu tự luận'}${x.topic ? ' · ' + x.topic : ''}${x.url ? '' : ' · ⚠ chưa có link'}`], view: x => x.url },
   exams: { title: 'Đề luyện', byLop: true, row: x => [x.title, `${x.status === 'draft' ? '📝 BẢN NHÁP · ' : ''}${x.topic || 'Chưa có chuyên đề'} · ${x.count} câu · ${x.minutes} phút`], view: x => 'lam-bai.html?id=' + x.id },
-  decks: { title: 'Bộ thẻ', byLop: true, lops: FC_LOPS, row: x => [x.name, `${(x.cards || []).length} thẻ`], view: x => `flashcards.html?lop=${x.lop}&bo=${x.id}` },
+  decks: { title: 'Bộ thẻ', byLop: true, lops: FC_LOPS, row: x => [x.name, `${x.count ?? (x.cards || []).length} thẻ`], view: x => `flashcards.html?lop=${x.lop}&bo=${x.id}` },
 };
 
 onUser(s => {
@@ -55,7 +56,7 @@ onUser(s => {
 function shell() {
   box.innerHTML = `<div class="chips" id="tabs" style="margin-bottom:20px">${TABS.map(([k, l]) => `<button type="button" class="chip ${k === tab ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div><div id="pane"></div>`;
   box.querySelector('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; history.replaceState(null, '', '#' + tab); editing = null; shell(); };
-  tab === 'users' ? users() : listView();
+  tab === 'users' ? users() : tab === 'system' ? system() : listView();
 }
 const pane = () => document.getElementById('pane');
 
@@ -69,7 +70,7 @@ async function listView() {
   document.getElementById('items').innerHTML = items.map(x => { const [t, m] = c.row(x); const v = c.view(x); return `<div class="row"><span class="t"><b>${esc(t)}</b><small>${esc(m)}${x.order != null && x.order !== '' ? ' · thứ tự ' + esc(x.order) : ''}</small></span>${v ? `<a class="btn" href="${esc(v)}" target="_blank" rel="noopener">Xem</a>` : ''}<button class="btn primary" type="button" data-edit="${x.id}">Sửa</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-del="${x.id}">Xóa</button></div>`; }).join('') || '<p class="empty">Chưa có mục nào. Bấm "＋ Thêm" để tạo.</p>';
   document.getElementById('items').onclick = async e => {
     const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
-    if (ed) { if (tab === 'exams') { location.href = 'tao-de.html?pub=' + ed.dataset.edit; return; } edit(items.find(x => x.id === ed.dataset.edit)); }
+    if (ed) { if (tab === 'exams') { location.href = 'tao-de.html?pub=' + ed.dataset.edit; return; } let x = items.find(y => y.id === ed.dataset.edit); if (tab === 'news' || tab === 'decks') { try { x = { ...x, ...(await getItem(tab, x.id)) }; } catch (err) { return toast('Chưa tải được nội dung: ' + err.message, true); } } edit(x); }
     if (del) { const x = items.find(y => y.id === del.dataset.del); if (!confirm(`Xóa "${x.title || x.name}"? Không khôi phục được.`)) return; try { await remove(tab, x.id); toast('Đã xóa.'); listView(); } catch (err) { toast('Chưa xóa được: ' + (err.code || err.message), true); } }
   };
 }
@@ -148,28 +149,68 @@ function edit(x) {
 }
 
 async function users() {
-  const fb = getDB(), Fs = fb.F;
-  pane().innerHTML = '<div class="card" style="background:var(--sun);border-color:#F0D89A;margin-bottom:20px"><h3 style="color:#8A5A00">Yêu cầu tài khoản giáo viên chờ duyệt</h3><div id="pend"><p class="muted">Đang tải…</p></div></div><div class="card"><h3 id="uh">Người dùng</h3><div class="table-wrap"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Lớp / trường</th><th></th></tr></thead><tbody id="users"></tbody></table></div></div>';
-  let all = [];
+  pane().innerHTML = '<div class="card" style="background:var(--sun);border-color:#F0D89A;margin-bottom:20px"><h3 style="color:#8A5A00">Yêu cầu tài khoản giáo viên chờ duyệt</h3><div id="pend"><p class="muted">Đang tải…</p></div></div><div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 id="uh" style="margin:0">Người dùng</h3><input id="uq" placeholder="Tìm tên, email, trường…" style="margin-left:auto;min-height:40px;padding:0 10px;border:1px solid #D5DCEA;border-radius:10px;font:inherit"></div><div class="table-wrap"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Lớp / trường</th><th></th></tr></thead><tbody id="users"></tbody></table></div></div>';
+  let all = [], q = '';
+  const row = u => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="tag ${u.role === 'teacher' ? 'navy' : ''}">${u.role === 'teacher' ? 'Giáo viên' : 'Học sinh'}</span></td><td>${esc(u.grade && u.grade !== 'khac' ? 'Lớp ' + u.grade : '')} ${esc(u.school || '')} ${esc(u.province || '')}</td><td>${u.role === 'teacher' ? `<button class="btn" style="min-height:34px;padding:0 10px;font-size:13px" type="button" data-demote="${u.uid}">Bỏ quyền GV</button>` : `<button class="btn" style="min-height:34px;padding:0 10px;font-size:13px" type="button" data-ok="${u.uid}">Cấp quyền GV</button>`}</td></tr>`;
+  const draw = () => { const f = all.filter(u => !q || [u.name, u.email, u.school, u.province].join(' ').toLowerCase().includes(q)); document.getElementById('users').innerHTML = f.slice(0, 300).map(row).join('') || '<tr><td colspan="5" class="muted">Không có người dùng phù hợp.</td></tr>'; };
   async function load2() {
     try {
-      const snap = await Fs.getDocs(Fs.query(Fs.collection(fb.db, 'users'), Fs.limit(1000)));
-      all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      const pend = all.filter(u => u.teacherRequest && u.role !== 'teacher');
-      document.getElementById('pend').innerHTML = pend.length ? pend.map(u => `<div class="row" style="padding:12px 0"><span class="t"><b>${esc(u.name)}</b><small>${esc(u.email)} · Trường dạy: ${esc(u.teachSchool || u.school || '—')}</small></span><button class="btn" style="background:var(--ok);border-color:var(--ok);color:#fff" type="button" data-ok="${u.id}">Duyệt</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-no="${u.id}">Từ chối</button></div>`).join('') : '<p class="muted" style="margin:0">Không có yêu cầu nào.</p>';
-      document.getElementById('uh').textContent = `Người dùng (${all.length})`;
-      document.getElementById('users').innerHTML = all.map(u => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="tag ${u.role === 'teacher' ? 'navy' : ''}">${u.role === 'teacher' ? 'Giáo viên' : 'Học sinh'}</span></td><td>${esc(u.grade === 'khac' ? '' : 'Lớp ' + (u.grade || ''))} ${esc(u.school || '')}</td><td>${u.role === 'teacher' ? `<button class="btn" style="min-height:34px;padding:0 10px;font-size:13px" type="button" data-demote="${u.id}">Bỏ quyền GV</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Chưa có người dùng.</td></tr>';
-    } catch (e) { document.getElementById('pend').innerHTML = '<p class="muted">Chưa đọc được dữ liệu: ' + esc(e.code || e.message) + '.</p>'; }
+      all = (await api('admin/users')).items;
+      const pend = all.filter(u => u.teacher_request && u.role !== 'teacher');
+      document.getElementById('pend').innerHTML = pend.length ? pend.map(u => `<div class="row" style="padding:12px 0"><span class="t"><b>${esc(u.name)}</b><small>${esc(u.email)} · Trường dạy: ${esc(u.teach_school || u.school || '—')}</small></span><button class="btn" style="background:var(--ok);border-color:var(--ok);color:#fff" type="button" data-ok="${u.uid}">Duyệt</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-no="${u.uid}">Từ chối</button></div>`).join('') : '<p class="muted" style="margin:0">Không có yêu cầu nào.</p>';
+      document.getElementById('uh').textContent = `Người dùng (${all.length})`; draw();
+    } catch (e) { document.getElementById('pend').innerHTML = '<p class="muted">Chưa đọc được dữ liệu: ' + esc(e.message) + '.</p>'; }
   }
+  document.getElementById('uq').oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
   pane().onclick = async e => {
     const b = e.target.closest('[data-ok],[data-no],[data-demote]'); if (!b) return;
     const id = b.dataset.ok || b.dataset.no || b.dataset.demote;
-    const patch = b.dataset.ok ? { role: 'teacher', teacherRequest: false } : b.dataset.no ? { teacherRequest: false } : { role: 'student' };
+    const patch = b.dataset.ok ? { role: 'teacher', teacherRequest: false } : b.dataset.no ? { teacherRequest: false } : { role: 'student', teacherRequest: false };
     if (b.dataset.demote && !confirm('Bỏ quyền giáo viên của người này?')) return;
-    try { await Fs.updateDoc(Fs.doc(fb.db, 'users', id), patch); toast('Đã cập nhật.'); load2(); }
-    catch (err) { toast('Chưa cập nhật được: ' + (err.code || err.message), true); }
+    try { await api('admin/users/' + id, { method: 'PUT', body: patch }); toast('Đã cập nhật.'); load2(); }
+    catch (err) { toast('Chưa cập nhật được: ' + err.message, true); }
   };
   load2();
+}
+
+/* ---- Hệ thống: thống kê + chuyển dữ liệu cũ từ Firebase ---- */
+async function system() {
+  pane().innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px" id="stats"><p class="muted">Đang tải…</p></div>
+   <div class="card"><h3>Chuyển dữ liệu từ hệ thống cũ (Firebase)</h3><p>Chép tin tức, học liệu, đề luyện, flashcards, người dùng, đề riêng của giáo viên và kết quả làm bài từ Firebase sang cơ sở dữ liệu mới. Làm <b>một lần</b>; bấm lại cũng không bị trùng.</p><button class="btn red" type="button" id="mig" style="align-self:flex-start">Bắt đầu chuyển dữ liệu</button><div id="migLog" class="faint" style="white-space:pre-line"></div></div>`;
+  try { const st = await api('admin/stats'); document.getElementById('stats').innerHTML = [['Người dùng', st.users], ['Giáo viên', st.teachers], ['Lượt làm bài', st.results], ['Lượt làm bài 24 giờ qua', st.today]].map(([l, v]) => `<div class="card" style="padding:16px"><b style="font-size:28px;color:var(--navy)">${v}</b><span class="muted">${l}</span></div>`).join(''); }
+  catch (e) { document.getElementById('stats').innerHTML = `<p class="empty" style="grid-column:1/-1">Chưa kết nối được cơ sở dữ liệu mới: ${esc(e.message)}. Kiểm tra đã tạo D1 tên tatc-db và gắn vào website với tên DB chưa.</p>`; }
+  document.getElementById('mig').onclick = async () => {
+    const log = m => document.getElementById('migLog').textContent += m + '\n', btn = document.getElementById('mig'); btn.disabled = true;
+    try {
+      const SDK = 'https://www.gstatic.com/firebasejs/11.6.1/';
+      const [{ getApp }, F] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-firestore.js')]);
+      const fs = F.getFirestore(getApp()), ms = v => v && v.toMillis ? v.toMillis() : (v || 0);
+      const read = async path => (await F.getDocs(F.query(F.collection(fs, ...path.split('/')), F.limit(5000)))).docs.map(d => ({ id: d.id, ...d.data() }));
+      const content = [];
+      for (const n of await read('news')) content.push({ id: n.id, kind: 'news', title: n.title, cat: n.cat, sum: n.sum, body: n.body || '', createdAt: ms(n.createdAt), updatedAt: ms(n.updatedAt) });
+      for (const d of await read('docs')) content.push({ id: d.id, kind: 'doc', title: d.title, lop: d.lop, topic: d.topic || '', type: d.type, meta: d.meta || '', url: d.url || '', order: d.order ?? null, createdAt: ms(d.createdAt) });
+      for (const e of await read('exams')) content.push({ id: e.id, kind: 'exam', title: e.title, lop: e.lop, topic: e.topic || '', minutes: e.minutes || 30, count: e.count || 0, status: e.status || 'published', order: e.order ?? null, src: e.src || '', body: e.data || '[]', createdAt: ms(e.createdAt) });
+      for (const k of await read('decks')) content.push({ id: k.id, kind: 'deck', title: k.name, lop: k.lop, order: k.order ?? null, count: (k.cards || []).length, body: JSON.stringify(k.cards || []), createdAt: ms(k.createdAt) });
+      log(`Nội dung công khai: ${content.length} mục.`);
+      const us = await read('users'), usersOut = [], myExams = [], words = [], results = [];
+      for (const u of us) {
+        usersOut.push({ uid: u.id, email: u.email, name: u.name, photo: u.photo, grade: u.grade, province: u.province, school: u.school, role: u.role, teacherRequest: u.teacherRequest, teachSchool: u.teachSchool, createdAt: ms(u.createdAt) });
+        for (const e of await read(`users/${u.id}/exams`)) myExams.push({ id: e.id, owner: u.id, title: e.title, lop: e.lop, minutes: e.minutes, folder: e.folder, status: e.status, count: e.count, src: e.src, data: e.data, createdAt: ms(e.createdAt), updatedAt: ms(e.updatedAt) });
+        for (const w of await read(`users/${u.id}/words`)) words.push({ id: w.id, owner: u.id, term: w.term, ipa: w.ipa, mean: w.mean, from: w.from, createdAt: ms(w.createdAt) });
+        for (const r of await read(`users/${u.id}/results`)) results.push({ id: r.id, uid: u.id, examId: r.examId, title: r.title, lop: r.lop, mode: r.mode, right: r.right, total: r.total, score: r.score, used: r.used, leaves: r.leaves, createdAt: ms(r.createdAt) });
+      }
+      log(`Người dùng: ${usersOut.length} · Đề riêng: ${myExams.length} · Từ vựng: ${words.length} · Kết quả: ${results.length}.`);
+      const chunk = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+      for (const c of chunk(content, 20)) await api('admin/import', { method: 'POST', body: { content: c } });
+      for (const c of chunk(usersOut, 200)) await api('admin/import', { method: 'POST', body: { users: c } });
+      for (const c of chunk(myExams, 20)) await api('admin/import', { method: 'POST', body: { myExams: c } });
+      for (const c of chunk(words, 300)) await api('admin/import', { method: 'POST', body: { words: c } });
+      for (const c of chunk(results, 300)) await api('admin/import', { method: 'POST', body: { results: c } });
+      log('✓ Đã chuyển xong. Thầy kiểm tra lại các trang Luyện đề, Tin tức, Học liệu.'); toast('Đã chuyển dữ liệu xong.');
+      try { Object.keys(sessionStorage).filter(k => k.startsWith('db:')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+      system();
+    } catch (e) { log('✗ Lỗi: ' + e.message); btn.disabled = false; }
+  };
 }
 </script>
 </body>

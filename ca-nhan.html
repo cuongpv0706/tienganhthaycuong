@@ -24,7 +24,7 @@ import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL }
 import * as D from './assets/data.js';
 const S = init('');
 
-import { list, myResults } from './assets/db.js';
+import { list, myResults, getOne as getItem } from './assets/db.js';
 const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
 const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
 const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
@@ -43,7 +43,7 @@ onUser(s => {
    <label class="field">Lớp<select name="grade">${['6','7','8','9','10','11','12','khac'].map(g => `<option value="${g}" ${p.grade == g ? 'selected' : ''}>${g === 'khac' ? 'Khác' : 'Lớp ' + g}</option>`).join('')}</select></label>
    <label class="field">Trường<input name="school" value="${esc(p.school || '')}"></label>
    <label class="field">Tỉnh / thành phố<input name="province" value="${esc(p.province || '')}"></label>
-   <button class="btn primary" type="submit">Lưu thông tin</button><button class="btn" type="button" id="out" style="border-color:#D5DCEA;color:var(--mute)">Đăng xuất</button>
+   <button class="btn primary" type="submit">Lưu thông tin</button><button class="btn" type="button" id="out" style="border-color:#D5DCEA;color:var(--mute)">Đăng xuất</button><button class="btn" type="button" id="del" style="border-color:transparent;color:var(--red);font-size:14px">Xóa tài khoản và dữ liệu</button><a href="chinh-sach.html" class="faint" style="text-align:center;font-size:13px">Chính sách bảo vệ dữ liệu cá nhân</a>
    ${s.role === 'student' ? (p.teacherRequest ? '<p class="faint" style="text-align:center">Yêu cầu tài khoản giáo viên đang chờ duyệt.</p>' : '<button class="btn" type="button" id="reqT" style="border-color:transparent">Thầy cô là giáo viên? Gửi yêu cầu tài khoản giáo viên</button>') : ''}
   </form></aside>
   <div class="main"><h2 class="h2" style="font-size:28px;margin-bottom:16px">Kết quả học tập của em</h2><div id="hist"><p class="muted">Đang tải…</p></div></div>`;
@@ -57,12 +57,18 @@ onUser(s => {
   const fb = getDB();
   document.getElementById('pf').addEventListener('submit', async e => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
-    try { await fb.F.setDoc(fb.F.doc(fb.db, 'users', u.uid), { name: d.name.trim(), grade: d.grade, school: d.school.trim(), province: d.province.trim() }, { merge: true }); toast('Đã lưu thông tin.'); }
+    try { const { api, refreshProfile } = await import('./assets/app.js'); await api('me', { method: 'PUT', body: { name: d.name.trim(), grade: d.grade, school: d.school.trim(), province: d.province.trim() } }); await refreshProfile(); toast('Đã lưu thông tin.'); }
     catch (err) { toast('Chưa lưu được: ' + (err.code || err.message), true); }
   });
   document.getElementById('out').onclick = logout;
+  document.getElementById('del').onclick = async () => {
+    if (!confirm('Xóa tài khoản sẽ xóa vĩnh viễn hồ sơ, điểm, lịch sử làm bài, đề và từ vựng đã lưu của em. Tiếp tục?')) return;
+    if (prompt('Gõ chữ XOA để xác nhận xóa tài khoản:') !== 'XOA') return toast('Chưa xóa tài khoản.');
+    try { const { api } = await import('./assets/app.js'); await api('me', { method: 'DELETE' }); try { await fb.auth.currentUser.delete(); } catch (e) {} toast('Đã xóa tài khoản và dữ liệu.'); setTimeout(logout, 1200); }
+    catch (err) { toast('Chưa xóa được: ' + err.message, true); }
+  };
   const rq = document.getElementById('reqT');
-  if (rq) rq.onclick = async () => { try { await fb.F.setDoc(fb.F.doc(fb.db, 'users', u.uid), { teacherRequest: true }, { merge: true }); toast('Đã gửi yêu cầu tài khoản giáo viên.'); rq.replaceWith(Object.assign(document.createElement('p'), { className: 'faint', textContent: 'Yêu cầu tài khoản giáo viên đang chờ duyệt.' })); } catch (err) { toast('Chưa gửi được: ' + (err.code || err.message), true); } };
+  if (rq) rq.onclick = async () => { try { const { api, refreshProfile } = await import('./assets/app.js'); await api('me', { method: 'PUT', body: { teacherRequest: true } }); await refreshProfile(); toast('Đã gửi yêu cầu tài khoản giáo viên.'); rq.replaceWith(Object.assign(document.createElement('p'), { className: 'faint', textContent: 'Yêu cầu tài khoản giáo viên đang chờ duyệt.' })); } catch (err) { toast('Chưa gửi được: ' + (err.code || err.message), true); } };
 });
 
 </script>

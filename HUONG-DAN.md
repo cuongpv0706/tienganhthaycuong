@@ -43,3 +43,12 @@ Góc giáo viên → **Tạo đề** (quản trị: Quản trị → Đề luy�
 - **Tải file lên**: Word (tốt nhất, nhận đáp án bôi vàng), PDF, ảnh chụp (nhận dạng chữ ngay trên máy). Web tự chia phần, đoán dạng bài; giáo viên kiểm tra rồi mới xuất bản.
 - **Soạn bằng văn bản**: cho người quen gõ nhanh.
 - **Lưu nháp / Xuất bản**: đề nháp của quản trị không hiện cho học sinh. Nút **Xem trước** mở đề như học sinh làm.
+
+## Cơ sở dữ liệu Cloudflare D1 (từ 12/2026)
+
+Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết quả, bài giao) lưu ở Cloudflare D1 `tatc-db`, gắn vào Pages với tên **DB** (Settings → Bindings). Firebase chỉ còn dùng để đăng nhập Google.
+
+- Máy chủ: `functions/api/[[path]].js` (mọi đường dẫn `/api/...`), thư viện chung `server/lib.js`. Bảng được tạo tự động lần đầu chạy.
+- Chuyển dữ liệu cũ: Quản trị → **Hệ thống** → **Bắt đầu chuyển dữ liệu** (chạy lại nhiều lần không bị trùng).
+- Giao bài: Đề của tôi → **Giao bài** → gửi link/QR. Kết quả: thẻ **Bài đã giao** → **Kết quả** (`ket-qua.html?giao=MÃ`).
+- Thi thật và bài giao được chấm trên máy chủ, học sinh không tải được đáp án khi đang làm.

@@ -79,7 +79,7 @@ async function start(u) {
   let mine = [];
   try { mine = await list(`users/${u.uid}/exams`, {}, { fresh: true }); } catch (e) {}
   $('mineSel').innerHTML = '<option value="">— Chọn một đề —</option>' + mine.map(e => `<option value="${e.id}">${esc(e.title)} (${e.count} câu)</option>`).join('') + (mine.length ? '' : '<option disabled>Chưa có đề. Hãy tạo đề hoặc tải file Word.</option>');
-  $('mineSel').onchange = e => { const x = mine.find(y => y.id === e.target.value); if (x) setParts(JSON.parse(x.data), x.title, x.minutes); else setParts(null); if (x && !cfg.title.value) cfg.title.value = x.title.toUpperCase(); };
+  $('mineSel').onchange = async e => { let x = mine.find(y => y.id === e.target.value); if (!x) return setParts(null); try { x = await getOne(`users/${u.uid}/exams`, x.id); } catch (err) { return toast('Chưa tải được đề: ' + err.message, true); } setParts(JSON.parse(x.data), x.title, x.minutes); if (!cfg.title.value) cfg.title.value = x.title.toUpperCase(); };
   const ta = $('src'); let tm; ta.addEventListener('input', e => { if (e.isTrusted) delete ta.dataset.name; clearTimeout(tm); tm = setTimeout(() => ta.value.trim() ? fromText(ta.value, ta.dataset.name || 'Đề đã dán') : setParts(null), 300); });
   bindPreview(ta, $('pv2'));
   bindWordUpload($('word'), $('wordIn'), ta, { toast, onDone: (r, file) => { ta.dataset.name = file.name; fromText(r.text, file.name); if (parseExam(r.text).missing.length) { $('srcTabs').querySelector('[data-s=paste]').click(); toast('File chưa đánh dấu đáp án. Bấm vào phương án đúng ở khung xem trước để chọn.', true); } if (r.title && !cfg.title.value) cfg.title.value = r.title.toUpperCase(); } });
