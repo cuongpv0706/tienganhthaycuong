@@ -138,3 +138,7 @@ th{padding:10px 12px;font-size:13px;font-weight:600;color:var(--mute);text-align
 td{padding:14px 12px;border-top:1px solid #EEF1F7}
 
 @media(max-width:600px){.section{padding:44px 0}.wrap{padding:0 16px}.hero .wrap{padding-top:36px;padding-bottom:40px;gap:28px}.card{padding:18px}.row{padding:14px 16px}}
+/* Sửa: chữ menu và tên không xuống dòng */
+.nav>a,.dd>a,.acct,.acct a,.acct .who,.acct .btn{white-space:nowrap}
+.acct .who{max-width:140px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1320px){.nav{gap:6px 14px;font-size:14.5px}.site-header .acct .who{display:none}}
