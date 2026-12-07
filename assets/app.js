@@ -94,7 +94,24 @@ let fb = null;
 const state = { user: null, profile: null, role: 'guest', ready: false };
 const listeners = [];
 export function onUser(cb) { listeners.push(cb); if (state.ready) cb(state); }
-const emit = () => { state.ready = true; renderAcct(); listeners.forEach(cb => cb(state)); };
+const emit = () => { state.ready = true; renderAcct(); listeners.forEach(cb => cb(state)); if (state.role === 'admin') usageAlert(); };
+
+/* Cảnh báo cho quản trị khi một hạn mức miễn phí đã dùng từ 70% (kiểm tra tối đa 10 phút/lần) */
+async function usageAlert() {
+  if (/lam-bai\.html/.test(location.pathname) || document.getElementById('usageBar')) return;
+  let u = null;
+  try { const c = JSON.parse(sessionStorage.getItem('tatc:usage') || 'null'); if (c && Date.now() - c.t < 10 * 60e3) u = c.u; } catch (e) {}
+  if (!u) { try { u = await api('admin/usage'); sessionStorage.setItem('tatc:usage', JSON.stringify({ t: Date.now(), u })); } catch (e) { return; } }
+  const hot = (u.metrics || []).filter(m => m.pct != null && m.pct >= 70).sort((a, b) => b.pct - a.pct);
+  if (!hot.length) return;
+  const key = 'tatc:usageHide:' + u.date + ':' + (hot[0].pct >= 90 ? 90 : 70);
+  try { if (sessionStorage.getItem(key)) return; } catch (e) {}
+  const red = hot[0].pct >= 90, bar = document.createElement('div'); bar.id = 'usageBar'; bar.setAttribute('role', 'alert');
+  bar.style.cssText = `position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;font-size:14.5px;background:${red ? '#FDECEC' : '#FFF4D6'};color:${red ? '#8F0C12' : '#6B4A00'};border-bottom:2px solid ${red ? '#D3141C' : '#E0A800'}`;
+  bar.innerHTML = `<b>${red ? '⛔ Sắp hết hạn mức miễn phí hôm nay' : '⚠️ Đã dùng trên 70% hạn mức miễn phí hôm nay'}</b><span>${hot.map(m => esc(m.label) + ': <b>' + m.pct + '%</b>').join(' · ')}. Hạn mức làm mới lúc 7:00 sáng.</span><a href="quan-tri.html#system" style="font-weight:700;color:inherit">Xem chi tiết →</a><button type="button" aria-label="Ẩn cảnh báo" style="margin-left:auto;border:0;background:transparent;font-size:20px;cursor:pointer;color:inherit">×</button>`;
+  bar.querySelector('button').onclick = () => { bar.remove(); try { sessionStorage.setItem(key, '1'); } catch (e) {} };
+  document.body.prepend(bar);
+}
 
 /** Gọi máy chủ dữ liệu. Tự gắn mã đăng nhập. Lỗi → throw Error(message) có .status */
 export async function api(path, { method = 'GET', body } = {}) {

@@ -183,6 +183,12 @@ export async function onRequest(ctx) {
       }
     }
 
+    /* ================= Hạn mức miễn phí của Cloudflare (chỉ quản trị) ================= */
+    if (a === 'admin' && b === 'usage' && M === 'GET') {
+      admin();
+      return json(await usage(env, D));
+    }
+
     /* ================= Nộp bài – chấm trên máy chủ ================= */
     if (a === 'submit' && M === 'POST') {
       const src = body.src, ref = String(body.ref || ''), mode = body.mode === 'luyen' ? 'luyen' : 'thi', answers = body.answers || {};
@@ -218,4 +224,41 @@ export async function onRequest(ctx) {
   } catch (e) {
     return err(e.status || 500, e.status ? e.message : 'Lỗi máy chủ: ' + e.message);
   }
+}
+
+
+/* ---------- Đo mức dùng trong ngày (giờ UTC) qua Cloudflare GraphQL Analytics ---------- */
+const LIMITS = { requests: 100_000, rowsRead: 5_000_000, rowsWritten: 100_000, dbBytes: 500 * 1024 * 1024 };
+async function usage(env, D) {
+  const day = new Date().toISOString().slice(0, 10), start = day + 'T00:00:00Z', end = new Date().toISOString();
+  const out = { date: day, resetHourVN: 7, configured: !!env.CF_API_TOKEN, metrics: [], errors: [] };
+  const m = (key, label, used, limit, note) => out.metrics.push({ key, label, used, limit, pct: used == null ? null : Math.round(1000 * used / limit) / 10, note });
+  // Dung lượng cơ sở dữ liệu: đọc trực tiếp, không cần mã truy cập
+  let size = null; try { const q = await D.prepare('SELECT 1').run(); if (q && q.meta && q.meta.size_after) size = q.meta.size_after; } catch (e) {}
+  if (size == null) try { const r = await D.prepare('PRAGMA page_count').first(), ps = await D.prepare('PRAGMA page_size').first(); size = Object.values(r)[0] * Object.values(ps)[0]; } catch (e) {}
+  if (!env.CF_API_TOKEN) {
+    m('requests', 'Lượt gọi máy chủ hôm nay', null, LIMITS.requests); m('rowsRead', 'Dòng dữ liệu đã đọc hôm nay', null, LIMITS.rowsRead); m('rowsWritten', 'Dòng dữ liệu đã ghi hôm nay', null, LIMITS.rowsWritten);
+    m('dbBytes', 'Dung lượng cơ sở dữ liệu', size, LIMITS.dbBytes); return out;
+  }
+  const acct = env.CF_ACCOUNT_ID || 'e4657c8b567d4953262a05a4766e53d8';
+  const gql = async (q, vars) => {
+    const r = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { authorization: 'Bearer ' + env.CF_API_TOKEN, 'content-type': 'application/json' }, body: JSON.stringify({ query: q, variables: { a: acct, ...vars } }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || (j.errors && j.errors.length)) throw new Error((j.errors && j.errors[0] && j.errors[0].message) || ('HTTP ' + r.status));
+    return j.data.viewer.accounts[0] || {};
+  };
+  const sum = (rows, f) => (rows || []).reduce((t, x) => t + (+((x.sum || {})[f]) || 0), 0);
+  const [d1, pf, wk] = await Promise.allSettled([
+    gql('query($a:string!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){x:d1AnalyticsAdaptiveGroups(limit:10000,filter:{date:$d}){sum{rowsRead rowsWritten}}}}}', { d: day }),
+    gql('query($a:string!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){x:pagesFunctionsInvocationsAdaptiveGroups(limit:10000,filter:{date:$d}){sum{requests}}}}}', { d: day }),
+    gql('query($a:string!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){x:workersInvocationsAdaptive(limit:10000,filter:{datetime_geq:$s,datetime_leq:$e}){sum{requests}}}}}', { s: start, e: end }),
+  ]);
+  let req = null;
+  if (pf.status === 'fulfilled') req = sum(pf.value.x, 'requests'); else out.errors.push('Lượt gọi (Pages): ' + pf.reason.message);
+  if (wk.status === 'fulfilled') req = (req || 0) + sum(wk.value.x, 'requests'); else out.errors.push('Lượt gọi (Workers): ' + wk.reason.message);
+  m('requests', 'Lượt gọi máy chủ hôm nay', req, LIMITS.requests);
+  if (d1.status === 'fulfilled') { m('rowsRead', 'Dòng dữ liệu đã đọc hôm nay', sum(d1.value.x, 'rowsRead'), LIMITS.rowsRead); m('rowsWritten', 'Dòng dữ liệu đã ghi hôm nay', sum(d1.value.x, 'rowsWritten'), LIMITS.rowsWritten); }
+  else { out.errors.push('Cơ sở dữ liệu: ' + d1.reason.message); m('rowsRead', 'Dòng dữ liệu đã đọc hôm nay', null, LIMITS.rowsRead); m('rowsWritten', 'Dòng dữ liệu đã ghi hôm nay', null, LIMITS.rowsWritten); }
+  m('dbBytes', 'Dung lượng cơ sở dữ liệu', size, LIMITS.dbBytes);
+  return out;
 }

@@ -177,10 +177,33 @@ async function users() {
   load2();
 }
 
+/* ---- Hạn mức miễn phí của Cloudflare ---- */
+async function drawUsage(box) {
+  let u; try { u = await api('admin/usage'); try { sessionStorage.setItem('tatc:usage', JSON.stringify({ t: Date.now(), u })); } catch (e) {} } catch (e) { box.innerHTML = `<p class="empty">Chưa đọc được hạn mức: ${esc(e.message)}</p>`; return; }
+  const fmtN = (v, k) => v == null ? '—' : k === 'dbBytes' ? (v / 1048576).toFixed(1) + ' MB' : v.toLocaleString('vi-VN');
+  const col = p => p == null ? 'var(--line)' : p >= 90 ? 'var(--red)' : p >= 70 ? '#C98A00' : 'var(--ok)';
+  const worst = Math.max(...u.metrics.map(m => m.pct || 0));
+  box.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px"><h3 style="margin:0">Hạn mức miễn phí hôm nay</h3>
+     <span class="tag ${worst >= 90 ? '' : worst >= 70 ? 'sun' : 'ok'}" style="${worst >= 90 ? 'background:var(--pink);color:var(--red)' : ''}">${worst >= 90 ? 'Sắp hết hạn mức' : worst >= 70 ? 'Đã dùng trên 70%' : 'Bình thường'}</span>
+     <span class="sp" style="flex:1"></span><button class="btn" type="button" id="uRe">↻ Cập nhật</button></div>
+   <p class="faint" style="margin:0;font-size:13px">Số liệu của Cloudflare, chậm vài phút. Hạn mức làm mới lúc <b>7:00 sáng</b> (giờ Việt Nam). Vượt hạn mức thì đăng nhập, mở đề, nộp bài sẽ lỗi tới 7:00 sáng hôm sau.</p>
+   ${u.metrics.map(m => `<div style="display:grid;grid-template-columns:minmax(150px,230px) 1fr minmax(150px,210px);gap:12px;align-items:center">
+     <span style="font-size:14.5px">${esc(m.label)}</span>
+     <span class="bar" style="height:12px;background:var(--soft);border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100, m.pct || 0)}%;background:${col(m.pct)}"></i></span>
+     <b style="font-size:14px;white-space:nowrap;text-align:right;color:${col(m.pct)}">${m.pct == null ? 'chưa có số liệu' : m.pct + '%'} <small class="faint" style="font-weight:500">${fmtN(m.used, m.key)} / ${fmtN(m.limit, m.key)}</small></b></div>`).join('')}
+   ${u.configured ? '' : `<div style="background:var(--sun);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.7"><b>Cần làm một lần để xem số liệu lượt gọi và đọc/ghi:</b><ol style="margin:4px 0 0;padding-left:20px">
+     <li>Mở <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener">Cloudflare → My Profile → API Tokens</a> → <b>Create Token</b> → <b>Create Custom Token</b>.</li>
+     <li>Permissions: chọn <b>Account</b> · <b>Account Analytics</b> · <b>Read</b>. Bấm Continue → Create Token, sao chép mã.</li>
+     <li>Vào Workers &amp; Pages → tienganhthaycuong → <b>Settings → Variables and Secrets</b> → Add → loại <b>Secret</b>, tên <b>CF_API_TOKEN</b>, dán mã → Save. Sau đó vào Deployments bấm <b>Retry deployment</b>.</li></ol></div>`}
+   ${u.errors && u.errors.length ? `<p class="faint" style="margin:0;font-size:12.5px;color:var(--red)">Chưa đọc được: ${u.errors.map(esc).join(' · ')}</p>` : ''}`;
+  document.getElementById('uRe').onclick = () => { box.innerHTML = '<p class="muted">Đang tải hạn mức…</p>'; drawUsage(box); };
+}
+
 /* ---- Hệ thống: thống kê + chuyển dữ liệu cũ từ Firebase ---- */
 async function system() {
-  pane().innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px" id="stats"><p class="muted">Đang tải…</p></div>
+  pane().innerHTML = `<div class="card" id="usage" style="margin-bottom:16px"><p class="muted">Đang tải hạn mức…</p></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px" id="stats"><p class="muted">Đang tải…</p></div>
    <div class="card"><h3>Chuyển dữ liệu từ hệ thống cũ (Firebase)</h3><p>Chép tin tức, học liệu, đề luyện, flashcards, người dùng, đề riêng của giáo viên và kết quả làm bài từ Firebase sang cơ sở dữ liệu mới. Làm <b>một lần</b>; bấm lại cũng không bị trùng.</p><button class="btn red" type="button" id="mig" style="align-self:flex-start">Bắt đầu chuyển dữ liệu</button><div id="migLog" class="faint" style="white-space:pre-line"></div></div>`;
+  drawUsage(document.getElementById('usage'));
   try { const st = await api('admin/stats'); document.getElementById('stats').innerHTML = [['Người dùng', st.users], ['Giáo viên', st.teachers], ['Lượt làm bài', st.results], ['Lượt làm bài 24 giờ qua', st.today]].map(([l, v]) => `<div class="card" style="padding:16px"><b style="font-size:28px;color:var(--navy)">${v}</b><span class="muted">${l}</span></div>`).join(''); }
   catch (e) { document.getElementById('stats').innerHTML = `<p class="empty" style="grid-column:1/-1">Chưa kết nối được cơ sở dữ liệu mới: ${esc(e.message)}. Kiểm tra đã tạo D1 tên tatc-db và gắn vào website với tên DB chưa.</p>`; }
   document.getElementById('mig').onclick = async () => {
