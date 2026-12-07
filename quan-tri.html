@@ -43,7 +43,7 @@ let tab = location.hash.slice(1) || 'news', lop = '9', items = [], editing = nul
 const CFG = {
   news: { title: 'Tin tức', byLop: false, row: x => [x.title, `${x.cat} · ${fmtDate(x.createdAt)}`], view: x => 'tin-tuc.html?id=' + x.id },
   docs: { title: 'Học liệu', byLop: true, row: x => [x.title, `${x.type === 'np' ? 'Ngữ pháp' : 'Phiếu tự luận'}${x.topic ? ' · ' + x.topic : ''}${x.url ? '' : ' · ⚠ chưa có link'}`], view: x => x.url },
-  exams: { title: 'Đề luyện', byLop: true, row: x => [x.title, `${x.topic || 'Chưa có chuyên đề'} · ${x.count} câu · ${x.minutes} phút`], view: x => 'lam-bai.html?id=' + x.id },
+  exams: { title: 'Đề luyện', byLop: true, row: x => [x.title, `${x.status === 'draft' ? '📝 BẢN NHÁP · ' : ''}${x.topic || 'Chưa có chuyên đề'} · ${x.count} câu · ${x.minutes} phút`], view: x => 'lam-bai.html?id=' + x.id },
   decks: { title: 'Bộ thẻ', byLop: true, lops: FC_LOPS, row: x => [x.name, `${(x.cards || []).length} thẻ`], view: x => `flashcards.html?lop=${x.lop}&bo=${x.id}` },
 };
 
@@ -63,13 +63,13 @@ async function listView() {
   const c = CFG[tab];
   pane().innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px">${c.byLop ? `<label class="field" style="flex-direction:row;align-items:center;gap:8px;margin:0">Lớp / mục <select id="lop">${opt(c.lops || LOPS, lop)}</select></label>` : ''}<button class="btn red" type="button" id="add" style="margin-left:auto">＋ Thêm ${c.title.toLowerCase()}</button></div><div class="list" id="items"><p class="empty">Đang tải…</p></div>`;
   if (c.byLop) document.getElementById('lop').onchange = e => { lop = e.target.value; listView(); };
-  document.getElementById('add').onclick = () => edit(null);
+  document.getElementById('add').onclick = () => tab === 'exams' ? location.href = 'tao-de.html?pub=new&lop=' + lop : edit(null);
   try { items = await listDB(tab, c.byLop ? { lop } : {}, { fresh: true }); }
   catch (e) { document.getElementById('items').innerHTML = `<p class="empty">Chưa đọc được dữ liệu: ${esc(e.code || e.message)}. Thầy kiểm tra Quy tắc bảo mật (firestore.rules) đã dán đúng chưa.</p>`; return; }
   document.getElementById('items').innerHTML = items.map(x => { const [t, m] = c.row(x); const v = c.view(x); return `<div class="row"><span class="t"><b>${esc(t)}</b><small>${esc(m)}${x.order != null && x.order !== '' ? ' · thứ tự ' + esc(x.order) : ''}</small></span>${v ? `<a class="btn" href="${esc(v)}" target="_blank" rel="noopener">Xem</a>` : ''}<button class="btn primary" type="button" data-edit="${x.id}">Sửa</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-del="${x.id}">Xóa</button></div>`; }).join('') || '<p class="empty">Chưa có mục nào. Bấm "＋ Thêm" để tạo.</p>';
   document.getElementById('items').onclick = async e => {
     const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
-    if (ed) edit(items.find(x => x.id === ed.dataset.edit));
+    if (ed) { if (tab === 'exams') { location.href = 'tao-de.html?pub=' + ed.dataset.edit; return; } edit(items.find(x => x.id === ed.dataset.edit)); }
     if (del) { const x = items.find(y => y.id === del.dataset.del); if (!confirm(`Xóa "${x.title || x.name}"? Không khôi phục được.`)) return; try { await remove(tab, x.id); toast('Đã xóa.'); listView(); } catch (err) { toast('Chưa xóa được: ' + (err.code || err.message), true); } }
   };
 }

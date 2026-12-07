@@ -198,7 +198,7 @@ const Q=[];P.forEach((p,pi)=>p.qs.forEach(q=>Q.push({pi,text:q[0],opts:q[1],ans:
 const NORM=s=>String(s||'').replace(/<[^>]+>/g,'').toLowerCase().replace(/[’‘`´]/g,"'").replace(/\bwon't\b/g,'will not').replace(/\bcan't\b/g,'can not').replace(/\bcannot\b/g,'can not').replace(/\bshan't\b/g,'shall not').replace(/n't\b/g,' not').replace(/'re\b/g,' are').replace(/'ve\b/g,' have').replace(/'ll\b/g,' will').replace(/'m\b/g,' am').replace(/[.,!?;:"“”()\[\]…]/g,' ').replace(/\s+/g,' ').trim();
 const BL=q=>S.a[q.n]==null||(q.w&&!String(S.a[q.n]).trim());
 const OK=q=>{if(!q.w)return S.a[q.n]===q.ans;if(BL(q))return false;const x=NORM(S.a[q.n]),y=NORM((q.stem?q.stem+' ':'')+S.a[q.n]);return q.ans.some(t=>[t.replace(/\([^)]*\)/g,' '),t.replace(/[()]/g,' ')].some(v=>{const z=NORM(v);return z===x||z===y}))};/* (that) trong đáp án = có hoặc không đều đúng */
-const ANS=q=>q.w?'Đáp án: '+(q.ans.length?q.ans.map(t=>esc(t)).join(' <i>hoặc</i> '):'(chưa có)'):'Đáp án '+'ABCD'[q.ans]+'.';
+const ANS=q=>q.w?'Đáp án: '+(q.ans.length?q.ans.map(t=>esc(t)).join(' <i>hoặc</i> '):'(chưa có)'):q.ans==null?'Chưa có đáp án.':'Đáp án '+'ABCD'[q.ans]+'.';
 const S={mode:null,part:0,chk:{},a:{},f:{},tried:{},shown:{},done:false,review:false,filter:'all',cur:0,left:DUR,leave:0,fs:18,fc:[]};
 const $=id=>document.getElementById(id);let tm=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -322,10 +322,15 @@ function back(lop) {
   const href = lop === 'vao10' || lop === 'thpt' ? 'on-thi.html?ky=' + lop : lop === 'ielts' ? 'ielts.html' : 'luyen-de.html' + (lop ? '?lop=' + lop : '');
   return `<a href="${href}">← Về ${LV[lop] ? 'Luyện đề ' + LV[lop] : 'Luyện đề'}</a>`;
 }
-const note = () => { if (exam) $('stN').innerHTML = (mine ? 'Đề riêng của thầy cô, không lưu điểm. ' : user ? 'Điểm của em được lưu vào Trang cá nhân. ' : 'Em chưa đăng nhập nên điểm sẽ không được lưu. ') + back(exam.lop); };
+const note = () => { if (exam && !P.get('preview')) $('stN').innerHTML = (mine ? 'Đề riêng của thầy cô, không lưu điểm. ' : user ? 'Điểm của em được lưu vào Trang cá nhân. ' : 'Em chưa đăng nhập nên điểm sẽ không được lưu. ') + back(exam.lop); };
 onUser(s => { user = s.user; note(); });
 function fail(msg) { $('stT').textContent = 'Không mở được đề'; $('stL').textContent = msg; $('stN').innerHTML = back(''); document.querySelector('.modes')?.classList.add('hide'); }
-if (!id && !mine) {
+const prev = P.get('preview');
+if (prev) {
+  let x = null; try { x = JSON.parse(localStorage.getItem('tatc:preview') || 'null'); } catch (e) {}
+  if (!x) fail('Không có đề để xem trước. Quay lại trang Tạo đề và bấm Xem trước.');
+  else { exam = { title: x.title, lop: '' }; window.__boot({ title: x.title, minutes: x.minutes, parts: x.parts }); $('hdTitle').textContent = x.title + ' (xem trước)'; $('stN').innerHTML = '<b>Bản xem trước</b>: thử làm như học sinh, không lưu điểm. Đóng tab này để quay lại soạn đề.'; }
+} else if (!id && !mine) {
   window.__boot(null);
   $('stT').textContent = 'Đề mẫu: Lớp 9 – Ngữ pháp và đọc hiểu'; $('stL').textContent = '12 câu, 3 phần, 30 phút. Chọn cách em muốn làm bài.';
   $('stN').innerHTML = 'Đề mẫu để thử giao diện, không lưu điểm. ' + back('');
@@ -341,11 +346,11 @@ if (!id && !mine) {
   } catch (e) { console.warn(e); fail(e.message === 'login' ? 'Thầy cô cần đăng nhập để mở đề của mình.' : 'Đề có thể đã bị xóa, hoặc mạng đang chậm. Em tải lại trang thử nhé.'); }
 }
 window.__onResult = async r => {
-  if (!exam || mine || !user || r.mode === 'day') return;
+  if (!exam || mine || P.get('preview') || !user || r.mode === 'day') return;
   try { await addResult(user.uid, { examId: exam.id, title: exam.title, lop: exam.lop || '', ...r }); } catch (e) { console.warn('Chưa lưu được điểm', e); }
 };
 window.__onWord = async w => {
-  if (!user) return;
+  if (!user || P.get('preview')) return;
   try { await save(`users/${user.uid}/words`, null, { term: w.term, ipa: w.ipa || '', mean: w.mean || '', from: exam ? exam.title : 'Đề mẫu' }); } catch (e) { console.warn('Chưa lưu được từ', e); }
 };
 </script>

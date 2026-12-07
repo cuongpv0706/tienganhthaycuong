@@ -35,7 +35,8 @@ const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 
 
 let results = [];
 async function drawExams(box, lop, emptyMsg) {
-  const [exams, docs] = await Promise.all([load('exams', { lop }), load('docs', { lop })]);
+  let [exams, docs] = await Promise.all([load('exams', { lop }), load('docs', { lop })]);
+  if (exams) exams = exams.filter(e => e.status !== 'draft');   // bản nháp chưa hiện cho học sinh
   if (exams === null) { box.innerHTML = FAIL; return; }
   if (!exams.length) { box.innerHTML = `<div class="list"><p class="empty">${emptyMsg}</p></div>`; return; }
   const groups = []; exams.forEach(e => { const t = e.topic || 'Đề luyện'; let g = groups.find(x => x.t === t); if (!g) groups.push(g = { t, items: [] }); g.items.push(e); });

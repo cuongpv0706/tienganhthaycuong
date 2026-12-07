@@ -38,7 +38,7 @@ export function parseExam(text) {
     const ms = [...l.matchAll(/(^|\s)(\*?)\s*([A-D])(?:\s*[.)]\s*(?=\S)|\s+(?=\S))/g)].filter(m => {
       const k = L.indexOf(m[3]), punct = /[.)]/.test(m[0]);
       if (!punct && (want < 1 || l.slice(0, m.index + m[1].length).match(/\s*$/)[0].length + m[0].slice(m[1].length).match(/^\**\s*/)[0].replace(/\*/g, '').length < 2)) return false;
-      if (want === -1 || k === want) { want = k + 1; return true; } return false;
+      if (want === -1 || k === want || (punct && k > want)) { want = k + 1; return true; } return false;   // bỏ sót một chữ (ảnh mờ) vẫn giữ đúng vị trí
     });
     ms.forEach((m, k) => {
       const end = k + 1 < ms.length ? ms[k + 1].index : l.length;
@@ -107,7 +107,7 @@ export function parseExam(text) {
     qs: p.qs.map(x => {
       total++;
       ends.push({ end: Math.max(x.end ?? 0, x.stemLine ?? 0), ansLines: x.ansLines || [] });
-      const opts = x.opts.filter(o => o != null);
+      const opts = Array.from({ length: x.opts.length }, (_, k) => x.opts[k] ?? '');
       if (!opts.length) {                                  // câu tự luận (viết lại câu, sắp xếp từ…)
         const wans = x.wans || key['w' + x.no] || [];
         locs.push([]);
@@ -121,7 +121,7 @@ export function parseExam(text) {
       else if (x.multi) errors.push(`Câu ${x.no}: có nhiều phương án được đánh dấu đúng, kiểm tra lại.`);
       else if (x.ans >= opts.length) errors.push(`Câu ${x.no}: đáp án ${L[x.ans]} không có trong các phương án.`);
       const text = x.text.trim() || `(${x.no})`;
-      return [rich(text).replace(/\n/g, '<br>'), opts.map(rich), x.ans ?? 0, rich(x.exp)];
+      return [rich(text).replace(/\n/g, '<br>'), opts.map(rich), x.ans ?? null, rich(x.exp)];
     })
   }));
   if (!total) errors.push('Chưa tìm thấy câu hỏi nào. Mỗi câu bắt đầu bằng số, ví dụ "1. …".');

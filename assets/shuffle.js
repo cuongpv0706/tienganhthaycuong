@@ -20,7 +20,7 @@ export function makeVersion(parts, { qs: mixQ = true, opts: mixO = true } = {}) 
     }) };
   });
 }
-export const answers = v => v.flatMap(p => p.qs.map(q => q[4] && q[4].w ? 'TL' : 'ABCD'[q[2]]));
+export const answers = v => v.flatMap(p => p.qs.map(q => q[4] && q[4].w ? 'TL' : 'ABCD'[q[2]] || '?'));
 
 /* ---------- xuất Word ---------- */
 const BODY = 9638;

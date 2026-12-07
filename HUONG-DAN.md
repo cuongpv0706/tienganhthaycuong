@@ -36,3 +36,10 @@ Sửa file trên GitHub (hoặc tải file mới lên đè) → Cloudflare tự 
 
 Học sinh đăng nhập rồi làm bài thì điểm tự lưu, xem ở **Trang cá nhân**.
 Lưu ý: đáp án nằm trong dữ liệu đề gửi về máy học sinh (cần để chấm ngay), nên không dùng trang này cho bài kiểm tra lấy điểm chính thức.
+
+## Tạo đề (chuẩn hóa)
+Góc giáo viên → **Tạo đề** (quản trị: Quản trị → Đề luyện → Thêm/Sửa cũng mở trang này):
+- **Soạn trên web**: chọn 16 dạng bài. Dạng có đoạn văn (📄) chia đôi màn hình: trái đoạn văn (nút "Chèn chỗ trống" tự đánh số và tự thêm câu), phải câu hỏi. Bấm nút tròn để chọn đáp án.
+- **Tải file lên**: Word (tốt nhất, nhận đáp án bôi vàng), PDF, ảnh chụp (nhận dạng chữ ngay trên máy). Web tự chia phần, đoán dạng bài; giáo viên kiểm tra rồi mới xuất bản.
+- **Soạn bằng văn bản**: cho người quen gõ nhanh.
+- **Lưu nháp / Xuất bản**: đề nháp của quản trị không hiện cho học sinh. Nút **Xem trước** mở đề như học sinh làm.

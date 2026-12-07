@@ -14,23 +14,47 @@
 <main id="main">
 <div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="goc-giao-vien.html">Góc giáo viên</a><span aria-hidden="true">›</span><b>Tạo đề</b></nav>
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Tạo đề</h1><span class="tag navy" style="border-radius:99px;padding:4px 12px">Dành cho giáo viên</span></div>
-<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Dán đề từ Word hoặc gõ trực tiếp. Đề lưu trong Đề của tôi, mở Chế độ giảng dạy để chiếu lên TV.</p></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Soạn trực tiếp trên web theo 16 dạng bài, hoặc tải file Word, PDF, ảnh lên để web tự nhận diện. Kiểm tra lại rồi xuất bản.</p></div>
 <div class="wrap" style="padding-bottom:72px"><div class="card" id="gate"><p class="muted">Đang kiểm tra tài khoản…</p></div><div id="content" class="hide">
-<form class="card" id="ef" style="gap:14px">
- <label class="field">Tên đề<input name="title" required placeholder="Ví dụ: Unit 3 – Kiểm tra 15 phút"></label>
- <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+<form class="card" id="meta" style="gap:12px;margin-bottom:16px" onsubmit="return false">
+ <div class="grid" style="grid-template-columns:2fr 1fr 1fr 1.2fr;gap:12px">
+  <label class="field">Tên đề<input name="title" required placeholder="Ví dụ: Đề thi thử vào 10 – số 01"></label>
   <label class="field">Lớp<select name="lop" id="lop"></select></label>
-  <label class="field">Thời gian (phút)<input name="minutes" type="number" min="5" max="240" value="30" required></label>
-  <label class="field">Thư mục<input name="folder" list="folders" placeholder="Ví dụ: Lớp 9A, Ôn thi HK1"></label>
- </div><datalist id="folders"></datalist>
- <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
-  <div style="display:flex;flex-direction:column;gap:8px"><label class="field">Nội dung đề<textarea name="src" rows="24" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px" placeholder="Dán đề từ Word vào đây. Cách viết xem ở khung bên phải."></textarea></label>
-   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" type="button" id="word">📄 Tải file Word (.docx)</button><input type="file" id="wordIn" accept=".docx" hidden><button class="btn" type="button" id="sample">Chèn đề mẫu để xem cách viết</button></div>
-   <small class="faint">File Word: <b>tô màu nền (highlight) phương án đúng</b> như trang MCS, hoặc để bảng <b>ĐÁP ÁN: 1B 2C…</b> ở cuối file. Sau khi tải lên, thầy cô xem lại ở khung bên phải và sửa trực tiếp trong ô này.</small></div>
-  <div class="card" style="background:var(--bg)" id="pv"></div>
+  <label class="field">Thời gian (phút)<input name="minutes" type="number" min="5" max="240" value="45"></label>
+  <label class="field" id="folderBox">Thư mục<input name="folder" list="folders" placeholder="Lớp 9A, Ôn thi HK1…"></label>
+ </div><datalist id="folders"></datalist><datalist id="topics"></datalist>
+ <div id="pubBox" class="hide" style="background:var(--sun);border:1px solid #F0D89A;border-radius:12px;padding:12px;display:grid;grid-template-columns:2fr 1fr;gap:12px">
+  <label class="field">Chuyên đề (nhóm đề trong trang Luyện đề)<input name="topic" list="topics" placeholder="Chuyên đề 1. Các thì cơ bản / Đề thi thử"></label>
+  <label class="field">Thứ tự<input name="order" type="number" min="0" placeholder="Số nhỏ hiện trước"></label>
+  <small class="faint" style="grid-column:1/-1">Đề này đăng ở trang <b>Luyện đề</b> cho học sinh khi bấm <b>Xuất bản</b>. Bản nháp thì học sinh chưa thấy.</small>
  </div>
- <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn red" type="submit" data-go="">Lưu đề</button><button class="btn primary" type="submit" data-go="day">Lưu và mở Giảng dạy</button><a class="btn" href="de-cua-toi.html">Đề của tôi</a></div>
-</form></div></div>
+</form>
+<div class="chips" id="modes" style="margin-bottom:14px">
+ <button type="button" class="chip on" data-m="build">✍️ Soạn trên web</button>
+ <button type="button" class="chip" data-m="upload">📤 Tải file lên (Word, PDF, ảnh)</button>
+ <button type="button" class="chip" data-m="text">⌨️ Soạn bằng văn bản</button>
+</div>
+<div id="mUpload" class="hide">
+ <div class="drop" id="drop">
+  <b style="font-size:20px;color:var(--navy)">Kéo thả file đề vào đây</b>
+  <span class="muted">Word (.docx) · PDF · Ảnh chụp (JPG, PNG, có thể chọn nhiều ảnh cho nhiều trang)</span>
+  <button class="btn red" type="button" id="pick">Chọn file</button><input type="file" id="fileIn" accept=".docx,.pdf,image/*" multiple hidden>
+  <div id="prog" class="faint" aria-live="polite"></div>
+ </div>
+ <div class="card" style="margin-top:14px;gap:6px"><b>Để web nhận diện đúng nhất</b>
+  <ul style="margin:0;padding-left:20px;color:var(--mute);line-height:1.7">
+   <li><b>Word</b> cho kết quả tốt nhất: giữ gạch chân, nhận <b>đáp án bôi vàng (highlight)</b>, số câu tự động.</li>
+   <li>Mỗi câu bắt đầu bằng <b>Question 1.</b> / <b>Câu 1:</b>; phương án <b>A. B. C. D.</b>; mỗi phần bắt đầu bằng dòng hướng dẫn (Read…, Mark the letter…).</li>
+   <li>Đáp án có thể để ở bảng <b>ĐÁP ÁN: 1B 2C…</b> cuối file. Nếu không có, sau khi tải lên thầy cô bấm chọn đáp án cho từng câu.</li>
+   <li><b>PDF, ảnh</b>: không giữ được gạch chân, bôi màu; ảnh chụp có thể nhận sai vài chữ. Thầy cô kiểm tra kỹ ở bước sau.</li>
+  </ul></div>
+</div>
+<div id="mBuild"><div id="review" class="hide" style="background:#EEF3FC;border:1px solid #C9D6F0;border-radius:12px;padding:12px 14px;margin-bottom:14px"></div><div id="builder"></div></div>
+<div id="mText" class="hide"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
+ <label class="field">Nội dung đề (cách viết xem ở khung bên phải)<textarea id="src" rows="26" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px"></textarea></label>
+ <div class="card" style="background:var(--bg)" id="pv"></div></div></div>
+<div id="issues" class="card hide" style="margin-top:16px;border-left:4px solid var(--red)"></div>
+</div></div>
 </main>
 <script type="module">
 import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
@@ -48,40 +72,149 @@ import { list, getOne, save, remove } from './assets/db.js';
 const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
 let started = false;
 onUser(s => { if (started || !(s.role === 'teacher' || s.role === 'admin')) return; started = true; start(s.user); });
-const LV = { ...D.LEVELS, khac: 'Khác' }, LOPS = ['6','7','8','9','10','11','12','vao10','thpt','ielts','khac'];
-import { bindPreview, SAMPLE } from './assets/exam-editor.js';
-import { bindWordUpload } from './assets/word-import.js';
+
+import { mount, fromParts, toParts, partsToText, validate, newPart } from './assets/builder.js';
+import { parseExam } from './assets/exam-parse.js';
+import { bindPreview } from './assets/exam-editor.js';
+import { importFiles } from './assets/file-import.js';
+const $ = id => document.getElementById(id), M = $('meta');
+const P = new URLSearchParams(location.search);
+let pub = P.get('pub'), id = P.get('id'), mode = 'build', B = null, dirty = false, col = '', isAdmin = false, status = 'draft', saving = false;
+window.__toast = m => toast(m);
+
+// thanh lưu cố định cuối trang
+const bar = document.createElement('div'); bar.className = 'td-bar';
+bar.innerHTML = `<div class="wrap"><span id="sum" class="muted" style="font-weight:600"></span><button class="btn" type="button" id="showIssues" style="min-height:38px">Xem lỗi</button><span class="sp"></span>
+  <button class="btn" type="button" id="bPrev">👁 Xem trước</button><button class="btn" type="button" id="bDraft">Lưu nháp</button><button class="btn red" type="button" id="bPub">Xuất bản</button><button class="btn primary" type="button" id="bTeach">Lưu &amp; Giảng dạy</button></div>`;
+document.getElementById('content').appendChild(bar);
+
+function currentParts() {
+  if (mode === 'text') return parseExam($('src').value).parts;
+  return toParts(B ? B.get() : []);
+}
+function check() {
+  const st = mode === 'text' ? fromParts(parseExam($('src').value).parts) : (B ? B.get() : []);
+  const v = validate(st), parts = st.length;
+  $('sum').innerHTML = parts ? `${v.total} câu · ${parts} phần · ${v.errs.length ? `<span style="color:var(--red)">${v.errs.length} chỗ cần kiểm tra</span>` : '<span style="color:var(--ok)">✓ Sẵn sàng xuất bản</span>'}` : 'Chưa có phần nào';
+  $('showIssues').classList.toggle('hide', !v.errs.length);
+  if (!$('issues').classList.contains('hide')) showIssues(v);
+  return v;
+}
+function showIssues(v = check()) {
+  const box = $('issues'); if (!v.errs.length) { box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  box.innerHTML = `<h3 style="margin:0">Cần kiểm tra (${v.errs.length})</h3><div style="display:flex;flex-direction:column;gap:4px">${v.errs.slice(0, 60).map(e => `<a href="#" data-pi="${e.pi}" data-qi="${e.qi ?? ''}">• ${esc(e.msg)}</a>`).join('')}</div>`;
+}
+$('issues').addEventListener('click', e => { const a = e.target.closest('[data-pi]'); if (!a) return; e.preventDefault(); if (mode !== 'build') setMode('build'); a.dataset.qi === '' ? B.focusPart(+a.dataset.pi) : B.focusQ(+a.dataset.pi, +a.dataset.qi); });
+let ct; const changed = () => { dirty = true; clearTimeout(ct); ct = setTimeout(() => { check(); autosave(); }, 250); };
+const AKEY = () => 'tao-de:auto:' + (pub ? 'pub:' + (pub || 'new') : id || 'new');
+function autosave() { if (id || (pub && pub !== 'new')) return; try { localStorage.setItem(AKEY(), JSON.stringify({ t: Date.now(), meta: Object.fromEntries(new FormData(M)), parts: currentParts() })); } catch (e) {} }
+
+function setMode(m) {
+  if (m === mode) return;
+  if (m === 'text') { $('src').value = partsToText(toParts(B.get())); $('src').dispatchEvent(new Event('input')); }
+  if (mode === 'text' && m === 'build') B.set(fromParts(parseExam($('src').value).parts));
+  mode = m;
+  document.querySelectorAll('#modes .chip').forEach(c => c.classList.toggle('on', c.dataset.m === m));
+  $('mUpload').classList.toggle('hide', m !== 'upload'); $('mBuild').classList.toggle('hide', m !== 'build'); $('mText').classList.toggle('hide', m !== 'text');
+  check();
+}
+$('modes').onclick = e => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); };
+
+// ---- tải file lên ----
+async function handleFiles(files) {
+  if (!files || !files.length) return;
+  if (B.get().length && !confirm('Thay toàn bộ nội dung đề đang soạn bằng nội dung file?')) return;
+  const pr = $('prog'); pr.textContent = 'Đang đọc file…'; $('pick').disabled = true;
+  try {
+    const r = await importFiles(files, m => pr.textContent = m);
+    const parsed = parseExam(r.text);
+    if (!parsed.total) { pr.innerHTML = '<span style="color:var(--red)">Không tìm thấy câu hỏi nào. Kiểm tra file có các dòng "Question 1." / "Câu 1." và phương án A. B. C. D.</span>'; return; }
+    B.set(fromParts(parsed.parts));
+    if (!M.title.value.trim()) M.title.value = r.title || files[0].name.replace(/\.\w+$/, '');
+    const v = validate(B.get());
+    $('review').classList.remove('hide');
+    $('review').innerHTML = `<b style="color:var(--navy)">✓ Đã nhận diện ${parsed.total} câu, ${parsed.parts.length} phần từ ${files.length > 1 ? files.length + ' ảnh' : '“' + esc(files[0].name) + '”'}.</b> Thầy cô kiểm tra từng phần (bấm các thẻ Phần 1, Phần 2…): dạng bài, đoạn văn, câu hỏi và đáp án.${v.missing ? ` <b style="color:var(--red)">${v.missing} câu chưa có đáp án</b> (viền đỏ): bấm nút tròn trước phương án đúng.` : ''}${r.notes.length ? `<br><span class="faint">${r.notes.map(esc).join(' ')}</span>` : ''}${r.images ? `<br><span class="faint">File có ${r.images} hình ảnh, web chưa nhập được hình.</span>` : ''}`;
+    pr.textContent = ''; setMode('build'); changed();
+  } catch (e) { console.error(e); pr.innerHTML = `<span style="color:var(--red)">${esc(e.message || 'Không đọc được file.')}</span>`; }
+  finally { $('pick').disabled = false; $('fileIn').value = ''; }
+}
+$('pick').onclick = () => $('fileIn').click();
+$('fileIn').onchange = e => handleFiles(e.target.files);
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+
+// ---- lưu ----
+async function doSave(st) {
+  if (saving) return null;
+  const parts = currentParts(), d = Object.fromEntries(new FormData(M));
+  const total = parts.reduce((a, p) => a + p.qs.length, 0);
+  if (!d.title.trim()) { M.title.focus(); toast('Nhập tên đề trước khi lưu.', true); return null; }
+  if (!total) { toast('Đề chưa có câu hỏi nào.', true); return null; }
+  if (st === 'published') { const v = check(); if (v.errs.length && !confirm(`Đề còn ${v.errs.length} chỗ cần kiểm tra (bấm "Xem lỗi" để xem). Vẫn xuất bản?`)) { showIssues(v); return null; } }
+  const data = { title: d.title.trim(), lop: d.lop, minutes: +d.minutes || 45, status: st, src: partsToText(parts), data: JSON.stringify(parts), count: total };
+  if (pub) Object.assign(data, { topic: (d.topic || '').trim(), order: d.order === '' || d.order == null ? null : +d.order }); else data.folder = (d.folder || '').trim();
+  saving = true;
+  try {
+    const key = pub ? (pub === 'new' ? null : pub) : id;
+    const nid = await save(col, key, data);
+    if (pub) pub = nid; else id = nid;
+    history.replaceState(null, '', pub ? '?pub=' + nid : '?id=' + nid);
+    try { localStorage.removeItem('tao-de:auto:' + (pub ? 'pub:new' : 'new')); } catch (e) {}
+    dirty = false; status = st; document.getElementById('h1').textContent = 'Sửa đề';
+    toast(st === 'published' ? (pub ? 'Đã xuất bản lên trang Luyện đề.' : 'Đã xuất bản. Đề sẵn sàng để giảng dạy, trộn đề.') : 'Đã lưu bản nháp.');
+    return nid;
+  } catch (err) { toast('Chưa lưu được: ' + (err.code || err.message), true); return null; }
+  finally { saving = false; }
+}
+$('bDraft').onclick = () => doSave('draft');
+$('bPub').onclick = () => doSave('published');
+$('bTeach').onclick = async () => { const nid = await doSave(status === 'published' ? 'published' : 'draft'); if (nid) location.href = (pub ? 'lam-bai.html?id=' : 'lam-bai.html?mine=') + nid + '&mode=day'; };
+$('bPrev').onclick = () => {
+  const parts = currentParts(); if (!parts.length) return toast('Đề chưa có câu hỏi.', true);
+  try { localStorage.setItem('tatc:preview', JSON.stringify({ title: M.title.value || 'Xem trước', minutes: +M.minutes.value || 45, parts })); } catch (e) {}
+  window.open('lam-bai.html?preview=1', '_blank');
+};
+$('showIssues').onclick = () => showIssues();
+addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+M.addEventListener('input', changed);
+
 async function start(u) {
-  const f = document.getElementById('ef'), col = `users/${u.uid}/exams`;
-  let id = param('id'), x = null;
-  f.lop.innerHTML = LOPS.map(k => `<option value="${k}">${LV[k]}</option>`).join(''); f.lop.value = '9';
-  const preview = bindPreview(f.src, document.getElementById('pv'));
-  bindWordUpload(document.getElementById('word'), document.getElementById('wordIn'), f.src, { titleInput: f.title, toast, onDone: (r, file) => {
-    const p = preview(); if (!p) return;
-    const miss = p.errors.filter(e => /chưa có đáp án/.test(e)).length;
-    toast(`Đã đọc "${file.name}": ${p.total} câu, ${p.parts.length} phần.` + (miss ? ` ${miss} câu chưa có đáp án.` : '') + (r.images ? ` File có ${r.images} hình, web chưa nhập được hình.` : ''), !!(miss || r.images));
-  } });
-  document.getElementById('sample').onclick = () => { if (f.src.value.trim() && !confirm('Thay nội dung đang có bằng đề mẫu?')) return; f.src.value = SAMPLE; preview(); };
-  list(col, {}, { fresh: true }).then(a => { document.getElementById('folders').innerHTML = [...new Set(a.map(e => e.folder).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join(''); }).catch(() => {});
-  if (id) {
-    try { x = await getOne(col, id); } catch (e) {}
-    if (!x) { toast('Không tìm thấy đề.', true); id = null; }
-    else { document.getElementById('h1').textContent = 'Sửa đề'; f.title.value = x.title; f.lop.value = x.lop || '9'; f.minutes.value = x.minutes || 30; f.folder.value = x.folder || ''; f.src.value = x.src || ''; preview(); }
-  }
-  let dirty = false; f.addEventListener('input', () => dirty = true);
-  addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const go = e.submitter?.dataset.go, r = preview();
-    if (!r || !r.total) return toast('Đề chưa có câu hỏi nào.', true);
-    if (r.errors.length && !confirm(`Đề còn ${r.errors.length} lỗi (xem khung bên phải). Vẫn lưu?`)) return;
-    const data = { title: f.title.value.trim(), lop: f.lop.value, minutes: +f.minutes.value || 30, folder: f.folder.value.trim(), src: f.src.value, data: JSON.stringify(r.parts), count: r.total };
+  isAdmin = (await new Promise(r => onUser(s => r(s.role)))) === 'admin';
+  if (pub && !isAdmin) { toast('Chỉ quản trị mới đăng đề lên Luyện đề.', true); pub = null; }
+  col = pub ? 'exams' : `users/${u.uid}/exams`;
+  const LOPS = pub ? ['6','7','8','9','10','11','12','vao10','thpt','ielts'] : ['6','7','8','9','10','11','12','vao10','thpt','ielts','khac'];
+  M.lop.innerHTML = LOPS.map(k => `<option value="${k}">${k === 'khac' ? 'Khác' : D.LEVELS[k]}</option>`).join(''); M.lop.value = param('lop') || '9';
+  $('pubBox').classList.toggle('hide', !pub); $('folderBox').classList.toggle('hide', !!pub);
+  if (pub) { document.querySelector('.crumb').innerHTML = '<a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="quan-tri.html#exams">Quản trị</a><span aria-hidden="true">›</span><b>Đề luyện</b>'; $('bTeach').textContent = 'Lưu & Làm thử'; $('bPub').textContent = 'Xuất bản lên Luyện đề'; }
+  B = mount($('builder'), [], { onChange: changed });
+  bindPreview($('src'), $('pv')); $('src').addEventListener('input', changed);
+  list(col, {}, { fresh: true }).then(a => {
+    $('folders').innerHTML = [...new Set(a.map(e => e.folder).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('');
+    $('topics').innerHTML = [...new Set(a.map(e => e.topic).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('');
+  }).catch(() => {});
+  const key = pub && pub !== 'new' ? pub : id;
+  if (key) {
+    let x = null; try { x = await getOne(col, key); } catch (e) {}
+    if (!x) { toast('Không tìm thấy đề.', true); return; }
+    document.getElementById('h1').textContent = 'Sửa đề';
+    M.title.value = x.title || ''; M.lop.value = x.lop || '9'; M.minutes.value = x.minutes || 45;
+    if (pub) { M.topic.value = x.topic || ''; M.order.value = x.order ?? ''; } else M.folder.value = x.folder || '';
+    status = x.status || 'published';
+    let parts = []; try { parts = JSON.parse(x.data || '[]'); } catch (e) {}
+    if (!parts.length && x.src) parts = parseExam(x.src).parts;
+    B.set(fromParts(parts));
+  } else {
     try {
-      id = await save(col, id, data); dirty = false; history.replaceState(null, '', '?id=' + id);
-      document.getElementById('h1').textContent = 'Sửa đề'; toast('Đã lưu đề.');
-      if (go === 'day') location.href = 'lam-bai.html?mine=' + id + '&mode=day';
-    } catch (err) { toast('Chưa lưu được: ' + (err.code || err.message), true); }
-  };
+      const a = JSON.parse(localStorage.getItem(AKEY()) || 'null');
+      if (a && a.parts && a.parts.length && confirm(`Có bản đang soạn dở lúc ${new Date(a.t).toLocaleString('vi-VN')}. Mở lại để soạn tiếp?`)) {
+        Object.entries(a.meta || {}).forEach(([k, v]) => { if (M[k]) M[k].value = v; }); B.set(fromParts(a.parts));
+      }
+    } catch (e) {}
+  }
+  dirty = false; check();
 }
 </script>
 </body>

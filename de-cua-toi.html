@@ -53,7 +53,7 @@ async function exams() {
   const folders = [...new Set(all.map(e => e.folder).filter(Boolean))].sort();
   const render = () => {
     const items = all.filter(e => (!folder || e.folder === folder) && (!q || e.title.toLowerCase().includes(q)));
-    document.getElementById('rows').innerHTML = items.map(e => `<div class="row"><span class="t"><b>${esc(e.title)}</b><small>${[e.folder, LV[e.lop], e.count + ' câu', e.minutes + ' phút', 'sửa ' + fmtDate(e.updatedAt || e.createdAt)].filter(Boolean).map(esc).join(' · ')}</small></span>
+    document.getElementById('rows').innerHTML = items.map(e => `<div class="row"><span class="t"><b>${esc(e.title)}</b> ${e.status === 'draft' ? '<span class="tag sun">Bản nháp</span>' : ''}<small>${[e.folder, LV[e.lop], e.count + ' câu', e.minutes + ' phút', 'sửa ' + fmtDate(e.updatedAt || e.createdAt)].filter(Boolean).map(esc).join(' · ')}</small></span>
       <a class="btn primary" href="lam-bai.html?mine=${e.id}&mode=day">Giảng dạy</a><a class="btn" href="lam-bai.html?mine=${e.id}">Làm thử</a><a class="btn" href="tao-de.html?id=${e.id}">Sửa</a><button class="btn" type="button" data-dup="${e.id}">Nhân bản</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-del="${e.id}">Xóa</button></div>`).join('')
       || `<p class="empty">${all.length ? 'Không có đề phù hợp.' : 'Thầy cô chưa có đề nào. Bấm "＋ Tạo đề mới" để bắt đầu.'}</p>`;
   };
