@@ -83,7 +83,7 @@ body.shield #exam{filter:blur(22px);pointer-events:none;user-select:none}
   <p class="lead" id="stL"></p>
   <p class="note" id="stN"></p>
   <div class="modes">
-    <div class="mode"><h2>Thi thật</h2><p>Đếm giờ, nộp bài một lần, ghi nhận số lần rời tab. Xem điểm và lời giải sau khi nộp.</p><button class="btn r" type="button" data-start="thi">Bắt đầu thi</button></div>
+    <div class="mode"><h2>Thi thật</h2><p>Đếm giờ, toàn màn hình, nộp bài một lần. <b>Phải nộp bài mới thoát được.</b> Xem điểm và lời giải sau khi nộp.</p><button class="btn r" type="button" data-start="thi">Bắt đầu thi</button></div>
     <div class="mode"><h2>Luyện tập</h2><p>Chọn đáp án là biết đúng sai ngay, kèm lời giải từng câu. Không giới hạn thời gian.</p><button class="btn p" type="button" data-start="luyen">Vào luyện tập</button></div>
     <div class="mode hide"><h2>Giảng dạy</h2><p>Dành cho giáo viên chiếu lên TV:</p><ul><li>Chữ to, chuyển nhanh từng câu</li><li>Bấm thử đáp án, hiện lời giải</li><li>Bảng trắng ghi chú</li><li>Bôi từ để thêm vào Flashcard</li></ul><button class="btn" type="button" data-start="day">Mở giảng dạy</button></div>
   </div>
@@ -242,12 +242,12 @@ function show(id){['start','exam','result'].forEach(x=>$(x).classList.toggle('hi
 function hdr(){const m=S.mode,ex=!$('exam').classList.contains('hide');
  $('hdMode').classList.toggle('hide',!m);$('hdMode').textContent=S.review?'Xem lời giải':({thi:'Thi thật',luyen:'Luyện tập',day:'Giảng dạy'}[m]||'');
  $('hdTab').classList.toggle('hide',!(m==='thi'&&ex&&!S.review));$('hdTimer').classList.toggle('hide',!(m==='thi'&&ex&&!S.review));
- $('hdSubmit').classList.toggle('hide',!(ex&&!S.review&&m!=='day'));$('hdFlash').classList.toggle('hide',m!=='day');$('hdNote').classList.toggle('hide',!(ex&&!S.review));$('hdBack').classList.toggle('hide',!m);$('hdHome').classList.toggle('hide',ex)}
+ $('hdSubmit').classList.toggle('hide',!(ex&&!S.review&&m!=='day'));$('hdFlash').classList.toggle('hide',m!=='day');$('hdNote').classList.toggle('hide',!(ex&&!S.review));$('hdBack').classList.toggle('hide',!m||(m==='thi'&&ex&&!S.review&&!S.done));$('hdHome').classList.toggle('hide',ex)}
 function start(m){MARKS.length=0;Object.assign(S,{graded:false,grading:false,okMap:null,noReview:false,mode:m,part:0,a:{},f:{},tried:{},shown:{},chk:{},done:false,review:false,filter:'all',cur:0,left:DUR,leave:0});
  document.body.classList.toggle('teach',m==='day');S.fs=m==='day'?24:17;$('split').style.setProperty('--fs',S.fs+'px');$('timer').textContent='30:00';$('tabN').textContent='0/3';show('exam');render();hdr();clearInterval(tm);
  if(m==='thi'){tm=setInterval(()=>{S.left--;$('timer').textContent=String(Math.floor(S.left/60)).padStart(2,'0')+':'+String(S.left%60).padStart(2,'0');if(S.left<=0)submit()},1000)}
  if(m==='day'||m==='thi')goFs();
- if(m==='thi'){S.lastV=0;$('tabN').textContent='0/'+MAXLEAVE}}
+ if(m==='thi'){S.lastV=0;$('tabN').textContent='0/'+MAXLEAVE;toast('Bắt đầu thi. Em phải bấm Nộp bài mới thoát được.')}}
 const MAXLEAVE=3;
 function goFs(){try{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>Promise.reject())).call(d).catch(()=>{})}catch(e){}}
 const fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
@@ -311,6 +311,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[role=but
  else if(t.id==='clrHl'){[...MARKS].filter(m=>!m.at['data-note']).forEach(m=>unmark(m.id));toast('Đã xóa các đánh dấu màu.')}
  else if(t.id==='hdSubmit'){S.mode==='luyen'?submit():ask()}else if(t.id==='mOk'){$('modal').classList.add('hide');submit()}else if(t.id==='mNo')$('modal').classList.add('hide');
  else if(t.id==='hdBack'&&S.replay){if(S.review){S.review=false;S.done=true;show('result');hdr();scrollTo(0,0)}else location.href='ca-nhan.html'}
+ else if(t.id==='hdBack'&&inThi()){toast('Đang thi thật: em phải nộp bài mới thoát được.')}
  else if(t.id==='hdBack'){clearInterval(tm);S.mode=null;S.review=false;document.body.classList.remove('teach');$('drawer').classList.add('hide');$('wb').classList.add('hide');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}show('start');hdr()}
  else if(t.id==='rRev'){S.review=true;S.part=0;S.filter='all';show('exam');render();hdr()}else if(t.id==='rAgain')start(S.mode);else if(t.id==='rHome'){S.mode=null;show('start');hdr()}
  else if(t.id==='hdFlash'||t.id==='fcClose')$('drawer').classList.toggle('hide');
@@ -329,6 +330,7 @@ addEventListener('blur',()=>{if(inThi()){violate('rời khỏi cửa sổ bài t
 addEventListener('focus',()=>setTimeout(shieldCheck,50));
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(shieldCheck,50)));
 setInterval(shieldCheck,700);
+addEventListener('beforeunload',e=>{if(inThi()){e.preventDefault();e.returnValue='Em đang thi. Phải nộp bài mới thoát được.'}});
 /* Thi thật: gỡ các khung tra từ / dịch mà trình duyệt hoặc tiện ích chèn vào trang (Cốc Cốc, Google Dịch, từ điển…). */
 const OWN=new Set();[...document.body.children,...document.documentElement.children].forEach(n=>OWN.add(n));
 const mine=n=>OWN.has(n)||(n.classList&&(n.classList.contains('dg-back')||n.classList.contains('modal')||n.classList.contains('toast')||n.classList.contains('mnav')))||n.id==='dg-css'||n.tagName==='SCRIPT'&&!n.src;
