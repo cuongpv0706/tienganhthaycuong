@@ -76,7 +76,7 @@ body.shield #exam{filter:blur(22px);pointer-events:none;user-select:none}
   <div class="modes">
     <div class="mode"><h2>Thi thật</h2><p>Đếm giờ, nộp bài một lần, ghi nhận số lần rời tab. Xem điểm và lời giải sau khi nộp.</p><button class="btn r" type="button" data-start="thi">Bắt đầu thi</button></div>
     <div class="mode"><h2>Luyện tập</h2><p>Chọn đáp án là biết đúng sai ngay, kèm lời giải từng câu. Không giới hạn thời gian.</p><button class="btn p" type="button" data-start="luyen">Vào luyện tập</button></div>
-    <div class="mode"><h2>Giảng dạy</h2><p>Dành cho giáo viên chiếu lên TV:</p><ul><li>Chữ to, chuyển nhanh từng câu</li><li>Bấm thử đáp án, hiện lời giải</li><li>Bảng trắng ghi chú</li><li>Bôi từ để thêm vào Flashcard</li></ul><button class="btn" type="button" data-start="day">Mở giảng dạy</button></div>
+    <div class="mode hide"><h2>Giảng dạy</h2><p>Dành cho giáo viên chiếu lên TV:</p><ul><li>Chữ to, chuyển nhanh từng câu</li><li>Bấm thử đáp án, hiện lời giải</li><li>Bảng trắng ghi chú</li><li>Bôi từ để thêm vào Flashcard</li></ul><button class="btn" type="button" data-start="day">Mở giảng dạy</button></div>
   </div>
 </main>
 
@@ -320,6 +320,15 @@ addEventListener('blur',()=>{if(inThi()){violate('rời khỏi cửa sổ bài t
 addEventListener('focus',()=>setTimeout(shieldCheck,50));
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(shieldCheck,50)));
 setInterval(shieldCheck,700);
+/* Thi thật: gỡ các khung tra từ / dịch mà trình duyệt hoặc tiện ích chèn vào trang (Cốc Cốc, Google Dịch, từ điển…). */
+const OWN=new Set();[...document.body.children,...document.documentElement.children].forEach(n=>OWN.add(n));
+const mine=n=>OWN.has(n)||(n.classList&&(n.classList.contains('dg-back')||n.classList.contains('modal')||n.classList.contains('toast')||n.classList.contains('mnav')))||n.id==='dg-css'||n.tagName==='SCRIPT'&&!n.src;
+let lastWarn=0;
+function sweep(list){if(!inThi())return;let hit=false;for(const n of list){if(n.nodeType!==1||mine(n)||!n.isConnected)continue;if(n.parentNode===document.body||n.parentNode===document.documentElement){n.remove();hit=true}}
+ if(hit&&Date.now()-lastWarn>4000){lastWarn=Date.now();toast('Không dùng từ điển hoặc công cụ dịch của trình duyệt khi thi thật.')}}
+const mo=new MutationObserver(ms=>{const add=[];ms.forEach(m=>m.addedNodes.forEach(n=>add.push(n)));sweep(add)});
+mo.observe(document.body,{childList:true});mo.observe(document.documentElement,{childList:true});
+setInterval(()=>sweep([...document.body.children,...document.documentElement.children]),500);
 $('gBack').addEventListener('click',()=>setTimeout(shieldCheck,400));
 window.__protectToast=toast;
 document.addEventListener('paste',e=>{if(inThi()){e.preventDefault();toast('Không được dán nội dung khi làm bài thi.')}},true);
@@ -405,7 +414,7 @@ let user = null, exam = null, assign = null;
 ensureFirebase({ noOnboard: !giao });
 const firstUser = new Promise(r => onUser(s => r(s.user)));
 const modes = () => document.querySelector('.modes');
-const onlyModes = list => document.querySelectorAll('[data-start]').forEach(b => b.classList.toggle('hide', !list.includes(b.dataset.start)));
+const onlyModes = list => document.querySelectorAll('[data-start]').forEach(b => (b.closest('.mode') || b).classList.toggle('hide', !list.includes(b.dataset.start)));
 function back(lop) {
   if (giao) return '<a href="index.html">← Về trang chủ</a>';
   if (mine) return '<a href="de-cua-toi.html">← Về Đề của tôi</a>';
@@ -413,7 +422,11 @@ function back(lop) {
   return `<a href="${href}">← Về ${LV[lop] ? 'Luyện đề ' + LV[lop] : 'Luyện đề'}</a>`;
 }
 const note = () => { if (exam && !prev && !giao) $('stN').innerHTML = (mine ? 'Đề riêng của thầy cô, không lưu điểm. ' : user ? 'Điểm của em được lưu vào Trang cá nhân. ' : 'Em chưa đăng nhập nên điểm sẽ không được lưu. ') + back(exam.lop); };
-onUser(s => { user = s.user; note(); });
+onUser(s => {
+  user = s.user; note();
+  // Giảng dạy chỉ dành cho giáo viên / quản trị
+  if (!giao) { const t = s.role === 'teacher' || s.role === 'admin'; document.querySelectorAll('[data-start=day]').forEach(b => b.closest('.mode').classList.toggle('hide', !t)); }
+});
 function fail(msg, extra = '') { $('stT').textContent = 'Không mở được đề'; $('stL').textContent = msg; $('stN').innerHTML = extra || back(''); modes()?.classList.add('hide'); }
 const hasProfile = () => new Promise(r => onUser(s => r(!!s.profile)));
 const fmt = t => t ? new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : 'không giới hạn';
@@ -480,7 +493,7 @@ if (prev) {
       window.__beforeStart = async m => { if (m === 'thi' || full) return; const x = await getOne('exams', id, { mode: m }); window.__fillAnswers(JSON.parse(x.data)); full = true; };
       window.__serverGrade = p => api('submit', { method: 'POST', body: { src: 'pub', ref: id, ...p } });
     }
-    if (P.get('mode') === 'day') document.querySelector('[data-start=day]')?.click();
+    if (P.get('mode') === 'day') { const s = await new Promise(r => onUser(r)); if (s.role === 'teacher' || s.role === 'admin') document.querySelector('[data-start=day]')?.click(); }
   } catch (e) { console.warn(e); fail(e.message === 'login' ? 'Thầy cô cần đăng nhập để mở đề của mình.' : 'Đề có thể đã bị xóa, hoặc mạng đang chậm. Em tải lại trang thử nhé.'); }
 }
 window.__onResult = async r => {
