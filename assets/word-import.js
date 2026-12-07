@@ -75,8 +75,8 @@ function paraText(p) {
 /** Đổi đoạn có tô màu thành dấu * trước phương án được tô. */
 function marks(line) {
   if (!line.includes(M0)) return line;
-  const segs = line.split(/(?=(?:^|\s)[\u0001\u0002]*\s*(?:\[u\])?[A-D]\s*[.)][\u0001\u0002]*\s*(?=\S))/);
-  const isOpt = segs.map(sg => /^\s*[\u0001\u0002]*\s*(?:\[u\])?[A-D]\s*[.)][\u0001\u0002]*\s*(?=\S)/.test(sg));
+  const segs = line.split(/(?=(?:^|\s)[\u0001\u0002]*\s*(?:\[u\])?[A-D]\s*[.)][\u0001\u0002]*\s*(?=\S))|(?=\s{2}[\u0001\u0002]*[B-D][\u0001\u0002]*\s+\S)/);
+  const isOpt = segs.map(sg => /^\s*[\u0001\u0002]*\s*(?:\[u\])?[A-D]\s*(?:[.)][\u0001\u0002]*\s*(?=\S)|[\u0001\u0002]*\s+\S)/.test(sg));
   if (!isOpt.some(Boolean)) return line.replace(/[\u0001\u0002]/g, '');
   let inMark = false;
   return segs.map((sg, k) => {

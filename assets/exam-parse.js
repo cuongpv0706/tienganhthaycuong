@@ -33,7 +33,12 @@ export function parseExam(text) {
   const optLine = (l, li, base = 0) => {
     // "D.A" (không có dấu cách) cũng được; chữ cái phải theo thứ tự A→B→C→D để không nhầm "7 A.M."
     let want = -1;
-    const ms = [...l.matchAll(/(^|\s)(\*?)\s*([A-D])\s*[.)]\s*(?=\S)/g)].filter(m => { const k = L.indexOf(m[3]); if (want === -1 || k === want) { want = k + 1; return true; } return false; });
+    // thiếu dấu chấm ("C nervous") chỉ chấp nhận khi không phải phương án đầu và cách phương án trước ≥ 2 dấu cách/tab
+    const ms = [...l.matchAll(/(^|\s)(\*?)\s*([A-D])(?:\s*[.)]\s*(?=\S)|\s+(?=\S))/g)].filter(m => {
+      const k = L.indexOf(m[3]), punct = /[.)]/.test(m[0]);
+      if (!punct && (want < 1 || l.slice(0, m.index + m[1].length).match(/\s*$/)[0].length + m[0].slice(m[1].length).match(/^\**\s*/)[0].replace(/\*/g, '').length < 2)) return false;
+      if (want === -1 || k === want) { want = k + 1; return true; } return false;
+    });
     ms.forEach((m, k) => {
       const end = k + 1 < ms.length ? ms[k + 1].index : l.length;
       const at = base + m.index + m[0].indexOf(m[3], m[1].length + m[2].length);
