@@ -67,4 +67,18 @@ export async function onRequestPost({ request, env, waitUntil }) {
   return json({ error: 'ai-unavailable', detail: lastErr }, 502);
 }
 
-export const onRequestGet = () => json({ ok: true, info: 'POST {text, context}' });
+// GET /api/dict?test=1 : kiểm tra khóa và từng mẫu AI (không lộ khóa)
+export async function onRequestGet({ request, env }) {
+  const u = new URL(request.url);
+  if (!u.searchParams.get('test')) return json({ ok: true, info: 'POST {text, context}', hasKey: !!env.GEMINI_API_KEY });
+  if (!env.GEMINI_API_KEY) return json({ hasKey: false, hint: 'Chưa có GEMINI_API_KEY hoặc website chưa được cập nhật lại sau khi thêm khóa.' });
+  const k = env.GEMINI_API_KEY, res = {};
+  for (const model of MODELS) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Say OK' }] }], generationConfig: { maxOutputTokens: 20 } }) });
+      const t = await r.text(); let msg = ''; try { msg = JSON.parse(t).error?.message || ''; } catch (e) {}
+      res[model] = r.status + (msg ? ' ' + msg.slice(0, 160) : '');
+    } catch (e) { res[model] = 'fetch-error ' + e.message; }
+  }
+  return json({ hasKey: true, keyPrefix: k.slice(0, 3), keyLength: k.length, models: res });
+}
