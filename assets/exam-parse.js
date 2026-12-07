@@ -28,10 +28,12 @@ export function parseExam(text) {
   let part = null, q = null, inPass = false, pass = [];
   const newPart = name => { part = { name: name || `Phần ${parts.length + 1}`, topic: '', instr: '', passage: '', auto: [], qs: [] }; part.topic = part.name.replace(/^Phần\s*\d+\s*[·:.\-–]\s*/i, '') || part.name; parts.push(part); q = null; };
   const ensurePart = () => { if (!part) newPart(''); };
-  const OPT = /^\*?\s*[A-D]\s*[.)]\s+/;
+  const OPT = /^\*?\s*[A-D]\s*[.)]\s*(?=\S)/;
   // ghi lại vị trí chữ cái phương án trong dòng để trang soạn đề bấm chọn đáp án
   const optLine = (l, li, base = 0) => {
-    const ms = [...l.matchAll(/(^|\s)(\*?)\s*([A-D])\s*[.)]\s+/g)];
+    // "D.A" (không có dấu cách) cũng được; chữ cái phải theo thứ tự A→B→C→D để không nhầm "7 A.M."
+    let want = -1;
+    const ms = [...l.matchAll(/(^|\s)(\*?)\s*([A-D])\s*[.)]\s*(?=\S)/g)].filter(m => { const k = L.indexOf(m[3]); if (want === -1 || k === want) { want = k + 1; return true; } return false; });
     ms.forEach((m, k) => {
       const end = k + 1 < ms.length ? ms[k + 1].index : l.length;
       const at = base + m.index + m[0].indexOf(m[3], m[1].length + m[2].length);
