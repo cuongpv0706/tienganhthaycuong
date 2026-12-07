@@ -17,7 +17,7 @@
 <main id="main">
 <div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="goc-giao-vien.html">Góc giáo viên</a><span aria-hidden="true">›</span><b>Tạo đề</b></nav>
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Tạo đề</h1><span class="tag navy" style="border-radius:99px;padding:4px 12px">Dành cho giáo viên</span></div>
-<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Soạn trực tiếp trên web theo 16 dạng bài, hoặc tải file Word, PDF, ảnh lên để web tự nhận diện. Kiểm tra lại rồi xuất bản.</p></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Soạn trực tiếp trên web theo 16 dạng bài, hoặc tải file Word lên để web tự nhận diện. Kiểm tra lại rồi xuất bản.</p></div>
 <div class="wrap" style="padding-bottom:72px"><div class="card" id="gate"><p class="muted">Đang kiểm tra tài khoản…</p></div><div id="content" class="hide">
 <form class="card" id="meta" style="gap:12px;margin-bottom:16px" onsubmit="return false">
  <div class="grid" style="grid-template-columns:2fr 1fr 1fr 1.2fr;gap:12px">
@@ -34,22 +34,20 @@
 </form>
 <div class="chips" id="modes" style="margin-bottom:14px">
  <button type="button" class="chip on" data-m="build">✍️ Soạn trên web</button>
- <button type="button" class="chip" data-m="upload">📤 Tải file lên (Word, PDF, ảnh)</button>
- <button type="button" class="chip" data-m="text">⌨️ Soạn bằng văn bản</button>
+ <button type="button" class="chip" data-m="upload">📤 Tải file Word lên</button>
 </div>
 <div id="mUpload" class="hide">
  <div class="drop" id="drop">
-  <b style="font-size:20px;color:var(--navy)">Kéo thả file đề vào đây</b>
-  <span class="muted">Word (.docx) · PDF · Ảnh chụp (JPG, PNG, có thể chọn nhiều ảnh cho nhiều trang)</span>
-  <button class="btn red" type="button" id="pick">Chọn file</button><input type="file" id="fileIn" accept=".docx,.pdf,image/*" multiple hidden>
+  <b style="font-size:20px;color:var(--navy)">Kéo thả file Word vào đây</b>
+  <span class="muted">Chỉ nhận file Word <b>.docx</b>. File .doc cũ: mở bằng Word → Lưu thành (Save As) → chọn .docx.</span>
+  <button class="btn red" type="button" id="pick">Chọn file</button><input type="file" id="fileIn" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
   <div id="prog" class="faint" aria-live="polite"></div>
  </div>
  <div class="card" style="margin-top:14px;gap:6px"><b>Để web nhận diện đúng nhất</b>
   <ul style="margin:0;padding-left:20px;color:var(--mute);line-height:1.7">
-   <li><b>Word</b> cho kết quả tốt nhất: giữ gạch chân, nhận <b>đáp án bôi vàng (highlight)</b>, số câu tự động.</li>
+   <li>Web giữ gạch chân, in đậm, nghiêng và nhận <b>đáp án bôi vàng (highlight)</b>, số câu tự động.</li>
    <li>Mỗi câu bắt đầu bằng <b>Question 1.</b> / <b>Câu 1:</b>; phương án <b>A. B. C. D.</b>; mỗi phần bắt đầu bằng dòng hướng dẫn (Read…, Mark the letter…).</li>
    <li>Đáp án có thể để ở bảng <b>ĐÁP ÁN: 1B 2C…</b> cuối file. Nếu không có, sau khi tải lên thầy cô bấm chọn đáp án cho từng câu.</li>
-   <li><b>PDF, ảnh</b>: không giữ được gạch chân, bôi màu; ảnh chụp có thể nhận sai vài chữ. Thầy cô kiểm tra kỹ ở bước sau.</li>
   </ul></div>
 </div>
 <div id="mBuild"><div id="review" class="hide" style="background:#EEF3FC;border:1px solid #C9D6F0;border-radius:12px;padding:12px 14px;margin-bottom:14px"></div><div id="builder"></div></div>
@@ -127,6 +125,9 @@ $('modes').onclick = e => { const b = e.target.closest('[data-m]'); if (b) setMo
 // ---- tải file lên ----
 async function handleFiles(files) {
   if (!files || !files.length) return;
+  files = [...files];
+  if (files.length > 1) { toast('Mỗi lần chỉ tải 1 file Word.', true); return; }
+  if (!/\.docx$/i.test(files[0].name)) { toast(/\.doc$/i.test(files[0].name) ? 'File .doc cũ chưa đọc được. Mở bằng Word → Lưu thành (Save As) → chọn .docx rồi tải lại.' : 'Chỉ nhận file Word (.docx). Không dùng PDF hoặc ảnh.', true); return; }
   if (B.get().length && !(await ask('Thay nội dung đang soạn?', { message: 'Toàn bộ đề đang soạn sẽ được thay bằng nội dung file vừa chọn.', icon: 'warn', ok: 'Thay nội dung' }))) return;
   const pr = $('prog'); pr.textContent = 'Đang đọc file…'; $('pick').disabled = true;
   try {
