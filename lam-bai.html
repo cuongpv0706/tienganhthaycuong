@@ -89,6 +89,10 @@ button{font:inherit;cursor:pointer;color:inherit}
 .qh b{color:var(--navyT)}.flag{margin-left:auto;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:700}
 .flag.on{background:var(--red);border-color:var(--red);color:#fff}
 .opts{display:grid;gap:8px;margin-top:8px}
+.wr{display:flex;flex-direction:column;gap:6px;margin-top:8px}.wr .stem{font-weight:600;color:var(--navyT,#12357F)}
+.winp{width:100%;min-height:60px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;line-height:1.5;resize:vertical;background:#fff;color:inherit}.winp:focus{outline:2px solid #12357F;outline-offset:1px}
+.wans{display:block;padding:10px 12px;border-radius:10px;border:1.5px solid}.wans.ok{border-color:#1E6B34;background:#EAF6EE}.wans.no{border-color:#D3141C;background:#FDECEC}
+.wline{display:block;border-bottom:2px dotted #94A3B8;height:2.2em}
 .opt{display:flex;gap:10px;align-items:flex-start;text-align:left;min-height:44px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-family:inherit;font-size:inherit;line-height:1.45}
 .opt i{font-style:normal;font-weight:700;font-family:'Be Vietnam Pro',sans-serif;color:var(--navyT)}
 .opt.sel{border-color:var(--navy);background:var(--soft)}
@@ -189,8 +193,13 @@ const P=EXAM?EXAM.parts:[
  ['The word "matters" in the last sentence is closest in meaning to _______.',['is important','is difficult','is expensive','is finished'],0,'"matter" (động từ) = có ý nghĩa, quan trọng → <b>is important</b>.']]}
 ];
 const DUR=(EXAM&&EXAM.minutes||30)*60,TITLE=EXAM?EXAM.title:'Đề mẫu Lớp 9 – Ngữ pháp và đọc hiểu';
-const Q=[];P.forEach((p,pi)=>p.qs.forEach(q=>Q.push({pi,text:q[0],opts:q[1],ans:q[2],exp:q[3],n:Q.length+1})));
-const S={mode:null,part:0,a:{},f:{},tried:{},shown:{},done:false,review:false,filter:'all',cur:0,left:DUR,leave:0,fs:18,fc:[]};
+const Q=[];P.forEach((p,pi)=>p.qs.forEach(q=>Q.push({pi,text:q[0],opts:q[1],ans:q[2],exp:q[3],w:!!(q[4]&&q[4].w),stem:(q[4]&&q[4].stem)||'',n:Q.length+1})));
+/* câu tự luận: so khớp không phân biệt hoa thường, dấu câu, dạng viết tắt (haven't = have not) */
+const NORM=s=>String(s||'').replace(/<[^>]+>/g,'').toLowerCase().replace(/[’‘`´]/g,"'").replace(/\bwon't\b/g,'will not').replace(/\bcan't\b/g,'can not').replace(/\bcannot\b/g,'can not').replace(/\bshan't\b/g,'shall not').replace(/n't\b/g,' not').replace(/'re\b/g,' are').replace(/'ve\b/g,' have').replace(/'ll\b/g,' will').replace(/'m\b/g,' am').replace(/[.,!?;:"“”()\[\]…]/g,' ').replace(/\s+/g,' ').trim();
+const BL=q=>S.a[q.n]==null||(q.w&&!String(S.a[q.n]).trim());
+const OK=q=>{if(!q.w)return S.a[q.n]===q.ans;if(BL(q))return false;const x=NORM(S.a[q.n]),y=NORM((q.stem?q.stem+' ':'')+S.a[q.n]);return q.ans.some(t=>[t.replace(/\([^)]*\)/g,' '),t.replace(/[()]/g,' ')].some(v=>{const z=NORM(v);return z===x||z===y}))};/* (that) trong đáp án = có hoặc không đều đúng */
+const ANS=q=>q.w?'Đáp án: '+(q.ans.length?q.ans.map(t=>esc(t)).join(' <i>hoặc</i> '):'(chưa có)'):'Đáp án '+'ABCD'[q.ans]+'.';
+const S={mode:null,part:0,chk:{},a:{},f:{},tried:{},shown:{},done:false,review:false,filter:'all',cur:0,left:DUR,leave:0,fs:18,fc:[]};
 const $=id=>document.getElementById(id);let tm=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -199,7 +208,7 @@ function hdr(){const m=S.mode,ex=!$('exam').classList.contains('hide');
  $('hdMode').classList.toggle('hide',!m);$('hdMode').textContent=S.review?'Xem lời giải':({thi:'Thi thật',luyen:'Luyện tập',day:'Giảng dạy'}[m]||'');
  $('hdTab').classList.toggle('hide',!(m==='thi'&&ex&&!S.review));$('hdTimer').classList.toggle('hide',!(m==='thi'&&ex&&!S.review));
  $('hdSubmit').classList.toggle('hide',!(ex&&!S.review&&m!=='day'));$('hdFlash').classList.toggle('hide',m!=='day');$('hdNote').classList.toggle('hide',!(ex&&!S.review));$('hdBack').classList.toggle('hide',!m)}
-function start(m){Object.assign(S,{mode:m,part:0,a:{},f:{},tried:{},shown:{},done:false,review:false,filter:'all',cur:0,left:DUR,leave:0});
+function start(m){Object.assign(S,{mode:m,part:0,a:{},f:{},tried:{},shown:{},chk:{},done:false,review:false,filter:'all',cur:0,left:DUR,leave:0});
  document.body.classList.toggle('teach',m==='day');S.fs=m==='day'?24:17;$('split').style.setProperty('--fs',S.fs+'px');$('timer').textContent='30:00';$('tabN').textContent='0';show('exam');render();hdr();clearInterval(tm);
  if(m==='thi'){tm=setInterval(()=>{S.left--;$('timer').textContent=String(Math.floor(S.left/60)).padStart(2,'0')+':'+String(S.left%60).padStart(2,'0');if(S.left<=0)submit()},1000)}
  if(m==='day'){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}}
@@ -209,31 +218,36 @@ function render(){
  $('left').innerHTML=`<div class="paper">${p.passage||'<p class="instr" style="color:var(--mute)">Phần này không có ngữ liệu. Em làm trực tiếp ở khung câu hỏi bên phải.</p>'}</div>`;
  const day=S.mode==='day';
  $('qTools').innerHTML=(day?`<button class="sm" type="button" id="tPrev">◀ Câu trước</button><button class="sm" type="button" id="tNext">Câu sau ▶</button><button class="sm" type="button" id="tWb">🖍 Bảng trắng</button><button class="sm" type="button" id="tAll">Hiện tất cả đáp án</button>`:'')+`<button class="sm" type="button" id="pPrev" ${S.part?'':'disabled'}>← Phần trước</button><button class="sm" type="button" id="pNext" ${S.part<P.length-1?'':'disabled'}>Phần sau →</button>`;
- const qs=Q.filter(q=>q.pi===S.part).filter(q=>{if(!S.review||S.filter==='all')return true;const r=S.a[q.n]===q.ans;return S.filter==='right'?r:!r});
+ const qs=Q.filter(q=>q.pi===S.part).filter(q=>{if(!S.review||S.filter==='all')return true;const r=OK(q);return S.filter==='right'?r:!r});
  $('right').innerHTML=`<div class="paper"><p class="instr">${p.instr}</p>${qs.map(qHtml).join('')||'<p class="note">Không có câu nào trong bộ lọc này.</p>'}</div>`;
  cells();hl()}
-function qHtml(q){const day=S.mode==='day',sel=S.a[q.n],reveal=S.review||(S.mode==='luyen'&&sel!=null)||S.shown[q.n],tried=S.tried[q.n];
+function wHtml(q,day,reveal){const v=S.a[q.n]||'';
+ const inp=day?'<span class="wline"></span>':reveal?`<span class="wans ${OK(q)?'ok':'no'}">${v.trim()?esc(v):'(bỏ trống)'}</span>`:`<textarea class="winp" data-w="${q.n}" rows="2" placeholder="Viết câu trả lời…" ${S.review?'disabled':''}>${esc(v)}</textarea>`;
+ return `<div class="wr"><span class="stem">⇒ ${esc(q.stem)}</span>${inp}</div>${S.mode==='luyen'&&!reveal?`<div class="teachbar"><button class="sm" type="button" data-chk="${q.n}">Kiểm tra</button></div>`:''}`}
+function qHtml(q){const day=S.mode==='day',sel=S.a[q.n],reveal=S.review||(S.mode==='luyen'&&(q.w?S.chk[q.n]:sel!=null))||S.shown[q.n],tried=S.tried[q.n];
  const o=q.opts.map((t,i)=>{let c='';if(reveal){if(i===q.ans)c=' ok';else if(i===sel||i===tried)c=' no'}else if(day&&tried===i){c=i===q.ans?' ok':' no'}else if(i===sel)c=' sel';
   return `<button type="button" class="opt${c}" data-q="${q.n}" data-o="${i}" ${S.review?'disabled':''}><i>${'ABCD'[i]}.</i><span>${t}</span></button>`}).join('');
  const showExp=reveal||(day&&tried===q.ans);
- return `<div class="q${day&&S.cur===q.n-1?' cur':''}" id="q${q.n}"><div class="qh"><b>Câu ${q.n}</b>${S.review?`<span style="font-size:13px;font-weight:700;color:${sel===q.ans?'var(--okT)':'var(--badT)'}">${sel==null?'Bỏ trống':sel===q.ans?'Đúng':'Sai'}</span>`:''}${S.mode==='thi'&&!S.review?`<button type="button" class="flag${S.f[q.n]?' on':''}" data-flag="${q.n}">${S.f[q.n]?'Đã đánh dấu':'Xem lại'}</button>`:''}</div><div>${/^\(\d+\)$/.test(q.text)?'Chỗ trống '+q.text:q.text}</div><div class="opts">${o}</div>${day&&!showExp?`<div class="teachbar"><button class="sm" type="button" data-show="${q.n}">Hiện đáp án và lời giải</button></div>`:''}${showExp?`<div class="exp"><b>Đáp án ${'ABCD'[q.ans]}.</b> ${q.exp}</div>`:''}</div>`}
+ return `<div class="q${day&&S.cur===q.n-1?' cur':''}" id="q${q.n}"><div class="qh"><b>Câu ${q.n}</b>${S.review?`<span style="font-size:13px;font-weight:700;color:${OK(q)?'var(--okT)':'var(--badT)'}">${BL(q)?'Bỏ trống':OK(q)?'Đúng':'Sai'}</span>`:''}${S.mode==='thi'&&!S.review?`<button type="button" class="flag${S.f[q.n]?' on':''}" data-flag="${q.n}">${S.f[q.n]?'Đã đánh dấu':'Xem lại'}</button>`:''}</div><div>${/^\(\d+\)$/.test(q.text)?'Chỗ trống '+q.text:q.text}</div>${q.w?wHtml(q,day,reveal):`<div class="opts">${o}</div>`}${day&&!showExp?`<div class="teachbar"><button class="sm" type="button" data-show="${q.n}">Hiện đáp án và lời giải</button></div>`:''}${showExp?`<div class="exp"><b>${ANS(q)}</b> ${q.exp}</div>`:''}</div>`}
 function cells(){const rv=S.review,day=S.mode==='day';
  $('legend').innerHTML=rv?'<span style="--c:#1E6B34">Đúng</span><span style="--c:#D3141C">Sai, bỏ trống</span>':day?'<span style="--c:#12357F">Đang giảng</span>':'<span style="--c:#12357F">Đã làm</span><span style="--c:#C9D3E6">Chưa làm</span><span style="--c:#D3141C">Xem lại</span>';
- $('cells').innerHTML=Q.map(q=>{let c='';if(rv)c=S.a[q.n]===q.ans?' ok':' no';else if(day)c=S.cur===q.n-1?' a':'';else if(S.f[q.n])c=' f';else if(S.a[q.n]!=null)c=' a';
+ $('cells').innerHTML=Q.map(q=>{let c='';if(rv)c=OK(q)?' ok':' no';else if(day)c=S.cur===q.n-1?' a':'';else if(S.f[q.n])c=' f';else if(!BL(q))c=' a';
   return `<button type="button" class="cell${c}${day&&S.cur===q.n-1?' cur':''}" data-go="${q.n}" aria-label="Câu ${q.n}">${q.n}</button>`}).join('')}
 function go(n){const q=Q[n-1];S.cur=n-1;if(q.pi!==S.part){S.part=q.pi}render();const el=$('q'+n);el&&el.scrollIntoView({block:'center',behavior:'smooth'})}
 function submit(){clearInterval(tm);S.done=true;S.review=false;document.body.classList.remove('teach');
- const right=Q.filter(q=>S.a[q.n]===q.ans).length,blank=Q.filter(q=>S.a[q.n]==null).length,wrong=Q.length-right-blank,sc=(right/Q.length*10).toFixed(2),used=DUR-S.left;
- const rows=P.map((p,pi)=>{const qs=Q.filter(q=>q.pi===pi),r=qs.filter(q=>S.a[q.n]===q.ans).length,pc=Math.round(100*r/qs.length);return `<div class="row"><span>${p.name}</span><span class="meter"><i style="width:${pc}%"></i></span><b style="text-align:right">${r}/${qs.length}</b></div>`}).join('');
+ const right=Q.filter(OK).length,blank=Q.filter(BL).length,wrong=Q.length-right-blank,sc=(right/Q.length*10).toFixed(2),used=DUR-S.left;
+ const rows=P.map((p,pi)=>{const qs=Q.filter(q=>q.pi===pi),r=qs.filter(OK).length,pc=Math.round(100*r/qs.length);return `<div class="row"><span>${p.name}</span><span class="meter"><i style="width:${pc}%"></i></span><b style="text-align:right">${r}/${qs.length}</b></div>`}).join('');
  $('result').innerHTML=`<div class="rhead"><div><small>PHIẾU BÁO ĐIỂM · TIẾNG ANH THẦY CƯỜNG</small><div style="font-size:20px;font-weight:700;margin-top:6px">${esc(TITLE)}</div><div style="color:#D6E0F5;font-size:14px">${S.mode==='thi'?'Thi thật · Thời gian làm: '+Math.floor(used/60)+' phút '+used%60+' giây · Rời tab: '+S.leave+' lần':'Luyện tập'}</div></div><div style="text-align:right"><small>ĐIỂM SỐ</small><div class="big">${sc}</div><small>thang điểm 10</small></div></div>
  <div class="stats"><div class="st"><b>${right}/${Q.length}</b><span>Câu đúng</span></div><div class="st"><b>${wrong}</b><span>Câu sai</span></div><div class="st"><b>${blank}</b><span>Bỏ trống</span></div><div class="st"><b>${Math.round(100*right/Q.length)}%</b><span>Tỉ lệ chính xác</span></div></div>
  <div class="card"><h2 style="margin:0 0 6px;font-size:18px;color:var(--navyT)">Phân tích theo từng phần</h2>${rows}</div>
  <div class="acts"><button class="btn p" type="button" id="rRev">Xem lời giải song song đề bài</button><button class="btn r" type="button" id="rAgain">Làm lại đề</button><button class="btn" type="button" id="rHome">Chọn chế độ khác</button></div>`;
  show('result');hdr();try{window.__onResult&&window.__onResult({right,total:Q.length,score:+sc,mode:S.mode,used})}catch(e){}}
-function ask(){const blank=Q.filter(q=>S.a[q.n]==null).length;$('mB').textContent=blank?`Em còn ${blank} câu chưa làm. Nộp bài thì không sửa được nữa.`:'Em đã làm hết các câu. Nộp bài thì không sửa được nữa.';$('modal').classList.remove('hide');$('mOk').focus()}
+function ask(){const blank=Q.filter(BL).length;$('mB').textContent=blank?`Em còn ${blank} câu chưa làm. Nộp bài thì không sửa được nữa.`:'Em đã làm hết các câu. Nộp bài thì không sửa được nữa.';$('modal').classList.remove('hide');$('mOk').focus()}
+document.addEventListener('input',e=>{const t=e.target.closest('[data-w]');if(!t)return;S.a[+t.dataset.w]=t.value;cells()});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.start)start(d.start);else if(d.part!=null){S.part=+d.part;render()}else if(d.filter){S.filter=d.filter;render()}
  else if(d.q){const n=+d.q,o=+d.o;if(S.mode==='day'){S.tried[n]=o;S.cur=n-1}else if(S.mode==='luyen'&&S.a[n]!=null){return}else S.a[n]=o;render()}
+ else if(d.chk){if(BL(Q[+d.chk-1]))return toast('Em viết câu trả lời trước nhé.');S.chk[d.chk]=true;render()}
  else if(d.flag){S.f[d.flag]=!S.f[d.flag];render()}else if(d.go)go(+d.go);else if(d.show){S.shown[d.show]=true;S.cur=+d.show-1;render()}
  else if(t.id==='tPrev')go(Math.max(1,S.cur));else if(t.id==='tNext')go(Math.min(Q.length,S.cur+2));else if(t.id==='tAll'){Q.forEach(q=>S.shown[q.n]=true);render()}
  else if(t.id==='tWb')wbOpen();else if(t.id==='pPrev'){S.part--;render()}else if(t.id==='pNext'){S.part++;render()}

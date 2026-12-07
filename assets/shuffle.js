@@ -12,14 +12,15 @@ export function makeVersion(parts, { qs: mixQ = true, opts: mixO = true } = {}) 
     const keepOrder = !mixQ || !!p.passage || p.qs.some(q => /^\(\d+\)$/.test(plain(q[0]).trim()));
     const order = keepOrder ? p.qs.map((_, i) => i) : shuffleArr(p.qs.map((_, i) => i));
     return { ...p, qs: order.map(i => {
-      const [text, opts, ans, exp] = p.qs[i];
+      const [text, opts, ans, exp, meta] = p.qs[i];
+      if (meta && meta.w) return [text, [], ans, exp, meta, i];
       const fixed = !mixO || opts.length < 2 || opts.some(o => FIXED.test(plain(o)));
       const perm = fixed ? opts.map((_, k) => k) : shuffleArr(opts.map((_, k) => k));
-      return [text, perm.map(k => opts[k]), perm.indexOf(ans), exp, i];
+      return [text, perm.map(k => opts[k]), perm.indexOf(ans), exp, meta || null, i];
     }) };
   });
 }
-export const answers = v => v.flatMap(p => p.qs.map(q => 'ABCD'[q[2]]));
+export const answers = v => v.flatMap(p => p.qs.map(q => q[4] && q[4].w ? 'TL' : 'ABCD'[q[2]]));
 
 /* ---------- xuất Word ---------- */
 const BODY = 9638;
@@ -52,7 +53,8 @@ function versionBlocks(v, code, head, first) {
       const lines = blank ? [''] : q[0].split(/<br\s*\/?>/i);
       B.push({ p: [{ t: `Question ${n}. `, b: true }, ...html(lines[0])], keep: true, before: 60, after: 20 });
       lines.slice(1).forEach(l => B.push({ p: html(l), keep: true, indent: 284, after: 20 }));
-      B.push(...optionBlocks(q[1]));
+      if (q[4] && q[4].w) B.push({ p: [{ t: '=> ' + (q[4].stem ? q[4].stem + ' ' : '') + '.'.repeat(Math.max(20, 110 - (q[4].stem || '').length)) }], indent: 284, after: 60 });
+      else B.push(...optionBlocks(q[1]));
     }
   }
   B.push({ p: [{ t: '------------ HẾT ------------', b: true }], align: 'center', before: 240 });
@@ -68,12 +70,19 @@ export function docxKey(versions, codes, head) {
   const keys = versions.map(answers), n = keys[0].length, B = [];
   B.push({ p: [{ t: 'ĐÁP ÁN', b: true, size: 14 }], align: 'center', after: 0 });
   B.push({ p: [{ t: [head.title, head.subject].filter(Boolean).join(' – '), b: true }], align: 'center', after: 160 });
-  const per = 8; // tối đa 8 mã đề mỗi bảng
-  for (let s = 0; s < codes.length; s += per) {
+  const hasMc = keys[0].some(a => a !== 'TL'), per = 8; // tối đa 8 mã đề mỗi bảng
+  for (let s = 0; hasMc && s < codes.length; s += per) {
     const cs = codes.slice(s, s + per), w = Math.floor(BODY / (cs.length + 1));
     B.push({ table: [['Câu', ...cs.map(c => 'Mã ' + c)], ...Array.from({ length: n }, (_, i) => [String(i + 1), ...cs.map((_, k) => keys[s + k][i])])], widths: Array(cs.length + 1).fill(w), header: true });
   }
-  B.push({ p: [{ t: 'Đáp án dạng dòng (dán vào phần mềm chấm):', b: true }], before: 200 });
-  codes.forEach((c, i) => B.push({ p: [{ t: `${c}: `, b: true }, { t: keys[i].map((a, k) => `${k + 1}${a}`).join(' ') }], after: 40 }));
+  if (hasMc) B.push({ p: [{ t: 'Đáp án trắc nghiệm dạng dòng (dán vào phần mềm chấm):', b: true }], before: 200 });
+  if (hasMc) codes.forEach((c, i) => B.push({ p: [{ t: `${c}: `, b: true }, { t: keys[i].map((a, k) => a === 'TL' ? '' : `${k + 1}${a}`).filter(Boolean).join(' ') }], after: 40 }));
+  if (keys[0].includes('TL')) {
+    B.push({ p: [{ t: 'Đáp án tự luận (TL):', b: true }], before: 200 });
+    versions.forEach((v, i) => {
+      B.push({ p: [{ t: 'Mã ' + codes[i], b: true, u: true }], before: 80, after: 20 });
+      let n = 0; v.forEach(p => p.qs.forEach(q => { n++; if (q[4] && q[4].w) B.push({ p: [{ t: `Câu ${n}: `, b: true }, { t: q[2].length ? q[2].join('  /  ') : '(chưa có đáp án)' }], indent: 284, after: 20 }); }));
+    });
+  }
   return buildDocx(B);
 }
