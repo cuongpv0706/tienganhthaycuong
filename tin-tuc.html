@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tin tức – Tiếng Anh Thầy Cường</title>
+<meta name="description" content="Tiếng Anh Thầy Cường – website dạy và học tiếng Anh miễn phí: luyện đề, flashcards, học liệu và công cụ cho giáo viên.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main id="main">
+<div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><b>Tin tức</b></nav>
+<div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Tin tức</h1></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Thông báo, tuyển sinh, kinh nghiệm học và thi tiếng Anh.</p></div>
+<div class="wrap" style="padding-bottom:72px"><div class="chips" id="cats" style="margin-bottom:20px"></div><div class="grid g-fill" id="list"></div>
+<p class="note-sample">Bài viết đang là nội dung mẫu. Thầy đăng bài mới trong trang Quản trị.</p></div>
+</main>
+<script type="module">
+import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
+import * as D from './assets/data.js';
+const S = init('tin');
+const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 'Sự kiện': 'ok' };
+let cat = 'Tất cả';
+function draw() {
+  document.getElementById('cats').innerHTML = ['Tất cả', 'Thông báo', 'Tuyển sinh', 'Kinh nghiệm', 'Sự kiện'].map(c => `<button type="button" class="chip ${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('');
+  const items = D.NEWS.filter(n => cat === 'Tất cả' || n.cat === cat);
+  document.getElementById('list').innerHTML = items.map(n => `<article class="card"><span class="tag ${TAG[n.cat] || ''}">${esc(n.cat)}</span><h3>${esc(n.title)}</h3><p>${esc(n.sum)}</p><small class="faint">Thầy Cường</small></article>`).join('') || '<p class="empty">Chưa có bài viết trong mục này.</p>';
+}
+document.getElementById('cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { cat = b.dataset.c; draw(); } });
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tài liệu giáo viên – Tiếng Anh Thầy Cường</title>
+<meta name="description" content="Tiếng Anh Thầy Cường – website dạy và học tiếng Anh miễn phí: luyện đề, flashcards, học liệu và công cụ cho giáo viên.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main id="main">
+<div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="goc-giao-vien.html">Góc giáo viên</a><span aria-hidden="true">›</span><b>Tài liệu giáo viên</b></nav>
+<div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Tài liệu giáo viên</h1><span class="tag navy" style="border-radius:99px;padding:4px 12px">Dành cho giáo viên</span></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Giáo án, đề kiểm tra kèm đáp án, ma trận đề. Học sinh không xem được mục này.</p></div>
+<div class="wrap" style="padding-bottom:72px"><div class="card" id="gate"><p class="muted">Đang kiểm tra tài khoản…</p></div><div id="content" class="hide"><div class="card" style="border-left:4px solid var(--red)"><h3>Đang hoàn thiện ở giai đoạn 2</h3><ul style="margin:0;padding-left:20px;color:var(--mute)"><li>Kho chung: Giáo án, Đề kiểm tra, Ma trận và đặc tả, lọc theo lớp</li><li>Tài liệu của tôi: nội dung lưu từ AI soạn bài, AI chấm bài</li></ul></div></div></div>
+</main>
+<script type="module">
+import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
+import * as D from './assets/data.js';
+const S = init('gv');
+
+const gate = document.getElementById('gate'), content = document.getElementById('content');
+onUser(s => {
+  const ok = s.role === 'teacher' || s.role === 'admin';
+  content.classList.toggle('hide', !ok); gate.classList.toggle('hide', ok);
+  if (!s.user) gate.innerHTML = `<h3>Dành cho tài khoản giáo viên</h3><p>Thầy cô đăng nhập bằng Google, đánh dấu "Tôi là giáo viên" để gửi yêu cầu. Thầy Cường duyệt xong sẽ mở quyền.</p><button class="btn primary" type="button" data-login style="align-self:flex-start">Đăng nhập với Google</button>`;
+  else if (!ok) gate.innerHTML = s.profile?.teacherRequest ? '<h3>Yêu cầu tài khoản giáo viên đang chờ duyệt</h3><p>Thầy Cường duyệt xong, thầy cô tải lại trang là dùng được.</p>' : '<h3>Tài khoản của em là tài khoản học sinh</h3><p>Nếu thầy cô là giáo viên, vào <a href="ca-nhan.html">Trang cá nhân</a> để gửi yêu cầu tài khoản giáo viên.</p>';
+});
+</script>
+</body>
+</html>

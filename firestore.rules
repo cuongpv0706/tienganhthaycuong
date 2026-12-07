@@ -1,0 +1,49 @@
+rules_version = '2';
+// Quy tắc bảo mật – Tiếng Anh Thầy Cường (giai đoạn 1)
+// Dán toàn bộ nội dung này vào Firebase → Firestore Database → tab Rules → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'phamvietcuongpvc070699@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function myProfile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isTeacher() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && myProfile().role == 'teacher';
+    }
+
+    // Hồ sơ người dùng: mỗi người chỉ xem/sửa hồ sơ của mình; không tự nâng quyền.
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == 'student'
+        && request.resource.data.email == request.auth.token.email;
+      allow update: if (signedIn() && request.auth.uid == uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.email == resource.data.email)
+        || isAdmin();
+      allow delete: if isAdmin();
+
+      // Kết quả làm bài, tiến độ flashcards của riêng từng người (giai đoạn 2)
+      match /{sub=**} {
+        allow read, write: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      }
+    }
+
+    // Nội dung công khai: ai cũng đọc được, chỉ quản trị được ghi (giai đoạn 2)
+    match /news/{id}    { allow read: if true; allow write: if isAdmin(); }
+    match /docs/{id}    { allow read: if true; allow write: if isAdmin(); }
+    match /exams/{id}   { allow read: if true; allow write: if isAdmin(); }
+    match /decks/{id}   { allow read: if true; allow write: if isAdmin(); }
+
+    // Tài liệu giáo viên: chỉ giáo viên đã duyệt và quản trị
+    match /teacherDocs/{id} { allow read: if isTeacher() || isAdmin(); allow write: if isAdmin(); }
+
+    // Mọi thứ khác: chặn
+    match /{document=**} { allow read, write: if false; }
+  }
+}

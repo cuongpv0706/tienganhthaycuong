@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ôn thi – Tiếng Anh Thầy Cường</title>
+<meta name="description" content="Tiếng Anh Thầy Cường – website dạy và học tiếng Anh miễn phí: luyện đề, flashcards, học liệu và công cụ cho giáo viên.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main id="main">
+<div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="luyen-de.html">Luyện đề</a><span aria-hidden="true">›</span><b id="crumbLv">Ôn thi</b></nav>
+<div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Ôn thi</h1></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub"></p></div>
+<div class="wrap" style="padding-bottom:72px"><div class="chips" id="kinds" style="margin-bottom:22px"></div>
+<h2 style="font-size:22px;margin:0 0 12px">Đề thi thử</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-bottom:28px" id="mocks"></div>
+<h2 style="font-size:22px;margin:0 0 12px">Ôn theo dạng bài</h2><div class="list" id="types"></div>
+<p class="note-sample">Các dạng bài sẽ được cập nhật theo cấu trúc đề chính thức của năm thi.</p></div>
+</main>
+<script type="module">
+import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL } from './assets/app.js';
+import * as D from './assets/data.js';
+const S = init('luyen');
+
+const ky = param('ky') === 'thpt' ? 'thpt' : 'vao10';
+const K = { vao10: { t: 'Ôn thi vào 10', s: 'Đề thi thử theo cấu trúc tuyển sinh lớp 10 và bài luyện theo từng dạng câu hỏi.', q: '40 câu · 60 phút', types: ['Ngữ âm: phát âm, trọng âm','Ngữ pháp và từ vựng','Giao tiếp, tình huống','Điền từ vào đoạn văn','Đọc hiểu','Viết lại câu, nối câu'] },
+            thpt: { t: 'Ôn thi TN THPT', s: 'Đề thi thử theo cấu trúc đề tốt nghiệp THPT và bài luyện theo từng dạng câu hỏi.', q: '40 câu · 50 phút', types: ['Đọc thông báo, quảng cáo','Sắp xếp câu thành hội thoại, đoạn văn','Điền từ, cụm từ, câu vào đoạn văn','Đọc hiểu'] } }[ky];
+document.getElementById('h1').textContent = K.t; document.getElementById('crumbLv').textContent = K.t; document.getElementById('sub').textContent = K.s;
+document.getElementById('kinds').innerHTML = [['vao10','Ôn thi vào 10'],['thpt','Ôn thi TN THPT']].map(([k,l]) => `<a class="chip ${k === ky ? 'on' : ''}" href="?ky=${k}">${l}</a>`).join('');
+document.getElementById('mocks').innerHTML = '<p class="empty" style="grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:16px">Thầy đang soạn đề thi thử (' + K.q + ').</p>';
+document.getElementById('types').innerHTML = K.types.map(t => `<div class="row"><span class="t"><b>${esc(t)}</b><small>Đang cập nhật đề luyện</small></span></div>`).join('');
+</script>
+</body>
+</html>

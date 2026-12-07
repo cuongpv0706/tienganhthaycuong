@@ -1,0 +1,190 @@
+// Tiếng Anh Thầy Cường – phần dùng chung cho mọi trang:
+// đầu trang, menu (máy tính + điện thoại), chân trang, đăng nhập Google, hồ sơ người dùng.
+import { firebaseConfig } from '../firebase-config.js';
+
+export const ADMIN_EMAIL = 'phamvietcuongpvc070699@gmail.com';
+const SDK = 'https://www.gstatic.com/firebasejs/11.6.1/';
+
+const GRADES = [6, 7, 8, 9, 10, 11, 12].map(g => ['Lớp ' + g, g]);
+const EXAMS = [['Ôn thi vào 10', 'vao10'], ['Ôn thi TN THPT', 'thpt'], ['IELTS', 'ielts']];
+export const NAV = [
+  { key: 'home', label: 'Trang chủ', href: 'index.html' },
+  { key: 'tin', label: 'Tin tức', href: 'tin-tuc.html' },
+  { key: 'hoc', label: 'Học liệu', href: 'hoc-lieu.html', cols: [
+    ['THEO LỚP', GRADES.map(([l, g]) => [l, 'hoc-lieu.html?lop=' + g])],
+    ['ÔN THI', EXAMS.map(([l, k]) => [l, 'hoc-lieu.html?lop=' + k])]] },
+  { key: 'luyen', label: 'Luyện đề', href: 'luyen-de.html', cols: [
+    ['THEO LỚP', GRADES.map(([l, g]) => [l, 'luyen-de.html?lop=' + g])],
+    ['ÔN THI', [['Ôn thi vào 10', 'on-thi.html?ky=vao10'], ['Ôn thi TN THPT', 'on-thi.html?ky=thpt'], ['IELTS', 'ielts.html']]]] },
+  { key: 'flash', label: 'Flashcards', href: 'flashcards.html', cols: [
+    ['THEO LỚP', GRADES.map(([l, g]) => [l, 'flashcards.html?lop=' + g])],
+    ['CHỦ ĐỀ', [['Từ vựng ôn thi vào 10', 'flashcards.html?lop=vao10'], ['Từ vựng ôn thi TN THPT', 'flashcards.html?lop=thpt'], ['Từ vựng IELTS', 'flashcards.html?lop=ielts'], ['Động từ bất quy tắc', 'flashcards.html?lop=bqt'], ['Cụm động từ', 'flashcards.html?lop=cdt']]]] },
+  { key: 'gv', label: 'Góc giáo viên', href: 'goc-giao-vien.html', right: true, cols: [
+    ['CÔNG CỤ', [['Tạo đề', 'tao-de.html'], ['Đề của tôi', 'de-cua-toi.html'], ['Chế độ giảng dạy', 'de-cua-toi.html'], ['Công cụ AI soạn bài', 'ai-soan-bai.html'], ['AI chấm Writing & Speaking', 'ai-cham-bai.html'], ['Tài liệu giáo viên', 'tai-lieu-giao-vien.html']]]] }
+];
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export { esc };
+const $ = s => document.querySelector(s);
+const chev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const G = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.4 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.8-6C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.4 0-11.7-3.9-13.6-9.5l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>';
+
+/* ---------- Đầu trang, chân trang ---------- */
+function headerHTML(active) {
+  const items = NAV.map(n => {
+    if (!n.cols) return `<a href="${n.href}" class="${n.key === active ? 'on' : ''}">${n.label}</a>`;
+    const cols = n.cols.map(([t, links]) => `<div class="dd-col"><span>${t}</span>${links.map(([l, h]) => `<a href="${h}">${esc(l)}</a>`).join('')}</div>`).join('');
+    return `<div class="dd${n.right ? ' right' : ''}"><a href="${n.href}" class="${n.key === active ? 'on' : ''}" aria-haspopup="true">${n.label}${chev}</a><div class="dd-menu"><div class="dd-panel">${cols}</div></div></div>`;
+  }).join('');
+  return `<div class="wrap">
+  <a class="brand" href="index.html"><img src="assets/logo.png" alt="Logo Tiếng Anh Thầy Cường"><span><b>TIẾNG ANH <span>THẦY CƯỜNG</span></b><small>Better You - Better Life</small></span></a>
+  <nav class="nav" aria-label="Menu chính">${items}</nav>
+  <div class="acct" id="acct"><button class="btn pill google" type="button" data-login>${G}<span class="who">Đăng nhập với Google</span></button></div>
+  <button class="menu-btn" type="button" id="menuBtn" aria-label="Mở menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>`;
+}
+function footerHTML() {
+  return `<div class="wrap">
+  <div style="display:flex;gap:16px;align-items:center;flex:1 1 320px"><img src="assets/logo.png" alt="" style="width:84px;height:84px;background:#fff;border-radius:50%"><div><b style="display:block;color:#fff;font-size:20px">Tiếng Anh Thầy Cường</b><i>Better You - Better Life</i></div></div>
+  <div class="col" style="flex:1 1 200px"><h4>Khám phá</h4><a href="tin-tuc.html">Tin tức</a><a href="hoc-lieu.html">Học liệu</a><a href="luyen-de.html">Luyện đề</a><a href="flashcards.html">Flashcards</a><a href="goc-giao-vien.html">Góc giáo viên</a></div>
+  <div class="col" style="flex:1 1 240px"><h4>Liên hệ</h4><span>Email: tienganhthaycuong@gmail.com</span><a href="https://www.youtube.com/@Ti%E1%BA%BFngAnhTh%E1%BA%A7yC%C6%B0%E1%BB%9Dng" target="_blank" rel="noopener">YouTube: Tiếng Anh Thầy Cường</a></div>
+</div><div class="copy">© ${new Date().getFullYear()} Tiếng Anh Thầy Cường · Website dạy và học tiếng Anh miễn phí</div>`;
+}
+function mobileNav(active) {
+  const el = document.createElement('div');
+  el.className = 'mnav hide'; el.id = 'mnav'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Menu');
+  el.innerHTML = `<div class="mnav-top"><b style="font-size:17px;color:var(--navy)">Menu</b><button class="menu-btn" style="display:flex" type="button" data-close aria-label="Đóng menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <nav class="mnav-body" aria-label="Menu chính">${NAV.map(n => {
+    if (!n.cols) return `<div class="mnav-item"><a href="${n.href}" style="${n.key === active ? 'color:var(--red)' : ''}">${n.label}</a></div>`;
+    const subs = n.cols.flatMap(c => c[1]).map(([l, h]) => `<a href="${h}">${esc(l)}</a>`).join('');
+    return `<div class="mnav-item"><button type="button" aria-expanded="false" data-acc style="${n.key === active ? 'color:var(--red)' : ''}">${n.label}${chev}</button><div class="mnav-sub hide"><a href="${n.href}" style="grid-column:1/-1;background:var(--soft);color:var(--navy)">Xem tất cả ${n.label}</a>${subs}</div></div>`;
+  }).join('')}</nav>
+  <div class="mnav-foot" id="mnavFoot"><button class="btn primary block" type="button" data-login>${G}Đăng nhập với Google</button></div>`;
+  document.body.appendChild(el);
+  el.addEventListener('click', e => {
+    const acc = e.target.closest('[data-acc]');
+    if (acc) { const sub = acc.nextElementSibling, open = sub.classList.toggle('hide') === false; acc.setAttribute('aria-expanded', open); }
+    if (e.target.closest('[data-close]')) el.classList.add('hide');
+  });
+  $('#menuBtn').addEventListener('click', () => el.classList.remove('hide'));
+}
+
+/* ---------- Thông báo, hộp thoại ---------- */
+export function toast(msg, err) {
+  let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; t.classList.remove('hide');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hide'), 2800);
+}
+function modal(html, sticky) {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="dialog" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(m);
+  if (!sticky) m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-x]')) m.remove(); });
+  return m;
+}
+export function askLogin(reason) {
+  const m = modal(`<img src="assets/logo.png" alt="" style="width:72px;height:72px;align-self:center"><h2>${esc(reason || 'Đăng nhập để tiếp tục')}</h2><p>Em cần đăng nhập để lưu điểm và tiến độ. Chỉ mất vài giây với tài khoản Google.</p><button class="btn google block" type="button" data-login>${G}Đăng nhập với Google</button><button class="btn block" style="border-color:transparent;color:var(--mute)" type="button" data-x>Để sau</button>`);
+  m.querySelector('[data-login]').addEventListener('click', () => m.remove());
+}
+
+/* ---------- Firebase ---------- */
+let fb = null;
+const state = { user: null, profile: null, role: 'guest', ready: false };
+const listeners = [];
+export function onUser(cb) { listeners.push(cb); if (state.ready) cb(state); }
+const emit = () => { state.ready = true; renderAcct(); listeners.forEach(cb => cb(state)); };
+
+async function loadFirebase() {
+  try {
+    const [appM, authM, fsM] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
+    const app = appM.initializeApp(firebaseConfig);
+    fb = { auth: authM.getAuth(app), db: fsM.getFirestore(app), A: authM, F: fsM };
+    fb.auth.languageCode = 'vi';
+    authM.onAuthStateChanged(fb.auth, async u => {
+      state.user = u; state.profile = null; state.role = 'guest';
+      if (u) {
+        try {
+          const snap = await fsM.getDoc(fsM.doc(fb.db, 'users', u.uid));
+          state.profile = snap.exists() ? snap.data() : null;
+        } catch (e) { console.warn('Không đọc được hồ sơ', e); }
+        state.role = (u.email === ADMIN_EMAIL && u.emailVerified) ? 'admin' : (state.profile?.role === 'teacher' ? 'teacher' : 'student');
+        if (!state.profile) onboarding();
+      }
+      emit();
+    });
+  } catch (e) {
+    console.warn('Không tải được Firebase (đang xem ngoại tuyến?)', e);
+    emit();
+  }
+}
+export function getDB() { return fb; }
+
+async function login() {
+  if (!fb) { toast('Chưa kết nối được máy chủ đăng nhập. Em thử tải lại trang.', true); return; }
+  try { await fb.A.signInWithPopup(fb.auth, new fb.A.GoogleAuthProvider()); }
+  catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') fb.A.signInWithRedirect(fb.auth, new fb.A.GoogleAuthProvider());
+    else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('Đăng nhập chưa được: ' + (e.code || e.message), true);
+  }
+}
+export async function logout() { if (fb) { await fb.A.signOut(fb.auth); location.href = 'index.html'; } }
+
+function onboarding() {
+  const u = state.user;
+  const m = modal(`<img src="assets/logo.png" alt="" style="width:72px;height:72px;align-self:center"><h2>Hoàn tất thông tin</h2><p>Chỉ cần làm một lần. Em có thể sửa lại trong Trang cá nhân.</p>
+  <form id="ob" style="display:flex;flex-direction:column;gap:12px">
+    <label class="field">Họ và tên<input name="name" required value="${esc(u.displayName || '')}"></label>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+      <label class="field">Lớp<select name="grade">${[6, 7, 8, 9, 10, 11, 12].map(g => `<option value="${g}">Lớp ${g}</option>`).join('')}<option value="khac">Khác</option></select></label>
+      <label class="field">Tỉnh / thành phố<input name="province" placeholder="Ví dụ: Hải Phòng"></label>
+    </div>
+    <label class="field">Trường<input name="school" placeholder="Tên trường của em"></label>
+    <label class="check"><input type="checkbox" name="teacher"><span><b style="color:var(--navy)">Tôi là giáo viên</b><br><span class="muted">Gửi yêu cầu dùng Góc giáo viên. Thầy Cường duyệt xong sẽ mở quyền.</span></span></label>
+    <label class="field hide" id="obTs">Trường đang dạy<input name="teachSchool" placeholder="Tên trường thầy cô đang dạy"></label>
+    <button class="btn red block" type="submit">Hoàn tất</button>
+  </form>`, true);
+  const f = m.querySelector('#ob');
+  f.teacher.addEventListener('change', () => m.querySelector('#obTs').classList.toggle('hide', !f.teacher.checked));
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f));
+    const prof = { name: d.name.trim(), email: u.email, photo: u.photoURL || '', grade: d.grade, province: d.province.trim(), school: d.school.trim(),
+      role: 'student', teacherRequest: !!d.teacher, teachSchool: (d.teachSchool || '').trim(), createdAt: fb.F.serverTimestamp() };
+    try {
+      await fb.F.setDoc(fb.F.doc(fb.db, 'users', u.uid), prof);
+      state.profile = prof; m.remove(); emit();
+      toast(d.teacher ? 'Đã lưu. Yêu cầu tài khoản giáo viên đã được gửi.' : 'Chào mừng em đến với Tiếng Anh Thầy Cường!');
+    } catch (err) { toast('Chưa lưu được thông tin: ' + (err.code || err.message), true); }
+  });
+}
+
+function renderAcct() {
+  const box = $('#acct'), foot = $('#mnavFoot'); if (!box) return;
+  const u = state.user;
+  if (!u) {
+    box.innerHTML = `<button class="btn pill google" type="button" data-login>${G}<span class="who">Đăng nhập với Google</span></button>`;
+    if (foot) foot.innerHTML = `<button class="btn primary block" type="button" data-login>Đăng nhập với Google</button>`;
+    return;
+  }
+  const name = state.profile?.name || u.displayName || 'Tài khoản';
+  const av = u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : esc(name.trim().split(/\s+/).pop()[0] || 'A');
+  box.innerHTML = `${state.role === 'admin' ? '<a class="btn" href="quan-tri.html">Quản trị</a>' : ''}<a href="ca-nhan.html" style="display:flex;align-items:center;gap:10px;font-weight:600" aria-label="Trang cá nhân"><span class="avatar">${av}</span><span class="who">${esc(name)}</span></a>`;
+  if (foot) foot.innerHTML = `<a class="btn primary block" href="ca-nhan.html">Trang cá nhân: ${esc(name)}</a>${state.role === 'admin' ? '<a class="btn block" style="margin-top:8px" href="quan-tri.html">Quản trị</a>' : ''}`;
+}
+
+/* ---------- Khởi động trang ---------- */
+export function init(active) {
+  const h = document.createElement('header'); h.className = 'site-header'; h.innerHTML = headerHTML(active);
+  document.body.prepend(h);
+  const f = document.createElement('footer'); f.className = 'site-footer'; f.innerHTML = footerHTML();
+  document.body.appendChild(f);
+  mobileNav(active);
+  document.addEventListener('click', e => { if (e.target.closest('[data-login]')) { $('#mnav')?.classList.add('hide'); login(); } });
+  document.addEventListener('click', e => {
+    const need = e.target.closest('[data-need-login]');
+    if (need && !state.user) { e.preventDefault(); askLogin(need.dataset.needLogin || 'Đăng nhập để làm bài'); }
+  });
+  loadFirebase();
+  return state;
+}
+export const param = k => new URLSearchParams(location.search).get(k);
