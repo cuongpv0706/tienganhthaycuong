@@ -209,6 +209,18 @@ export function init(active) {
   ensureFirebase();
   return state;
 }
+/* Thông báo sau khi chuyển trang (ví dụ: lưu đề xong → về danh sách đề) + tô sáng dòng vừa lưu */
+(function flash() {
+  let f = null; try { f = JSON.parse(sessionStorage.getItem('tatc:flash') || 'null'); sessionStorage.removeItem('tatc:flash'); } catch (e) {}
+  if (!f) return;
+  import('./dialog.js').then(d => d.tell(f.title, { message: f.msg, icon: 'check', tone: 'ok', ok: 'Xem đề trong danh sách' }));
+  if (!f.id) return;
+  let n = 0; const t = setInterval(() => {
+    const el = document.querySelector(`[data-edit="${f.id}"],[data-give="${f.id}"],[data-del="${f.id}"]`);
+    if (el || ++n > 40) { clearInterval(t); }
+    if (el) { const row = el.closest('.row') || el; row.classList.add('just-saved'); setTimeout(() => row.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300); setTimeout(() => row.classList.remove("just-saved"), 9000); }
+  }, 250);
+})();
 export const param = k => new URLSearchParams(location.search).get(k);
 
 /* ---------- Bảo vệ nội dung: chặn sao chép, chuột phải, in, lưu trang ----------

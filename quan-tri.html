@@ -43,6 +43,7 @@ const LOPS = ['6','7','8','9','10','11','12','vao10','thpt','ielts'], FC_LOPS = 
 const opt = (arr, v, lab = k => D.LEVELS[k]) => arr.map(k => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${lab(k)}</option>`).join('');
 const TABS = [['news', 'Tin tức'], ['docs', 'Học liệu'], ['exams', 'Đề luyện'], ['decks', 'Flashcards'], ['users', 'Giáo viên & người dùng'], ['system', 'Hệ thống']];
 let tab = location.hash.slice(1) || 'news', lop = '9', items = [], editing = null;
+try { const f = JSON.parse(sessionStorage.getItem('tatc:flash') || 'null'); if (f && f.lop) lop = f.lop; } catch (e) {}
 
 const CFG = {
   news: { title: 'Tin tức', byLop: false, row: x => [x.title, `${x.cat} · ${fmtDate(x.createdAt)}`], view: x => 'tin-tuc.html?id=' + x.id },

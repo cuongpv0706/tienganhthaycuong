@@ -150,7 +150,7 @@ const drop = $('drop');
 drop.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
 
 // ---- lưu ----
-async function doSave(st) {
+async function doSave(st, go) {
   if (saving) return null;
   const parts = currentParts(), d = Object.fromEntries(new FormData(M));
   const total = parts.reduce((a, p) => a + p.qs.length, 0);
@@ -167,13 +167,19 @@ async function doSave(st) {
     history.replaceState(null, '', pub ? '?pub=' + nid : '?id=' + nid);
     try { localStorage.removeItem('tao-de:auto:' + (pub ? 'pub:new' : 'new')); } catch (e) {}
     dirty = false; status = st; document.getElementById('h1').textContent = 'Sửa đề';
-    toast(st === 'published' ? (pub ? 'Đã xuất bản lên trang Luyện đề.' : 'Đã xuất bản. Đề sẵn sàng để giảng dạy, trộn đề.') : 'Đã lưu bản nháp.');
+    const msg = st === 'published' ? (pub ? 'Đề đã xuất bản lên trang Luyện đề. Học sinh thấy đề ngay.' : 'Đề đã xuất bản, sẵn sàng để giao bài, giảng dạy, trộn đề.') : 'Bản nháp đã được lưu. Học sinh chưa thấy đề này.';
+    if (go) {
+      try { sessionStorage.setItem('tatc:flash', JSON.stringify({ title: st === 'published' ? 'Đã xuất bản đề' : 'Đã lưu bản nháp', msg: '"' + data.title + '". ' + msg, id: nid, lop: data.lop })); } catch (e) {}
+      location.href = pub ? 'quan-tri.html#exams' : 'de-cua-toi.html?tab=exams';
+      return nid;
+    }
+    toast(msg);
     return nid;
   } catch (err) { toast('Chưa lưu được: ' + (err.code || err.message), true); return null; }
   finally { saving = false; }
 }
-$('bDraft').onclick = () => doSave('draft');
-$('bPub').onclick = () => doSave('published');
+$('bDraft').onclick = () => doSave('draft', true);
+$('bPub').onclick = () => doSave('published', true);
 $('bTeach').onclick = async () => { const nid = await doSave(status === 'published' ? 'published' : 'draft'); if (nid) location.href = (pub ? 'lam-bai.html?id=' : 'lam-bai.html?mine=') + nid + '&mode=day'; };
 $('bPrev').onclick = () => {
   const parts = currentParts(); if (!parts.length) return toast('Đề chưa có câu hỏi.', true);

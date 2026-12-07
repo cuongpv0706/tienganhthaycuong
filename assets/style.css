@@ -209,3 +209,6 @@ html[data-theme=dark] img[src$="logo.png"]{background:#fff;border-radius:50%}
 html[data-theme=dark] .theme-btn{color:#FFD166}
 @media(max-width:600px){.site-header .wrap{gap:8px}.site-header .brand{min-width:0;flex:1 1 auto}.site-header .brand>span{min-width:0;overflow:hidden}.site-header .brand b,.site-header .brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.site-header .theme-btn{width:40px;height:40px}}
 @media(max-width:400px){.site-header .brand small{display:none}}
+
+.just-saved{animation:justSaved 9s ease-out;border-color:#16803C!important}
+@keyframes justSaved{0%,40%{background:#E7F6EC;box-shadow:0 0 0 3px rgba(22,128,60,.35)}100%{box-shadow:none}}
