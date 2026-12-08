@@ -216,6 +216,12 @@ export function init(active) {
   const h = document.createElement('header'); h.className = 'site-header'; h.innerHTML = headerHTML(active); setTimeout(() => window.tatcTheme && window.tatcTheme.paint());
   document.body.prepend(h);
   const f = document.createElement('footer'); f.className = 'site-footer'; f.innerHTML = footerHTML();
+  if (!document.getElementById('fab')) {
+    const fab = document.createElement('div'); fab.id = 'fab';
+    fab.innerHTML = `<a class="fab zalo" href="https://zalo.me/0985913365" target="_blank" rel="noopener" aria-label="Nhắn Zalo tư vấn"><span class="ic">Zalo</span><b>Nhắn Zalo tư vấn</b></a>
+      <a class="fab call" href="tel:0985913365" aria-label="Gọi 0985 913 365"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg></span><b>0985 913 365</b></a>`;
+    document.body.appendChild(fab);
+  }
   document.body.appendChild(f);
   mobileNav(active);
   document.addEventListener('click', e => { if (e.target.closest('[data-login]')) { $('#mnav')?.classList.add('hide'); login(); } });

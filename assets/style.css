@@ -218,3 +218,15 @@ html[data-theme=dark] .theme-btn{color:#FFD166}
 ::-webkit-scrollbar-thumb{background:#D3DBEA;border-radius:99px;border:2px solid transparent;background-clip:padding-box}
 ::-webkit-scrollbar-thumb:hover{background:#AEBBD3;background-clip:padding-box}
 html[data-theme=dark] *{scrollbar-color:#2E3B5A transparent}html[data-theme=dark] ::-webkit-scrollbar-thumb{background:#2E3B5A;background-clip:padding-box}
+
+/* nút liên hệ nổi góc phải dưới */
+#fab{position:fixed;right:18px;bottom:18px;z-index:55;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+#fab .fab{display:inline-flex;align-items:center;gap:12px;padding:6px 22px 6px 6px;border-radius:99px;color:#fff!important;text-decoration:none;font-weight:800;font-size:16px;box-shadow:0 8px 22px rgba(12,39,96,.28);transition:transform .15s}
+#fab .fab:hover{transform:translateY(-2px)}
+#fab .ic{width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+#fab .zalo{background:#0068FF}#fab .zalo .ic{color:#0068FF;font-size:13px;font-weight:800;border:3px solid #0068FF;box-shadow:inset 0 0 0 2px #fff}
+#fab .call{background:#E8434F}#fab .call .ic{color:#E8434F;animation:fabRing 2.4s infinite}
+@keyframes fabRing{0%,60%,100%{transform:rotate(0)}65%,75%,85%{transform:rotate(-14deg)}70%,80%,90%{transform:rotate(14deg)}}
+@media(max-width:700px){#fab{right:12px;bottom:12px;gap:10px}#fab .fab{padding:4px}#fab .fab b{display:none}#fab .ic{width:46px;height:46px}}
+@media print{#fab{display:none}}
+@media (prefers-reduced-motion:reduce){#fab .call .ic{animation:none}}
