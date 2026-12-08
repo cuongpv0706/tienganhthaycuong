@@ -230,3 +230,4 @@ html[data-theme=dark] *{scrollbar-color:#2E3B5A transparent}html[data-theme=dark
 @media(max-width:700px){#fab{right:12px;bottom:12px;gap:10px}#fab .fab{padding:4px}#fab .fab b{display:none}#fab .ic{width:46px;height:46px}}
 @media print{#fab{display:none}}
 @media (prefers-reduced-motion:reduce){#fab .call .ic{animation:none}}
+#fab{transition:opacity .25s,transform .25s}#fab.away{opacity:0;transform:translateY(24px);pointer-events:none}

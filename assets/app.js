@@ -221,6 +221,8 @@ export function init(active) {
     fab.innerHTML = `<a class="fab zalo" href="https://zalo.me/0985913365" target="_blank" rel="noopener" aria-label="Nhắn Zalo tư vấn"><span class="ic">Zalo</span><b>Nhắn Zalo tư vấn</b></a>
       <a class="fab call" href="tel:0985913365" aria-label="Gọi 0985 913 365"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg></span><b>0985 913 365</b></a>`;
     document.body.appendChild(fab);
+    // tới chân trang (đã có thông tin liên hệ) thì ẩn nút nổi để không che chữ, không lặp thông tin
+    try { new IntersectionObserver(es => es.forEach(x => fab.classList.toggle('away', x.isIntersecting)), { rootMargin: '0px 0px -40px 0px' }).observe(f); } catch (e) {}
   }
   document.body.appendChild(f);
   mobileNav(active);
