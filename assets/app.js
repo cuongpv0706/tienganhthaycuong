@@ -49,7 +49,7 @@ function footerHTML() {
   return `<div class="wrap">
   <div style="display:flex;gap:16px;align-items:center;flex:1 1 320px"><img src="assets/logo.png" alt="" style="width:84px;height:84px;background:#fff;border-radius:50%"><div><b style="display:block;color:#fff;font-size:20px">Tiếng Anh Thầy Cường</b><i>Better You - Better Life</i></div></div>
   <div class="col" style="flex:1 1 200px"><h4>Khám phá</h4><a href="tin-tuc.html">Tin tức</a><a href="hoc-lieu.html">Học liệu</a><a href="luyen-de.html">Luyện đề</a><a href="flashcards.html">Flashcards</a><a href="goc-giao-vien.html">Góc giáo viên</a><a href="chinh-sach.html">Chính sách bảo vệ dữ liệu</a></div>
-  <div class="col" style="flex:1 1 240px"><h4>Liên hệ</h4><span>Email: tienganhthaycuong@gmail.com</span><a href="https://www.youtube.com/@Ti%E1%BA%BFngAnhTh%E1%BA%A7yC%C6%B0%E1%BB%9Dng" target="_blank" rel="noopener">YouTube: Tiếng Anh Thầy Cường</a></div>
+  <div class="col" style="flex:1 1 240px"><h4>Liên hệ</h4><a href="https://zalo.me/0985913365" target="_blank" rel="noopener">Zalo: 0985 913 365</a><a href="mailto:tienganhthaycuong@gmail.com">Email: tienganhthaycuong@gmail.com</a><a href="https://www.youtube.com/@Ti%E1%BA%BFngAnhTh%E1%BA%A7yC%C6%B0%E1%BB%9Dng" target="_blank" rel="noopener">YouTube: Tiếng Anh Thầy Cường</a></div>
 </div><div class="copy">© ${new Date().getFullYear()} Tiếng Anh Thầy Cường · Website dạy và học tiếng Anh miễn phí</div>`;
 }
 function mobileNav(active) {
