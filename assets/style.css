@@ -261,3 +261,13 @@ html[data-theme=dark] .smp-pass{background:#2A2614;border-color:#4A4220}
 .bd-arr{display:flex;flex-direction:column;gap:6px;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
 .bd-arr b{color:var(--navy)}.bd-arr textarea{width:100%;font:inherit;font-size:15px;line-height:1.6;padding:10px 12px;border:1px solid #D5DCEA;border-radius:10px;resize:vertical}
 .bd-arrcol{display:flex;flex-direction:column;gap:12px}
+/* soạn dạng IELTS */
+.pick-g{margin:10px 0 2px;font-size:12.5px;font-weight:800;letter-spacing:.04em;color:var(--red);text-transform:uppercase}.pick-g:first-child{margin-top:0}
+.pick-list .bd-type .no{width:auto;min-width:28px;padding:0 6px;border-radius:99px}
+.bd-boxed{display:flex;flex-direction:column;gap:6px;padding:12px;border:1.5px dashed var(--line);border-radius:14px;background:var(--card)}
+.bd-boxed textarea{width:100%;font:inherit;font-size:15px;line-height:1.6;padding:10px 12px;border:1px solid #D5DCEA;border-radius:10px}
+.rt.boxed{min-height:120px}.rt img{max-width:100%;height:auto;border-radius:8px;display:block;margin:6px 0}
+.rt table,.paper table,.box table{border-collapse:collapse;width:100%;margin:6px 0}.rt td,.rt th,.paper td,.paper th,.box td,.box th{border:1px solid #C9D3E6;padding:6px 8px;vertical-align:top}
+.bd-sel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.bd-sel>span{font-size:13.5px;color:var(--mute);margin-right:4px}
+.bd-chip{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:36px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700;color:var(--navy);background:var(--card)}
+.bd-chip input{position:absolute;opacity:0;pointer-events:none}.bd-chip.on{background:var(--ok);border-color:var(--ok);color:#fff}

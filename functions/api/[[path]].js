@@ -122,7 +122,7 @@ export async function onRequest(ctx) {
         else if (r.src === 'assign') { const as = await D.prepare('SELECT data,show_answers,minutes FROM assignments WHERE id=?').bind(r.ref).first(); if (as) { parts = parse(as.data, []); show = !!as.show_answers; minutes = as.minutes; } }
         if (!parts) return err(404, 'Đề của bài làm này đã bị xóa nên không xem lại được');
         const answers = parse(r.answers, {}), g = grade(parts, answers);
-        return json({ id: r.id, src: r.src, ref: r.ref, title: r.title, lop, mode: r.mode, minutes, used: r.used, leaves: r.leaves, score: r.score, createdAt: r.created_at, answers, showAnswers: show,
+        return json({ id: r.id, src: r.src, ref: r.ref, title: r.title, lop, mode: r.mode, minutes, used: r.used, leaves: r.leaves, score: r.score, createdAt: r.created_at, answers, showAnswers: show, review: parse(r.review, {}),
           ok: Object.fromEntries(Object.entries(g.detail).map(([k, v]) => [k, v.ok])), data: show ? parts : strip(parts) });
       }
       if (b === 'results' && M === 'GET') { const { results } = await D.prepare('SELECT id,src,ref,title,lop,mode,right_n,total,score,used,leaves,created_at FROM results WHERE uid=? ORDER BY created_at DESC LIMIT 300').bind(me.uid).all(); return json({ items: results.map(r => ({ id: r.id, src: r.src, examId: r.ref, title: r.title, lop: r.lop, mode: r.mode, right: r.right_n, total: r.total, score: r.score, used: r.used, leaves: r.leaves, createdAt: r.created_at })) }); }
@@ -168,8 +168,16 @@ export async function onRequest(ctx) {
         const owner = me && (me.uid === as.owner || me.isAdmin);
         if (M === 'GET' && c === 'results') {
           if (!owner) return err(403, 'Chỉ giáo viên giao bài mới xem được kết quả');
-          const { results } = await D.prepare('SELECT id,uid,name,email,school,grade,right_n,total,score,used,leaves,answers,created_at FROM results WHERE src=\'assign\' AND ref=? ORDER BY created_at').bind(b).all();
-          return json({ assignment: { ...as, data: parse(as.data, []) }, results: results.map(r => ({ ...r, answers: parse(r.answers, {}) })) });
+          const { results } = await D.prepare('SELECT id,uid,name,email,school,grade,right_n,total,score,used,leaves,answers,review,created_at FROM results WHERE src=\'assign\' AND ref=? ORDER BY created_at').bind(b).all();
+          return json({ assignment: { ...as, data: parse(as.data, []) }, results: results.map(r => ({ ...r, answers: parse(r.answers, {}), review: parse(r.review, {}) })) });
+        }
+        // giáo viên chấm bài viết: { resultId, n, band, comment }
+        if (M === 'PUT' && c === 'review') {
+          if (!owner) return err(403, 'Chỉ giáo viên giao bài mới chấm được');
+          const r = await D.prepare('SELECT review FROM results WHERE id=? AND src=\'assign\' AND ref=?').bind(body.resultId, b).first(); if (!r) return err(404, 'Không tìm thấy bài làm');
+          const rv = parse(r.review, {}); rv[String(+body.n)] = { band: clip(body.band, 10), comment: clip(body.comment, 4000), at: now() };
+          await D.prepare('UPDATE results SET review=? WHERE id=?').bind(JSON.stringify(rv), body.resultId).run();
+          return json({ ok: true, review: rv });
         }
         if (M === 'GET') {
           const t = now(), state = as.closed ? 'closed' : t < as.opens_at ? 'early' : as.closes_at && t > as.closes_at ? 'late' : 'open';

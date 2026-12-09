@@ -17,7 +17,7 @@
 <main id="main">
 <div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="goc-giao-vien.html">Góc giáo viên</a><span aria-hidden="true">›</span><b>Tạo đề</b></nav>
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Tạo đề</h1><span class="tag navy" style="border-radius:99px;padding:4px 12px">Dành cho giáo viên</span></div>
-<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Soạn trực tiếp trên web theo 12 dạng bài chuẩn, hoặc tải file Word lên để web tự nhận diện. Kiểm tra lại rồi xuất bản.</p></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Soạn trực tiếp trên web theo 12 dạng bài phổ thông và các dạng IELTS Reading, Writing, hoặc tải file Word lên để web tự nhận diện. Kiểm tra lại rồi xuất bản.</p></div>
 <div class="wrap" style="padding-bottom:72px"><div class="card" id="gate"><p class="muted">Đang kiểm tra tài khoản…</p></div><div id="content" class="hide">
 <form class="card" id="meta" style="gap:12px;margin-bottom:16px" onsubmit="return false">
  <div class="grid" style="grid-template-columns:2fr 1fr 1fr 1.2fr;gap:12px">
@@ -199,7 +199,7 @@ async function start(u) {
   M.lop.innerHTML = LOPS.map(k => `<option value="${k}">${k === 'khac' ? 'Khác' : D.LEVELS[k]}</option>`).join(''); M.lop.value = param('lop') || '9';
   $('pubBox').classList.toggle('hide', !pub); $('folderBox').classList.toggle('hide', !!pub);
   if (pub) { document.querySelector('.crumb').innerHTML = '<a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="quan-tri.html#exams">Quản trị</a><span aria-hidden="true">›</span><b>Đề luyện</b>'; $('bTeach').textContent = 'Lưu & Làm thử'; $('bPub').textContent = 'Xuất bản lên Luyện đề'; }
-  B = mount($('builder'), [], { onChange: changed });
+  B = mount($('builder'), [], { onChange: changed }); window.__B = B;
   bindPreview($('src'), $('pv')); $('src').addEventListener('input', changed);
   list(col, {}, { fresh: true }).then(a => {
     $('folders').innerHTML = [...new Set(a.map(e => e.folder).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('');

@@ -58,7 +58,7 @@ const SCHEMA = [
 let ready = false;
 export async function db(env) {
   if (!env.DB) throw Object.assign(new Error('no-db'), { status: 503 });
-  if (!ready) { await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))); ready = true; }
+  if (!ready) { await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))); try { await env.DB.prepare('ALTER TABLE results ADD COLUMN review TEXT').run(); } catch (e) { /* cột đã có */ } ready = true; }
   return env.DB;
 }
 export const parse = (s, d = null) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
@@ -67,22 +67,25 @@ export const parse = (s, d = null) => { try { return s ? JSON.parse(s) : d; } ca
 const plain = h => String(h || '').replace(/<[^>]+>/g, '');
 export const NORM = s => plain(s).toLowerCase().replace(/[’‘`´]/g, "'").replace(/\bwon't\b/g, 'will not').replace(/\bcan't\b/g, 'can not').replace(/\bcannot\b/g, 'can not').replace(/\bshan't\b/g, 'shall not').replace(/n't\b/g, ' not').replace(/'re\b/g, ' are').replace(/'ve\b/g, ' have').replace(/'ll\b/g, ' will').replace(/'m\b/g, ' am').replace(/[.,!?;:"“”()\[\]…]/g, ' ').replace(/\s+/g, ' ').trim();
 export function grade(parts, answers) {
-  let n = 0, right = 0; const detail = {}, byPart = [];
+  let n = 0, right = 0, total = 0; const detail = {}, byPart = [];
   parts.forEach((p, pi) => {
-    let pr = 0;
+    let pr = 0, pt = 0;
     p.qs.forEach(q => {
       n++; const a = answers[n], meta = q[4] || {};
       let ok = false;
-      if (meta.w) {
+      if (meta.essay) { detail[n] = { ok: false, essay: true, ans: [], exp: q[3] || '' }; return; }   // bài viết: giáo viên chấm
+      total++; pt++;
+      if (meta.multi) { const x = Array.isArray(a) ? a.map(Number).sort((u, v) => u - v).join() : '', y = Array.isArray(q[2]) ? q[2].map(Number).sort((u, v) => u - v).join() : '#'; ok = !!x && x === y; }
+      else if (meta.w) {
         const v = String(a ?? '').trim();
         if (v) { const x = NORM(v), y = NORM((meta.stem ? meta.stem + ' ' : '') + v); ok = (q[2] || []).some(t => [t.replace(/\([^)]*\)/g, ' '), t.replace(/[()]/g, ' ')].some(c => { const z = NORM(c); return z === x || z === y; })); }
       } else ok = a !== undefined && a !== null && a !== '' && +a === q[2];
       if (ok) { right++; pr++; }
       detail[n] = { ok, ans: q[2], exp: q[3] || '' };
     });
-    byPart.push({ name: p.name, topic: p.topic || '', right: pr, total: p.qs.length });
+    byPart.push({ name: p.name, topic: p.topic || '', right: pr, total: pt });
   });
-  return { right, total: n, score: n ? Math.round(right / n * 1000) / 100 : 0, detail, byPart };
+  return { right, total, score: total ? Math.round(right / total * 1000) / 100 : 0, detail, byPart };
 }
 /** Bỏ đáp án và lời giải khỏi đề (gửi cho học sinh khi thi). */
-export const strip = parts => parts.map(p => ({ ...p, qs: p.qs.map(q => [q[0], q[1], q[4] && q[4].w ? [] : null, '', q[4] ? { ...q[4] } : undefined]) }));
+export const strip = parts => parts.map(p => ({ ...p, qs: p.qs.map(q => [q[0], q[1], q[4] && (q[4].w || q[4].essay) ? [] : null, '', q[4] ? { ...q[4] } : undefined]) }));

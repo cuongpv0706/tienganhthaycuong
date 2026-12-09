@@ -22,17 +22,41 @@ export const TYPES = [
   [10, 'error', 'Mistakes (Tìm lỗi sai)', false, 'mcq', 'Choose the underlined part that needs correction in each of the following questions.'],
   [11, 'gapfill', 'Gap Filling (Tự luận ngắn)', false, 'write', 'Complete each of the following sentences with the correct form of the words in brackets.'],
   [12, 'rewrite', 'Rewrite Sentences (Viết lại câu tự luận)', false, 'write', 'Rewrite each of the following sentences in such a way that it means almost the same as the original sentence, beginning with the words given.'],
+  // IELTS Reading (R1–R12) và Writing (W1–W2)
+  [13, 'ie-mcq', 'Multiple Choice (Chọn 1 đáp án)', true, 'mcq', 'Choose the correct letter, A, B, C or D.', 'R1'],
+  [14, 'ie-multi', 'Choose TWO Letters (Chọn 2 đáp án)', true, 'multi', 'Choose TWO letters, A–E.', 'R2'],
+  [15, 'ie-tfng', 'True / False / Not Given (Đúng / Sai / Không có)', true, 'fixed3', 'Do the following statements agree with the information given in the reading passage? Write TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, NOT GIVEN if there is no information on this.', 'R3'],
+  [16, 'ie-ynng', 'Yes / No / Not Given (Quan điểm tác giả)', true, 'fixed3', 'Do the following statements agree with the views of the writer in the reading passage? Write YES if the statement agrees with the views of the writer, NO if the statement contradicts the views of the writer, NOT GIVEN if it is impossible to say what the writer thinks about this.', 'R4'],
+  [17, 'ie-info', 'Matching Information (Đoạn nào chứa thông tin)', true, 'match', 'The reading passage has {n} paragraphs, A–{X}. Which paragraph contains the following information? Write the correct letter, A–{X}. NB You may use any letter more than once.', 'R5'],
+  [18, 'ie-head', 'Matching Headings (Chọn tiêu đề cho đoạn)', true, 'match', 'The reading passage has {n} paragraphs. Choose the correct heading for each paragraph from the list of headings below. Write the correct number, i–{X}.', 'R6'],
+  [19, 'ie-feat', 'Matching Features (Nối nhận định với người / mục)', true, 'match', 'Look at the following statements and the list of people below. Match each statement with the correct person, A–{X}. NB You may use any letter more than once.', 'R7'],
+  [20, 'ie-end', 'Matching Sentence Endings (Nối đuôi câu)', true, 'match', 'Complete each sentence with the correct ending, A–{X}, below.', 'R8'],
+  [21, 'ie-sumlist', 'Summary Completion – Word List (Tóm tắt, chọn từ)', true, 'boxmatch', 'Complete the summary using the list of words, A–{X}, below.', 'R9'],
+  [22, 'ie-complete', 'Notes / Table Completion (Điền từ: ghi chú, bảng, tóm tắt, sơ đồ)', true, 'boxwrite', 'Complete the {what} below. Choose {limit} from the passage for each answer.', 'R10'],
+  [23, 'ie-diagram', 'Diagram Label Completion (Điền nhãn sơ đồ)', true, 'boxwrite', 'Label the diagram below. Choose {limit} from the passage for each answer.', 'R11'],
+  [24, 'ie-short', 'Short Answer Questions (Trả lời ngắn, hoàn thành câu)', true, 'write', '{shortq} Choose {limit} from the passage for each answer.', 'R12'],
+  [25, 'ie-w1', 'Writing Task 1 (Mô tả biểu đồ, quy trình)', false, 'essay', 'You should spend about 20 minutes on this task. Write at least 150 words.', 'W1'],
+  [26, 'ie-w2', 'Writing Task 2 (Bài luận)', false, 'essay', 'You should spend about 40 minutes on this task. Write at least 250 words.', 'W2'],
   // Dạng cũ: không còn trong danh sách chọn, chỉ để mở và sửa các đề đã tạo trước đây
   [0, 'cloze-sent', 'Điền cụm từ / câu vào đoạn văn (dạng cũ)', true, 'blank', 'Read the following passage and choose the option that best fits each of the numbered blanks from {a} to {b}.'],
   [0, 'tf', 'Đọc hiểu Đúng / Sai (dạng cũ)', true, 'tf', 'Read the passage and decide whether the following statements are True (T) or False (F).'],
   [0, 'open-cloze', 'Đọc điền từ tự luận (dạng cũ)', true, 'blank-write', 'Read the passage and fill in each blank with ONE suitable word.'],
   [0, 'comm', 'Giao tiếp (dạng cũ)', false, 'mcq', 'Choose the most suitable response to complete each of the following exchanges.'],
   [0, 'reorder-words', 'Sắp xếp từ thành câu (dạng cũ)', false, 'write', 'Rearrange the given words/ phrases to make meaningful sentences.'],
-].map(([no, key, name, passage, kind, instr]) => ({ no, key, name, passage, kind, instr, group: no ? '' : 'old' }));
+].map(([no, key, name, passage, kind, instr, code]) => ({ no, key, name, passage, kind, instr, code: code || String(no), group: !no ? 'old' : code ? (code[0] === 'W' ? 'iw' : 'ir') : 'pt' }));
+export const GROUPS = [['pt', 'Tiếng Anh phổ thông'], ['ir', 'IELTS Reading'], ['iw', 'IELTS Writing']];
+export const LIMITS = ['ONE WORD ONLY', 'ONE WORD AND/OR A NUMBER', 'NO MORE THAN TWO WORDS', 'NO MORE THAN TWO WORDS AND/OR A NUMBER', 'NO MORE THAN THREE WORDS', 'NO MORE THAN THREE WORDS AND/OR A NUMBER'];
+const NUMW = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv'];
+/** Nhãn của danh sách lựa chọn: A, B, C… (tiêu đề đoạn: i, ii, iii…) */
+export const labels = p => { const n = p.type === 'ie-info' ? (+p.nlist || 6) : (p.list || []).length; return Array.from({ length: n }, (_, i) => p.type === 'ie-head' ? ROMAN[i] || String(i + 1) : String.fromCharCode(65 + i)); };
+const BOXKIND = k => k === 'boxmatch' || k === 'boxwrite';
+const SRC = t => BOXKIND(t.kind) ? 'box' : 'passage';   // chỗ trống nằm ở đâu
 TYPES.forEach(t => { const m = t.name.match(/^(.*?)\s*\((.*)\)\s*$/); t.en = m ? m[1] : t.name; t.vi = m ? m[2] : ''; });
 export const T = Object.fromEntries(TYPES.map(t => [t.key, t]));
 const nm2 = t => `<span class="tn"><span class="tn-en">${esc(t.en)}</span>${t.vi ? `<span class="tn-vi">${esc(t.vi)}</span>` : ''}</span>`;
 export const MAIN = TYPES.filter(t => t.no);
+const LETTERS = 'ABCDEFGHIJ';
 export const TEXT_KINDS = ['advertisement', 'notice', 'announcement', 'leaflet', 'flyer', 'brochure', 'poster', 'email', 'letter', 'article', 'blog post', 'report', 'review', 'story', 'passage', 'text'];
 /* ---------- đề mẫu từng dạng (giúp giáo viên nhận diện dạng bài) ---------- */
 const O4 = (a, b, c, d) => `<div class="smp-o ${(m => m <= 14 ? 'c4' : m <= 30 ? 'c2' : 'col')(Math.max(...[a, b, c, d].map(x => x.replace(/<[^>]+>/g, '').length)))}"><span><b>A.</b> ${a}</span><span><b>B.</b> ${b}</span><span><b>C.</b> ${c}</span><span><b>D.</b> ${d}</span></div>`;
@@ -48,18 +72,35 @@ export const SAMPLES = {
   stress: `<p><b>Question 1.</b></p>${O4('special', 'tradition', 'asleep', 'official')}<p class="faint">Từ có trọng âm chính khác ba từ còn lại.</p>`,
   error: `<p><b>Question 1.</b> He didn't get the job <u>despite of</u> his <u>experience</u> in the <u>field</u>.</p>${O4('field', 'experience', 'despite of', "didn't get")}<p class="faint">Chọn phần gạch chân cần sửa.</p>`,
   gapfill: `<p><b>Question 1.</b> This is the most beautiful place that I <b>(visit)</b> ________________.</p><p><b>Question 2.</b> My little brother always <b>(annoy)</b> ________________ me while I am doing the homework.</p><p class="faint">Học sinh gõ dạng đúng của từ trong ngoặc.</p>`,
+  'ie-mcq': `<p class="smp-pass">A. Early research on sleep focused on… B. In the 1950s, scientists discovered… (bài đọc dài, chia đoạn A, B, C…)</p><p><b>Question 1.</b> What does the writer say about early sleep research?</p><div class="smp-o col"><span><b>A.</b> It relied mainly on animal studies.</span><span><b>B.</b> It ignored the role of dreaming.</span><span><b>C.</b> It was limited by available technology.</span><span><b>D.</b> It produced few reliable results.</span></div>`,
+  'ie-multi': `<p><b>Questions 1–2.</b> Which TWO benefits of urban parks does the writer mention?</p><div class="smp-o col"><span><b>A.</b> lower crime rates</span><span><b>B.</b> improved air quality ✓</span><span><b>C.</b> higher property prices</span><span><b>D.</b> better mental health ✓</span><span><b>E.</b> more tourism</span></div><p class="faint">Học sinh chọn đúng 2 phương án.</p>`,
+  'ie-tfng': `<p><b>Question 1.</b> The first public library in the city opened in 1850.</p><div class="smp-o c4"><span>TRUE</span><span>FALSE</span><span>NOT GIVEN</span></div><p class="faint">TRUE: khớp thông tin · FALSE: trái thông tin · NOT GIVEN: bài không nói tới.</p>`,
+  'ie-ynng': `<p><b>Question 1.</b> Governments should do more to protect small farmers.</p><div class="smp-o c4"><span>YES</span><span>NO</span><span>NOT GIVEN</span></div><p class="faint">Dựa vào <b>quan điểm của tác giả</b>, không phải thông tin trong bài.</p>`,
+  'ie-info': `<p><b>Question 1.</b> a reference to a method that failed</p><p><b>Question 2.</b> an example of an unexpected discovery</p><p class="faint">Học sinh chọn đoạn A, B, C… chứa thông tin đó (có thể dùng một đoạn nhiều lần).</p>`,
+  'ie-head': `<div class="smp-pass"><b>List of Headings</b><br>i&nbsp; The cost of the project<br>ii&nbsp; An unexpected result<br>iii&nbsp; Public reaction<br>iv&nbsp; Early attempts</div><p><b>Question 1.</b> Paragraph A &nbsp;→ <b>iv</b></p><p><b>Question 2.</b> Paragraph B &nbsp;→ <b>ii</b></p>`,
+  'ie-feat': `<div class="smp-pass"><b>List of People</b><br>A&nbsp; John Smith<br>B&nbsp; Maria Lopez<br>C&nbsp; Kenji Tanaka</div><p><b>Question 1.</b> Technology alone cannot solve the problem. → <b>B</b></p>`,
+  'ie-end': `<p><b>Question 1.</b> Researchers found that children who read daily</p><div class="smp-pass">A&nbsp; were less likely to use social media.<br>B&nbsp; performed better in mathematics.<br>C&nbsp; preferred printed books.</div>`,
+  'ie-sumlist': `<div class="smp-pass">Coffee was first grown in <b>(1)</b> ________ and later spread to Europe, where it became a <b>(2)</b> ________ drink.</div><div class="smp-pass">A&nbsp; Africa&nbsp;&nbsp; B&nbsp; luxury&nbsp;&nbsp; C&nbsp; Asia&nbsp;&nbsp; D&nbsp; cheap&nbsp;&nbsp; E&nbsp; traditional</div><p class="faint">Học sinh chọn chữ cái cho từng chỗ trống.</p>`,
+  'ie-complete': `<div class="smp-pass"><b>The history of glass</b><br>• first made in <b>(1)</b> ________<br>• Romans used it for <b>(2)</b> ________<br>• modern glass contains <b>(3)</b> ________</div><p class="faint">Có thể là ghi chú, bảng (dán từ Word), tóm tắt hoặc sơ đồ quy trình. Học sinh gõ từ lấy trong bài đọc.</p>`,
+  'ie-diagram': `<div class="smp-pass">[Hình sơ đồ máy lọc nước có đánh số 1, 2, 3]</div><p><b>1</b> ________ &nbsp; <b>2</b> ________ &nbsp; <b>3</b> ________</p><p class="faint">Chèn ảnh sơ đồ, học sinh gõ nhãn cho từng số.</p>`,
+  'ie-short': `<p><b>Question 1.</b> What material was used for the first bridges? ________</p><p><b>Question 2.</b> The project was delayed because of ________.</p><p class="faint">Trả lời câu hỏi ngắn hoặc hoàn thành câu, giới hạn số từ.</p>`,
+  'ie-w1': `<p>The chart below shows the percentage of households in owned and rented accommodation in England and Wales between 1918 and 2011.</p><p class="smp-pass">[Ảnh biểu đồ]</p><p>Summarise the information by selecting and reporting the main features, and make comparisons where relevant.</p><p class="faint">Học sinh viết ít nhất 150 từ, web đếm số từ. Giáo viên chấm band.</p>`,
+  'ie-w2': `<p>Some people believe that university students should pay all the cost of their studies. Others think that university education should be free.</p><p>Discuss both these views and give your own opinion.</p><p>Give reasons for your answer and include any relevant examples from your own knowledge or experience.</p><p class="faint">Học sinh viết ít nhất 250 từ. Giáo viên chấm band.</p>`,
   rewrite: `<p><b>Question 1.</b> Study hard, and you will pass the exam.<br>→ If you ________________________</p><p><b>Question 2.</b> I can't see Susan off at the airport tonight.<br>→ I wish ________________________</p><p class="faint">Học sinh viết tiếp câu bắt đầu bằng từ cho sẵn.</p>`,
 };
 
 /** Câu yêu cầu chuẩn của phần, điền số câu {a}–{b}, loại văn bản, CLOSEST/OPPOSITE */
 export function stdInstr(p, a, b) {
   const t = T[p.type]; if (!t) return '';
+  const lb = labels(p), X = lb[lb.length - 1] || (p.type === 'ie-head' ? 'v' : 'E'), nParas = p.type === 'ie-info' ? (+p.nlist || 6) : (p.nlist || p.qs && p.qs.length || 5);
   return t.instr.replace('{text}', p.opt && p.type === 'cloze' ? p.opt : 'advertisement').replace('{mean}', p.type === 'syn' && p.opt === 'OPPOSITE' ? 'OPPOSITE' : 'CLOSEST')
+    .replace(/\{X\}/g, X).replace('{n} paragraphs', nParas === 1 ? 'one paragraph' : (NUMW[nParas] || nParas) + ' paragraphs').replace('{limit}', p.limit || 'ONE WORD ONLY').replace('{what}', p.opt && p.type === 'ie-complete' ? p.opt : 'summary')
+    .replace('{shortq}', p.opt === 'sentences' ? 'Complete the sentences below.' : 'Answer the questions below.')
     .replace(' from {a} to {b}', a && b ? (a === b ? ` ${a}` : ` from ${a} to ${b}`) : '');
 }
 // câu yêu cầu mặc định của bản trước (để tự nâng cấp đề cũ sang câu yêu cầu chuẩn)
 const OLD_INSTR = new Set(['Read the following text and mark the letter A, B, C or D on your answer sheet to indicate the option that best fits each of the numbered blanks.', 'Read the following passage and mark the letter A, B, C or D on your answer sheet to indicate the option that best fits each of the numbered blanks.', 'Read the following passage and mark the letter A, B, C or D on your answer sheet to indicate the correct answer to each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the word whose underlined part differs from the other three in pronunciation in each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the word that differs from the other three in the position of primary stress in each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the correct answer to each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the word(s) CLOSEST in meaning to the underlined word(s) in each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the underlined part that needs correction in each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the best arrangement of utterances or sentences to make a cohesive and coherent exchange or text in each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the sentence that best combines each pair of sentences in the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the sentence that is closest in meaning to each of the following questions.', 'Rewrite each of the following sentences, using the word(s) given in brackets, so that it has a similar meaning to the first one.']);
-const nOpts = k => k === 'tf' ? 2 : 4;
+const nOpts = k => k === 'tf' ? 2 : k === 'multi' ? 5 : 4;
 
 /* ---------- làm sạch HTML từ ô soạn thảo / dán từ Word ---------- */
 export function clean(html, block = false) {
@@ -70,6 +111,9 @@ export function clean(html, block = false) {
     const tg = c.nodeName.toLowerCase(), st = (c.getAttribute('style') || '').toLowerCase(), inner = walk(c);
     if (tg === 'span' && c.classList.contains('blk')) return '<span class="blk"></span>';
     if (tg === 'br') return '<br>';
+    if (tg === 'img') { const src = c.getAttribute('src') || ''; return /^(data:image\/(png|jpe?g|webp|gif);base64,|https:\/\/)/i.test(src) ? `<img src="${esc(src)}" alt="">` : ''; }
+    if (block && /^(table|thead|tbody|tr)$/.test(tg)) return `<${tg === 'thead' || tg === 'tbody' ? 'tbody' : tg}>${[...c.children].map(x => walk({ childNodes: [x] })).join('')}</${tg === 'thead' || tg === 'tbody' ? 'tbody' : tg}>`;
+    if (block && /^(td|th)$/.test(tg)) return `<${tg}>${inner}</${tg}>`;
     let out = inner;
     if (tg === 'b' || tg === 'strong' || /font-weight:\s*(bold|[6-9]00)/.test(st)) out = `<b>${out}</b>`;
     if (tg === 'i' || tg === 'em' || /font-style:\s*italic/.test(st)) out = `<i>${out}</i>`;
@@ -78,8 +122,8 @@ export function clean(html, block = false) {
     if (!block && /^(p|div|li)$/.test(tg)) return out + '<br>';
     return out;
   }).join('');
-  let h = walk(d).replace(/<(b|i|u)><\/\1>/g, '').replace(/(<br>)+$/, '');
-  if (block) { if (!/^<(p|h3)>/.test(h.trim()) && h.trim()) h = `<p>${h}</p>`; h = h.replace(/<p>(\s|<br>)*<\/p>/g, ''); }
+  let h = walk(d).replace(/<(b|i|u)><\/\1>/g, '').replace(/(<br>)+$/, '').replace(/<tbody>(<tbody>)+/g, '<tbody>').replace(/(<\/tbody>)+/g, '</tbody>');
+  if (block) { if (!/^<(p|h3|table)>/.test(h.trim()) && h.trim()) h = `<p>${h}</p>`; h = h.replace(/<p>(\s|<br>)*<\/p>/g, ''); }
   return h.trim();
 }
 const plain = h => new DOMParser().parseFromString('<div>' + (h || '') + '</div>', 'text/html').body.textContent;
@@ -116,34 +160,51 @@ export function fromParts(parts) {
     const opt = type === 'cloze' ? ((ins.match(/read the following ((?:blog )?\w+)/i) || [])[1] || 'advertisement').toLowerCase() : type === 'syn' ? (/opposite/i.test(ins) ? 'OPPOSITE' : 'CLOSEST') : '';
     // đề nhập từ Word / đề cũ (chưa có dạng chuẩn): dùng câu yêu cầu chuẩn của dạng; đề đã soạn: giữ câu thầy cô đã sửa tay
     const auto = !p.type ? !!t.no || !ins : (!ins || OLD_INSTR.has(ins) || ins.replace(/ from \d+ to \d+| \d+(?=\.$)/, '') === stdInstr({ type, opt }));
+    const ex = { list: p.list || [], nlist: p.nlist || '', limit: p.limit || (t.code && t.code[0] === 'R' ? 'ONE WORD ONLY' : ''), min: p.min || (type === 'ie-w1' ? 150 : type === 'ie-w2' ? 250 : '') };
+    const opt2 = /^ie-/.test(type) ? (p.opt || (type === 'ie-complete' ? 'notes' : '')) : opt;
+    const auto2 = /^ie-/.test(type) ? (p.auto !== undefined ? p.auto : !ins || ins === stdInstr({ type, opt: opt2, ...ex, qs: p.qs })) : auto;
     return {
-      type, opt, auto, instr: ins || stdInstr({ type, opt }), passage: t.passage ? blankify(p.passage) : '',
+      type, opt: opt2, auto: auto2, ...ex, box: BOXKIND(t.kind) ? unbox(p.box) : '', instr: ins || stdInstr({ type, opt }), passage: t.passage ? (BOXKIND(t.kind) || t.kind === 'match' || t.kind === 'multi' || t.kind === 'fixed3' ? p.passage || '' : blankify(p.passage)) : '',
       qs: p.qs.map(q => {
         const meta = q[4] || {}, x = { text: q[0] || '', opts: [...(q[1] || [])], ans: Array.isArray(q[2]) ? null : q[2], exp: plain(q[3] || ''), answers: Array.isArray(q[2]) ? [...q[2]] : [], stem: meta.stem || '', kw: meta.kw || '' };
-        if (t.kind === 'blank' || t.kind === 'blank-write') x.text = '';
+        if (t.kind === 'blank' || t.kind === 'blank-write' || BOXKIND(t.kind)) x.text = '';
+        if (t.kind === 'multi') { x.ans = null; x.multi = Array.isArray(q[2]) ? q[2].map(Number) : []; x.answers = []; }
+        if (t.kind === 'match' || t.kind === 'boxmatch') x.opts = [];
         if (t.kind === 'arrange') x.text = q[0].replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
         if (t.kind === 'write' && !x.kw) { const m = x.text.match(/(?:\s|<br>)*(?:<b>)?\(\s*([A-Za-z](?:[A-Za-z ]|&#39;|[’']){0,20})\s*\)(?:<\/b>)?\s*$/); if (m) { x.kw = plain(m[1]).trim().toUpperCase(); x.text = x.text.slice(0, m.index).replace(/(\s|<br>)+$/, ''); } }
         if (t.kind === 'tf') { x.opts = ['True', 'False']; }
-        while (x.opts.length < nOpts(t.kind) && t.kind !== 'write' && t.kind !== 'blank-write') x.opts.push('');
+        if (t.kind === 'fixed3') x.opts = FIXED[type];
+        while (x.opts.length < nOpts(t.kind) && !['write', 'blank-write', 'match', 'boxmatch', 'boxwrite', 'essay', 'fixed3'].includes(t.kind)) x.opts.push('');
         return x;
       })
     };
   });
 }
-const newQ = kind => ({ text: '', opts: kind === 'tf' ? ['True', 'False'] : kind === 'write' || kind === 'blank-write' ? [] : ['', '', '', ''], ans: null, exp: '', answers: [], stem: '', kw: '' });
-export const newPart = type => ({ type, opt: type === 'cloze' ? 'advertisement' : type === 'syn' ? 'CLOSEST' : '', auto: true, instr: stdInstr({ type }), passage: '', qs: T[type].passage && T[type].kind.startsWith('blank') ? [] : [newQ(T[type].kind)] });
+const FIXED = { 'ie-tfng': ['TRUE', 'FALSE', 'NOT GIVEN'], 'ie-ynng': ['YES', 'NO', 'NOT GIVEN'] };
+const newQ = (kind, type) => ({ text: '', opts: kind === 'tf' ? ['True', 'False'] : kind === 'fixed3' ? FIXED[type] : kind === 'multi' ? ['', '', '', '', ''] : ['write', 'blank-write', 'match', 'boxmatch', 'boxwrite', 'essay'].includes(kind) ? [] : ['', '', '', ''], ans: null, multi: [], exp: '', answers: [], stem: '', kw: '' });
+// ô tóm tắt / ghi chú: chỗ trống đã đánh số → chỗ trống để soạn
+const unbox = h => (h || '').replace(/<div class="mlist">[\s\S]*$/, '').replace(/<b class="gap">\(\d+\)<\/b>\s*_*/g, '<span class="blk"></span>');
+export const newPart = type => { const t = T[type], k = t.kind; return { type, opt: type === 'cloze' ? 'advertisement' : type === 'syn' ? 'CLOSEST' : type === 'ie-complete' ? 'notes' : '', auto: true, instr: '', passage: '', box: '', list: type === 'ie-head' || type === 'ie-feat' || type === 'ie-end' || type === 'ie-sumlist' ? ['', '', '', '', ''] : [], nlist: type === 'ie-info' ? 6 : '', limit: /^ie-/.test(type) && t.code[0] === 'R' ? 'ONE WORD ONLY' : '', min: type === 'ie-w1' ? 150 : type === 'ie-w2' ? 250 : '', qs: (t.passage && k.startsWith('blank')) || BOXKIND(k) ? [] : [newQ(k, type)] }; };
 
 /* ---------- trạng thái → dữ liệu đề (parts) ---------- */
 export function toParts(state) {
   let n = 0;
   return state.map((p, pi) => {
     const t = T[p.type], start = n + 1; n += p.qs.length;
-    let k = 0; const passage = t.passage ? (p.passage || '').replace(/<span class="blk"><\/span>/g, () => `(${start + k++}) _______`) : '';
+    let k = 0; const passage = t.passage ? (BOXKIND(t.kind) ? p.passage || '' : (p.passage || '').replace(/<span class="blk"><\/span>/g, () => `(${start + k++}) _______`)) : '';
+    const lb = labels(p), listBox = (t.kind === 'match' || t.kind === 'boxmatch') && p.type !== 'ie-info' ? `<div class="mlist"><b>${p.type === 'ie-head' ? 'List of Headings' : p.type === 'ie-feat' ? 'List of People' : p.type === 'ie-sumlist' ? '' : ''}</b>${(p.list || []).map((x, i) => `<div><b>${lb[i]}</b><span>${esc(x)}</span></div>`).join('')}</div>` : '';
+    let kb = 0; const box = BOXKIND(t.kind) ? (p.box || '').replace(/<span class="blk"><\/span>/g, () => `<b class="gap">(${start + kb++})</b> ________`) : '';
     return {
-      name: `Phần ${pi + 1}`, topic: t.name, type: p.type, opt: p.opt || '', instr: esc(p.auto !== false ? stdInstr(p, start, start + p.qs.length - 1) : p.instr), passage,
+      name: `Phần ${pi + 1}`, topic: t.name, type: p.type, opt: p.opt || '', list: p.list || [], nlist: p.nlist || '', limit: p.limit || '', min: p.min || '', box: (t.kind === 'boxmatch' ? box + listBox : t.kind === 'match' ? listBox : box) || undefined, instr: esc(p.auto !== false ? stdInstr(p, start, start + p.qs.length - 1) : p.instr), passage,
       qs: p.qs.map((q, qi) => {
         const num = start + qi, exp = esc(q.exp || '');
         if (t.kind === 'blank') return [`(${num})`, q.opts.map(o => o || ''), q.ans ?? null, exp];
+        if (t.kind === 'multi') return [q.text, q.opts.map(o => o || ''), [...(q.multi || [])].sort((a, b) => a - b), exp, { multi: 2 }];
+        if (t.kind === 'match') return [q.text, lb, q.ans ?? null, exp, { sel: 1 }];
+        if (t.kind === 'boxmatch') return [`(${num})`, lb, q.ans ?? null, exp, { sel: 1 }];
+        if (t.kind === 'boxwrite') return [`(${num})`, [], q.answers.filter(Boolean), exp, { w: 1, stem: '' }];
+        if (t.kind === 'essay') return [q.text, [], [], exp, { essay: 1, min: +p.min || 0 }];
+        if (t.kind === 'write' && p.type === 'ie-short') return [q.text, [], q.answers.filter(Boolean), exp, { w: 1, stem: '' }];
         if (t.kind === 'blank-write') return [`(${num})`, [], q.answers.filter(Boolean), exp, { w: 1, stem: '' }];
         if (t.kind === 'write') return [q.text + (q.kw ? ` <b>(${esc(q.kw)})</b>` : ''), [], q.answers.filter(Boolean), exp, { w: 1, stem: q.stem || '', kw: q.kw || '' }];
         if (t.kind === 'arrange') return [q.text.split('\n').map(l => esc(l.trim())).filter(Boolean).join('<br>'), q.opts, q.ans ?? null, exp];
@@ -160,12 +221,17 @@ export function validate(state) {
     const t = T[p.type], start = n + 1; n += p.qs.length; total += p.qs.length;
     if (!p.qs.length) errs.push({ pi, msg: `Phần ${pi + 1}: chưa có câu hỏi.` });
     if (t.passage && !plain(p.passage).trim()) errs.push({ pi, msg: `Phần ${pi + 1}: chưa có đoạn văn (ngữ liệu).` });
-    if (t.kind.startsWith('blank')) { const b = ((p.passage || '').match(/class="blk"/g) || []).length; if (b !== p.qs.length) errs.push({ pi, msg: `Phần ${pi + 1}: đoạn văn có ${b} chỗ trống nhưng có ${p.qs.length} câu.` }); }
+    if (t.kind.startsWith('blank') || BOXKIND(t.kind)) { const b = ((p[SRC(t)] || '').match(/class="blk"/g) || []).length; if (b !== p.qs.length) errs.push({ pi, msg: `Phần ${pi + 1}: ${BOXKIND(t.kind) ? 'khung tóm tắt / ghi chú' : 'đoạn văn'} có ${b} chỗ trống nhưng có ${p.qs.length} câu.` }); }
+    if ((t.kind === 'match' || t.kind === 'boxmatch') && p.type !== 'ie-info' && (p.list || []).filter(x => x.trim()).length < 2) errs.push({ pi, msg: `Phần ${pi + 1}: danh sách lựa chọn cần ít nhất 2 mục.` });
     p.qs.forEach((q, qi) => {
       const num = start + qi;
+      if (t.kind === 'essay') { if (!plain(q.text).trim() && !/<img/.test(q.text)) errs.push({ pi, qi, msg: `Câu ${num}: chưa có đề bài viết.` }); return; }
+      if (t.kind === 'multi') { if (q.opts.some(o => !plain(o).trim())) errs.push({ pi, qi, msg: `Câu ${num}: còn phương án để trống.` }); if ((q.multi || []).length !== 2) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: cần chọn đúng 2 đáp án.` }); } if (!plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` }); return; }
+      if (t.kind === 'match' || t.kind === 'boxmatch') { if (t.kind === 'match' && !plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` }); if (q.ans == null) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: chưa chọn đáp án đúng.` }); } return; }
+      if (t.kind === 'fixed3') { if (!plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có câu nhận định.` }); if (q.ans == null) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: chưa chọn đáp án đúng.` }); } return; }
       if ((t.kind === 'mcq' || t.kind === 'tf' || t.kind === 'write') && !plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` });
       if (t.kind === 'arrange' && !q.text.trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có các ý cần sắp xếp.` });
-      if (t.kind === 'write' || t.kind === 'blank-write') { if (!q.answers.filter(Boolean).length) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: chưa có đáp án.` }); } return; }
+      if (t.kind === 'write' || t.kind === 'blank-write' || t.kind === 'boxwrite') { if (!q.answers.filter(Boolean).length) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: chưa có đáp án.` }); } return; }
       const filled = q.opts.filter(o => plain(o).trim()).length;
       if (filled < Math.min(2, q.opts.length) || q.opts.some(o => !plain(o).trim())) errs.push({ pi, qi, msg: `Câu ${num}: còn phương án để trống.` });
       if (q.ans == null) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: chưa chọn đáp án đúng.` }); }
@@ -214,10 +280,10 @@ export function mount(root, init, { onChange } = {}) {
     return `<div class="bd-tabs">${state.map((p, i) => `<button type="button" class="chip ${i === cur ? 'on' : ''}" data-tab="${i}"><b>Phần ${i + 1}</b> · ${esc(T[p.type].name)} <small>(${p.qs.length ? `câu ${st[i]}–${st[i] + p.qs.length - 1}` : 'chưa có câu'})</small></button>`).join('')}<button type="button" class="chip add" data-addpart>＋ Thêm phần</button></div>`;
   }
   let pickSel = 'cloze';
-  const sampleBox = key => { const t = T[key]; return `<div class="smp"><div class="smp-h"><b>Dạng ${t.no}. ${esc(t.en)} <span style="font-weight:600;color:var(--mute)">– ${esc(t.vi)}</span></b>${t.passage ? '<span class="tag">Có đoạn văn</span>' : ''}${t.kind === 'write' ? '<span class="tag sun">Tự luận: học sinh gõ đáp án</span>' : ''}</div><p class="smp-i">${esc(stdInstr({ type: key, opt: key === 'syn' ? 'OPPOSITE' : '' }, 1, 2))}</p>${SAMPLES[key] || ''}</div>`; };
+  const sampleBox = key => { const t = T[key]; return `<div class="smp"><div class="smp-h"><b>Dạng ${t.code}. ${esc(t.en)} <span style="font-weight:600;color:var(--mute)">– ${esc(t.vi)}</span></b>${t.passage ? '<span class="tag">Có đoạn văn</span>' : ''}${t.kind === 'write' || t.kind === 'boxwrite' ? '<span class="tag sun">Tự luận: học sinh gõ đáp án</span>' : ''}${t.kind === 'essay' ? '<span class="tag sun">Giáo viên chấm</span>' : ''}</div><p class="smp-i">${esc(stdInstr({ type: key, opt: key === 'syn' ? 'OPPOSITE' : key === 'ie-complete' ? 'notes' : '', list: ['', '', '', '', ''], nlist: 6, qs: [1, 2, 3, 4, 5, 6] }, 1, 2))}</p>${SAMPLES[key] || ''}</div>`; };
   function picker() {
     return `<div class="bd-pick"><h3 style="margin:0 0 4px">Chọn dạng bài cho phần mới</h3><p class="faint" style="margin:0 0 12px">Bấm vào một dạng để xem <b>đề mẫu</b>, rồi bấm <b>Dùng dạng này</b>. Dạng có đoạn văn: màn hình chia đôi, bên trái đoạn văn, bên phải câu hỏi.</p>
-      <div class="pick2"><div class="pick-list">${MAIN.map(t => `<button type="button" class="bd-type ${t.key === pickSel ? 'on' : ''}" data-pick="${t.key}"><b class="no">${t.no}</b>${nm2(t)}</button>`).join('')}</div>
+      <div class="pick2"><div class="pick-list">${GROUPS.map(([g, gn]) => `<div class="pick-g">${gn}</div>` + MAIN.filter(t => t.group === g).map(t => `<button type="button" class="bd-type ${t.key === pickSel ? 'on' : ''}" data-pick="${t.key}"><b class="no">${t.code}</b>${nm2(t)}</button>`).join('')).join('')}</div>
       <div class="pick-prev"><div id="smpBox">${sampleBox(pickSel)}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn red" data-newtype="${pickSel}" id="smpUse">✓ Dùng dạng này</button>${state.length ? '<button type="button" class="btn" data-cancelpick>Huỷ</button>' : ''}</div></div></div></div>`;
   }
 
@@ -229,26 +295,45 @@ export function mount(root, init, { onChange } = {}) {
     const opts = () => `<div class="bd-opts ${q.opts.every(o => plain(o).length < 26) ? 'grid4' : ''}">${q.opts.map((o, oi) => `<div class="bd-opt ${q.ans === oi ? 'ok' : ''}"><label class="bd-radio" title="Chọn ${L[oi]} là đáp án đúng"><input type="radio" name="${nm}" data-ans="${oi}" ${q.ans === oi ? 'checked' : ''}><b>${L[oi]}.</b></label>${k === 'tf' ? `<span>${esc(o)}</span>` : rt(`opt-${oi}`, o, 'Phương án ' + L[oi], 'data-one')}</div>`).join('')}</div>
       ${k === 'mcq' || k === 'blank' || k === 'arrange' ? `<div class="bd-mini"><button type="button" data-optadd ${q.opts.length >= 4 ? 'disabled' : ''}>＋ phương án</button><button type="button" data-optdel ${q.opts.length <= 2 ? 'disabled' : ''}>− phương án</button><span class="faint">Bấm nút tròn để chọn đáp án đúng</span></div>` : ''}`;
     let body = '';
+    const lb = labels(p);
+    const selAns = () => `<div class="bd-sel"><span>Đáp án đúng:</span>${lb.map((l, li) => `<label class="bd-chip ${q.ans === li ? 'on' : ''}"><input type="radio" name="${nm}" data-ans="${li}" ${q.ans === li ? 'checked' : ''}>${l}</label>`).join('') || '<span class="faint">Nhập danh sách lựa chọn trước.</span>'}</div>`;
+    if (k === 'multi') body = rt('text', q.text, 'Câu hỏi, ví dụ: Which TWO benefits does the writer mention?') + `<div class="bd-opts">${q.opts.map((o, oi) => `<div class="bd-opt ${(q.multi || []).includes(oi) ? 'ok' : ''}"><label class="bd-radio" title="Đánh dấu ${LETTERS[oi]} là đáp án đúng"><input type="checkbox" data-multi="${oi}" ${(q.multi || []).includes(oi) ? 'checked' : ''}><b>${LETTERS[oi]}.</b></label>${rt(`opt-${oi}`, o, 'Phương án ' + LETTERS[oi], 'data-one')}</div>`).join('')}</div><div class="bd-mini"><span class="faint">Tích đúng <b>2</b> ô là 2 đáp án đúng.</span></div>`;
+    if (k === 'fixed3') body = rt('text', q.text, 'Câu nhận định…') + `<div class="bd-sel">${q.opts.map((o, oi) => `<label class="bd-chip ${q.ans === oi ? 'on' : ''}"><input type="radio" name="${nm}" data-ans="${oi}" ${q.ans === oi ? 'checked' : ''}>${o}</label>`).join('')}</div>`;
+    if (k === 'match') body = rt('text', q.text, p.type === 'ie-head' ? 'Paragraph A' : p.type === 'ie-info' ? 'a reference to a method that failed' : p.type === 'ie-end' ? 'Đầu câu, ví dụ: Researchers found that children who read daily' : 'Nhận định, ví dụ: Technology alone cannot solve the problem.') + selAns();
+    if (k === 'boxmatch') body = `<div class="faint">Chỗ trống <b>(${num})</b> trong khung tóm tắt</div>` + selAns();
+    if (k === 'boxwrite') body = `<div class="faint">Chỗ trống <b>(${num})</b> ${p.type === 'ie-diagram' ? 'trên sơ đồ' : 'trong khung ' + (p.opt || 'notes')}</div>`;
+    if (k === 'essay') body = `<div class="bd-tb" style="margin-bottom:6px"><button type="button" data-img="text">🖼 Chèn ảnh (biểu đồ, bảng…)</button></div>` + rt('text', q.text, p.type === 'ie-w1' ? 'Đề bài Task 1, ví dụ: The chart below shows… Summarise the information by selecting and reporting the main features…' : 'Đề bài Task 2, ví dụ: Some people believe… Discuss both these views and give your own opinion.', 'data-essay') + `<div class="faint">Học sinh viết ít nhất <b>${+p.min || 150} từ</b>. Bài viết không tự chấm: giáo viên chấm band trong trang Kết quả.</div>`;
     if (k === 'mcq') body = rt('text', q.text, p.type === 'pron' || p.type === 'stress' ? '(Có thể để trống)' : 'Nội dung câu hỏi… (bôi đen rồi bấm B, I, U hoặc Ctrl+B, Ctrl+I, Ctrl+U)') + opts();
     if (k === 'tf') body = rt('text', q.text, 'Câu nhận định…') + opts();
     if (k === 'blank') body = `<div class="faint">Chỗ trống <b>(${num})</b> trong đoạn văn</div>` + opts();
     if (k === 'arrange' && p.type === 'arrange') body = `<div class="faint">Các ý a – e của câu ${num} soạn ở khung <b>NGỮ LIỆU</b> bên trái.</div>` + opts();
     else if (k === 'arrange') body = `<textarea data-f="items" rows="${Math.max(3, q.text.split('\n').length)}" placeholder="Mỗi ý một dòng, ví dụ:&#10;a. Nam: Hi, Lan!&#10;b. Lan: Hello…">${esc(q.text)}</textarea>` + opts();
-    if (k === 'write' && p.type === 'gapfill') body = rt('text', q.text, 'Câu có từ trong ngoặc, ví dụ: This is the most beautiful place that I (visit) ________.');
+    if (k === 'write' && p.type === 'ie-short') body = rt('text', q.text, p.opt === 'sentences' ? 'Câu cần hoàn thành, ví dụ: The project was delayed because of ________.' : 'Câu hỏi, ví dụ: What material was used for the first bridges?');
+    else if (k === 'write' && p.type === 'gapfill') body = rt('text', q.text, 'Câu có từ trong ngoặc, ví dụ: This is the most beautiful place that I (visit) ________.');
     else if (k === 'write') body = rt('text', q.text, p.type === 'reorder-words' ? 'in Britain/ the biggest/ London/ city/ is' : 'Câu gốc, ví dụ: Study hard, and you will pass the exam.')
       + `<div class="bd-row">${p.type === 'rewrite' && q.kw ? `<label>Từ gợi ý<input data-f="kw" value="${esc(q.kw)}" placeholder="FOR"></label>` : ''}<label style="flex:2">${p.type === 'rewrite' ? 'Bắt đầu bằng (→)' : 'Gợi ý đầu câu (⇒)'}<input data-f="stem" value="${esc(q.stem)}" placeholder="${p.type === 'rewrite' ? 'If you' : 'Có thể để trống'}"></label></div>`;
-    if (k === 'write' || k === 'blank-write') body += `${k === 'blank-write' ? `<div class="faint">Chỗ trống <b>(${num})</b> trong đoạn văn</div>` : ''}<label class="bd-ans">Đáp án đúng <small class="faint">(nhiều cách viết đúng: mỗi cách một dòng; chữ trong ngoặc như (that) là có hay không đều đúng)</small><textarea data-f="answers" rows="2" placeholder="${k === 'blank-write' ? 'which' : "We haven't decorated this room for five years."}">${esc(q.answers.join('\n'))}</textarea></label>`;
-    const missing = (k === 'write' || k === 'blank-write') ? !q.answers.filter(Boolean).length : q.ans == null;
-    return `<div class="bd-q ${missing ? 'miss' : ''}" data-qi="${qi}"><div class="bd-qh"><b>Câu ${num}</b>${missing ? '<span class="tag red">Chưa có đáp án</span>' : ''}<span class="sp"></span><button type="button" data-qup title="Lên">${ICON.up}</button><button type="button" data-qdown title="Xuống">${ICON.down}</button><button type="button" data-qdup title="Nhân bản">${ICON.dup}</button><button type="button" data-qdel title="Xóa câu">${ICON.del}</button></div>${body}
+    if (k === 'write' || k === 'blank-write' || k === 'boxwrite') body += `${k === 'blank-write' ? `<div class="faint">Chỗ trống <b>(${num})</b> trong đoạn văn</div>` : ''}<label class="bd-ans">Đáp án đúng <small class="faint">(nhiều cách viết đúng: mỗi cách một dòng; chữ trong ngoặc như (that) là có hay không đều đúng)</small><textarea data-f="answers" rows="2" placeholder="${k === 'blank-write' ? 'which' : "We haven't decorated this room for five years."}">${esc(q.answers.join('\n'))}</textarea></label>`;
+    const missing = k === 'essay' ? false : k === 'multi' ? (q.multi || []).length !== 2 : (k === 'write' || k === 'blank-write' || k === 'boxwrite') ? !q.answers.filter(Boolean).length : q.ans == null;
+    return `<div class="bd-q ${missing ? 'miss' : ''}" data-qi="${qi}"><div class="bd-qh"><b>Câu ${num}</b>${missing ? '<span class="tag red">Chưa có đáp án</span>' : ''}${k === 'essay' ? '<span class="tag sun">Bài viết</span>' : ''}<span class="sp"></span><button type="button" data-qup title="Lên">${ICON.up}</button><button type="button" data-qdown title="Xuống">${ICON.down}</button><button type="button" data-qdup title="Nhân bản">${ICON.dup}</button><button type="button" data-qdel title="Xóa câu">${ICON.del}</button></div>${body}
       <details class="bd-exp" ${q.exp ? 'open' : ''}><summary>Lời giải (không bắt buộc)</summary><textarea data-f="exp" rows="2" placeholder="Giải thích vì sao chọn đáp án này…">${esc(plain(q.exp))}</textarea></details></div>`;
+  }
+  // danh sách lựa chọn (headings, người, đuôi câu, từ) và khung tóm tắt / ghi chú / bảng / sơ đồ có chỗ trống
+  function boxEditor(p, t) {
+    let h = '';
+    if (BOXKIND(t.kind)) h += `<div class="bd-boxed bd-ed"><div class="bd-colh">${p.type === 'ie-diagram' ? 'SƠ ĐỒ (ẢNH) VÀ CHỖ TRỐNG' : 'KHUNG ' + (p.type === 'ie-sumlist' ? 'SUMMARY' : String(p.opt || 'notes').toUpperCase()) + ' CÓ CHỖ TRỐNG'}</div>
+      <div class="bd-tb"><button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><button type="button" data-cmd="h3">Tiêu đề</button><button type="button" data-img="box">🖼 Chèn ảnh</button><button type="button" data-cmd="blank" class="hl">＋ Chèn chỗ trống</button></div>
+      <div class="faint" style="font-size:12px">${p.type === 'ie-diagram' ? 'Chèn ảnh sơ đồ đã đánh số, rồi bấm ＋ Chèn chỗ trống cho từng nhãn (ví dụ: 1 ＿, 2 ＿).' : 'Gõ hoặc dán ghi chú / bảng / tóm tắt từ Word; đặt con trỏ ở chỗ cần điền rồi bấm ＋ Chèn chỗ trống.'}</div>
+      <div class="rt ed boxed" contenteditable="true" data-f="box" data-ph="Nội dung khung…">${numberBlanks(p.box, starts()[cur])}</div></div>`;
+    if ((t.kind === 'match' || t.kind === 'boxmatch') && p.type !== 'ie-info') { const lb = labels(p); h += `<div class="bd-boxed"><div class="bd-colh">${p.type === 'ie-head' ? 'LIST OF HEADINGS' : p.type === 'ie-feat' ? 'DANH SÁCH NGƯỜI / MỤC' : p.type === 'ie-end' ? 'CÁC ĐUÔI CÂU' : 'DANH SÁCH TỪ'}</div><p class="faint" style="margin:0;font-size:12.5px">Mỗi dòng một lựa chọn, web tự đánh ${p.type === 'ie-head' ? 'i, ii, iii…' : 'A, B, C…'}. Có thể nhiều lựa chọn hơn số câu.</p><textarea data-f="list" rows="${Math.max(4, (p.list || []).length + 1)}" placeholder="${p.type === 'ie-head' ? 'The cost of the project&#10;An unexpected result&#10;Public reaction' : p.type === 'ie-feat' ? 'John Smith&#10;Maria Lopez&#10;Kenji Tanaka' : p.type === 'ie-end' ? 'were less likely to use social media.&#10;performed better in mathematics.' : 'Africa&#10;luxury&#10;Asia&#10;cheap'}">${esc((p.list || []).join('\n'))}</textarea><div class="faint" style="font-size:12.5px">${lb.length ? 'Nhãn: ' + lb.join(', ') : ''}</div></div>`; }
+    return h;
   }
   function questions() {
     const p = state[cur], st = starts()[cur], t = T[p.type];
-    return `${p.qs.map((q, qi) => qCard(p, q, qi, st + qi)).join('')}<button type="button" class="btn primary" data-qadd style="align-self:flex-start">＋ Thêm câu</button>${t.kind.startsWith('blank') ? '<p class="faint" style="margin:0">Mỗi lần bấm "Chèn chỗ trống" trong đoạn văn sẽ tự thêm một câu.</p>' : ''}`;
+    return `${boxEditor(p, t)}${p.qs.map((q, qi) => qCard(p, q, qi, st + qi)).join('')}${BOXKIND(t.kind) ? '' : '<button type="button" class="btn primary" data-qadd style="align-self:flex-start">＋ Thêm câu</button>'}${t.kind.startsWith('blank') || BOXKIND(t.kind) ? `<p class="faint" style="margin:0">Mỗi lần bấm "Chèn chỗ trống" trong ${BOXKIND(t.kind) ? 'khung ở trên' : 'đoạn văn'} sẽ tự thêm một câu.</p>` : ''}`;
   }
   function partView() {
     const p = state[cur], t = T[p.type];
-    const head = `<div class="bd-ph"><b style="font-size:18px;color:var(--navy)">Phần ${cur + 1}</b><select data-settype title="Đổi dạng bài">${TYPES.filter(x => x.no || x.key === p.type).map(x => `<option value="${x.key}" ${x.key === p.type ? 'selected' : ''}>${x.no ? x.no + '. ' : ''}${esc(x.en)}${x.vi ? ' – ' + esc(x.vi) : ''}</option>`).join('')}</select>${p.type === 'cloze' ? `<select data-setopt title="Loại văn bản">${[...new Set([...TEXT_KINDS, p.opt || 'advertisement'])].map(k => `<option ${k === (p.opt || 'advertisement') ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>` : ''}${p.type === 'syn' ? `<select data-setopt title="Đồng nghĩa hay trái nghĩa"><option value="CLOSEST" ${p.opt !== 'OPPOSITE' ? 'selected' : ''}>Đồng nghĩa (CLOSEST)</option><option value="OPPOSITE" ${p.opt === 'OPPOSITE' ? 'selected' : ''}>Trái nghĩa (OPPOSITE)</option></select>` : ''}${SAMPLES[p.type] ? '<button type="button" class="btn" data-sample style="min-height:38px;padding:0 12px;font-size:13.5px">👁 Xem đề mẫu</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-pup ${cur === 0 ? 'disabled' : ''}>↑ Lên</button><button type="button" class="btn" data-pdown ${cur === state.length - 1 ? 'disabled' : ''}>↓ Xuống</button><button type="button" class="btn" data-pdel style="border-color:var(--red);color:var(--red)">Xóa phần</button></div>
+    const head = `<div class="bd-ph"><b style="font-size:18px;color:var(--navy)">Phần ${cur + 1}</b><select data-settype title="Đổi dạng bài">${[...GROUPS, ['old', 'Dạng cũ']].map(([g, gn]) => { const xs = TYPES.filter(x => x.group === g && (x.no || x.key === p.type)); return xs.length ? `<optgroup label="${gn}">${xs.map(x => `<option value="${x.key}" ${x.key === p.type ? 'selected' : ''}>${x.no ? x.code + '. ' : ''}${esc(x.en)}${x.vi ? ' – ' + esc(x.vi) : ''}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>${p.type === 'cloze' ? `<select data-setopt title="Loại văn bản">${[...new Set([...TEXT_KINDS, p.opt || 'advertisement'])].map(k => `<option ${k === (p.opt || 'advertisement') ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>` : ''}${p.type === 'syn' ? `<select data-setopt title="Đồng nghĩa hay trái nghĩa"><option value="CLOSEST" ${p.opt !== 'OPPOSITE' ? 'selected' : ''}>Đồng nghĩa (CLOSEST)</option><option value="OPPOSITE" ${p.opt === 'OPPOSITE' ? 'selected' : ''}>Trái nghĩa (OPPOSITE)</option></select>` : ''}${p.type === 'ie-complete' ? `<select data-setopt title="Loại">${['notes', 'table', 'summary', 'flow-chart', 'form'].map(k => `<option ${k === (p.opt || 'notes') ? 'selected' : ''}>${k}</option>`).join('')}</select>` : ''}${p.type === 'ie-short' ? `<select data-setopt title="Loại"><option value="questions" ${p.opt !== 'sentences' ? 'selected' : ''}>Trả lời câu hỏi</option><option value="sentences" ${p.opt === 'sentences' ? 'selected' : ''}>Hoàn thành câu</option></select>` : ''}${p.limit !== undefined && /^ie-/.test(p.type) && T[p.type].code[0] === 'R' && ['boxwrite', 'write'].includes(T[p.type].kind) ? `<select data-setlimit title="Giới hạn số từ">${LIMITS.map(k => `<option ${k === (p.limit || 'ONE WORD ONLY') ? 'selected' : ''}>${k}</option>`).join('')}</select>` : ''}${p.type === 'ie-info' ? `<label style="display:inline-flex;align-items:center;gap:6px;font-size:14px">Số đoạn<input type="number" min="2" max="12" data-setn value="${+p.nlist || 6}" style="width:64px;min-height:38px"></label>` : ''}${T[p.type].kind === 'essay' ? `<label style="display:inline-flex;align-items:center;gap:6px;font-size:14px">Tối thiểu<input type="number" min="50" max="600" step="10" data-setmin value="${+p.min || 150}" style="width:80px;min-height:38px"> từ</label>` : ''}${SAMPLES[p.type] ? '<button type="button" class="btn" data-sample style="min-height:38px;padding:0 12px;font-size:13.5px">👁 Xem đề mẫu</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-pup ${cur === 0 ? 'disabled' : ''}>↑ Lên</button><button type="button" class="btn" data-pdown ${cur === state.length - 1 ? 'disabled' : ''}>↓ Xuống</button><button type="button" class="btn" data-pdel style="border-color:var(--red);color:var(--red)">Xóa phần</button></div>
       <label class="field"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">Câu yêu cầu ${p.auto !== false ? '<span class="tag ok" style="font-size:11.5px">Chuẩn · tự điền số câu</span>' : '<span class="tag sun" style="font-size:11.5px">Đã sửa tay</span><button type="button" class="btn" data-stdinstr style="min-height:30px;padding:0 10px;font-size:13px">↺ Dùng câu yêu cầu chuẩn</button>'}</span><textarea data-f="instr" rows="2">${esc(curInstr(p))}</textarea></label>`;
     const qcol = `<div class="bd-qcol"><div class="bd-colh">CÂU HỎI</div>${questions()}</div>`;
     if (p.type === 'arrange') return head + `<div class="bd-split"><div class="bd-pcol bd-arrcol"><div class="bd-colh">NGỮ LIỆU · CÁC Ý CẦN SẮP XẾP</div>${arrItems()}</div>${qcol}</div>`;
@@ -269,29 +354,32 @@ export function mount(root, init, { onChange } = {}) {
     const p = state[cur], st = starts()[cur];
     return p.qs.map((q, qi) => `<div class="bd-arr" data-qi="${qi}"><b>Câu ${st + qi}</b><textarea data-f="items" rows="${Math.max(4, q.text.split('\n').length + 1)}" placeholder="Mỗi ý một dòng, ví dụ:&#10;a. Minh: Hi, Lan! How was the volunteer trip?&#10;b. Lan: Hello, Minh! It was wonderful!&#10;c. Minh: That sounds like a meaningful experience!&#10;(Lá thư: có thể thêm dòng Dear… ở đầu, Sincerely… ở cuối)">${esc(q.text)}</textarea></div>`).join('') || '<p class="faint">Bấm ＋ Thêm câu ở khung bên phải.</p>';
   }
-  const rerenderQs = () => { const c = root.querySelector('.bd-qcol'); if (c) { c.innerHTML = '<div class="bd-colh">CÂU HỎI</div>' + questions(); } const ac = root.querySelector('.bd-arrcol'); if (ac) ac.innerHTML = '<div class="bd-colh">NGỮ LIỆU · CÁC Ý CẦN SẮP XẾP</div>' + arrItems(); root.querySelector('.bd-tabs').outerHTML = partTabs(); };
-  const renumberPassage = () => { const st = starts()[cur]; root.querySelectorAll('.passage .blk').forEach((s, k) => { s.textContent = `(${st + k})`; s.setAttribute('contenteditable', 'false'); }); };
+  const rerenderQs = keepBox => { const c = root.querySelector('.bd-qcol'); if (c) { const ed = keepBox && c.querySelector('.bd-boxed.bd-ed'); c.innerHTML = '<div class="bd-colh">CÂU HỎI</div>' + questions(); if (ed) c.querySelector('.bd-boxed.bd-ed').replaceWith(ed); } const ac = root.querySelector('.bd-arrcol'); if (ac) ac.innerHTML = '<div class="bd-colh">NGỮ LIỆU · CÁC Ý CẦN SẮP XẾP</div>' + arrItems(); root.querySelector('.bd-tabs').outerHTML = partTabs(); };
+  const renumberPassage = () => { const st = starts()[cur]; root.querySelectorAll('.passage .blk, .boxed .blk').forEach((s, k) => { s.textContent = `(${st + k})`; s.setAttribute('contenteditable', 'false'); }); };
   const syncBlanks = () => {
-    const p = state[cur], t = T[p.type]; if (!t.kind.startsWith('blank')) return;
-    const b = ((p.passage || '').match(/class="blk"/g) || []).length;
-    if (b > p.qs.length) { while (p.qs.length < b) p.qs.push(newQ(t.kind)); rerenderQs(); }
+    const p = state[cur], t = T[p.type]; if (!t.kind.startsWith('blank') && !BOXKIND(t.kind)) return;
+    const b = ((p[SRC(t)] || '').match(/class="blk"/g) || []).length;
+    if (b > p.qs.length) { while (p.qs.length < b) p.qs.push(newQ(t.kind, p.type)); rerenderQs(true); }
+    if (BOXKIND(t.kind) && b < p.qs.length) { p.qs.length = b; rerenderQs(true); }
     renumberPassage();
   };
 
   // ---- sự kiện ----
   root.addEventListener('mousedown', e => { if (e.target.closest('[data-cmd],.bd-tb button')) e.preventDefault(); });
   root.addEventListener('click', async e => {
-    const b = e.target.closest('button,[data-ans]'); if (!b) return;
+    const b = e.target.closest('button,[data-ans],[data-multi]'); if (!b) return;
     const p = state[cur], ds = b.dataset, qEl = b.closest('[data-qi]'), qi = qEl ? +qEl.dataset.qi : -1;
     if (ds.tab != null) { cur = +ds.tab; render(); return; }
     if (ds.stdinstr != null) { p.auto = true; render(); fire(); return; }
+    if (ds.img) { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; const host = ds.img === 'box' ? b.closest('.bd-ed').querySelector('.rt.ed') : b.closest('.bd-q').querySelector('[data-essay]');
+      inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { const url = await shrink(f); host.focus(); document.execCommand('insertHTML', false, `<img src="${url}" alt="">`); host.dispatchEvent(new Event('input', { bubbles: true })); } catch (er) { toast2('Chưa chèn được ảnh: ' + er.message); } }; inp.click(); return; }
     if (ds.pick) { pickSel = ds.pick; const pk = b.closest('.bd-pick'); pk.querySelectorAll('[data-pick]').forEach(x => x.classList.toggle('on', x === b)); pk.querySelector('#smpBox').innerHTML = sampleBox(pickSel); pk.querySelector('#smpUse').dataset.newtype = pickSel; return; }
     if (ds.sample != null) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="dialog" style="width:min(860px,100%);max-width:860px;max-height:86vh;overflow:auto">${sampleBox(p.type)}<button type="button" class="btn" data-x style="align-self:flex-end">Đóng</button></div>`; document.body.appendChild(m); m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-x]')) m.remove(); }); return; }
     if (ds.addpart != null) { root.querySelector('.bd-pickwrap').classList.remove('hide'); root.querySelector('.bd-pickwrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (ds.cancelpick != null) { root.querySelector('.bd-pickwrap').classList.add('hide'); return; }
     if (ds.newtype) { state.push(newPart(ds.newtype)); cur = state.length - 1; render(); fire(); return; }
     if (ds.cmd) {
-      const ed = root.querySelector('.passage'); if (document.activeElement !== ed && !ed.contains(document.getSelection().anchorNode)) ed.focus();
+      const ed = (b.closest('.bd-ed') && b.closest('.bd-ed').querySelector('.rt.ed')) || root.querySelector('.passage'); if (document.activeElement !== ed && !ed.contains(document.getSelection().anchorNode)) ed.focus();
       if (ds.cmd === 'blank') {
         const sel = getSelection(); let r = sel.rangeCount ? sel.getRangeAt(0) : null;
         if (!r || !ed.contains(r.startContainer)) { r = document.createRange(); r.selectNodeContents(ed.lastElementChild || ed); r.collapse(false); }
@@ -310,6 +398,8 @@ export function mount(root, init, { onChange } = {}) {
     if (ds.qadd != null) { p.qs.push(newQ(T[p.type].kind)); if (T[p.type].kind.startsWith('blank')) toast2('Nhớ chèn thêm chỗ trống trong đoạn văn cho câu mới.'); rerenderQs(); fire(); root.querySelector('.bd-q:last-of-type')?.scrollIntoView({ block: 'nearest' }); return; }
     if (qi < 0) return;
     const q = p.qs[qi];
+    if (ds.multi != null && qi >= 0) { const qq = p.qs[qi], v = +ds.multi; qq.multi = qq.multi || []; if (b.checked) { if (qq.multi.length >= 2) { b.checked = false; toast2('Chỉ chọn 2 đáp án.'); return; } qq.multi.push(v); } else qq.multi = qq.multi.filter(x => x !== v); b.closest('.bd-opt').classList.toggle('ok', b.checked); b.closest('.bd-q').classList.toggle('miss', qq.multi.length !== 2); fire(); return; }
+    if (ds.ans != null && b.closest('.bd-sel')) { const qq = p.qs[qi]; qq.ans = +ds.ans; b.closest('.bd-sel').querySelectorAll('.bd-chip').forEach((l, k) => l.classList.toggle('on', +l.querySelector('input').dataset.ans === qq.ans)); const el = b.closest('.bd-q'); el.classList.remove('miss'); el.querySelector('.tag.red')?.remove(); fire(); return; }
     if (ds.ans != null) { q.ans = +ds.ans; b.closest('.bd-q').querySelectorAll('.bd-opt').forEach((l, k) => l.classList.toggle('ok', k === q.ans)); const qq = b.closest('.bd-q'); qq.classList.remove('miss'); qq.querySelector('.tag.red')?.remove(); fire(); return; }
     if (ds.optadd != null && q.opts.length < 4) { q.opts.push(''); rerenderQs(); fire(); return; }
     if (ds.optdel != null && q.opts.length > 2) { q.opts.pop(); if (q.ans >= q.opts.length) q.ans = null; rerenderQs(); fire(); return; }
@@ -319,12 +409,16 @@ export function mount(root, init, { onChange } = {}) {
     if (ds.qdel != null) { if (!(await ask(`Xóa câu ${starts()[cur] + qi}?`, { danger: true, ok: 'Xóa câu' }))) return; p.qs.splice(qi, 1); rerenderQs(); renumberPassage(); fire(); return; }
   });
   root.addEventListener('change', async e => {
-    const so = e.target.closest('[data-setopt]'); if (so) { state[cur].opt = so.value; refreshInstr(); fire(); return; }
+    const so = e.target.closest('[data-setopt]'); if (so) { state[cur].opt = so.value; if (state[cur].type === 'ie-complete') render(); refreshInstr(); fire(); return; }
+    const sl = e.target.closest('[data-setlimit]'); if (sl) { state[cur].limit = sl.value; refreshInstr(); fire(); return; }
+    const sn = e.target.closest('[data-setn]'); if (sn) { state[cur].nlist = Math.max(2, Math.min(12, +sn.value || 6)); rerenderQs(); refreshInstr(); fire(); return; }
+    const sm = e.target.closest('[data-setmin]'); if (sm) { state[cur].min = +sm.value || 150; rerenderQs(); fire(); return; }
     const s = e.target.closest('[data-settype]'); if (!s) return;
     const p = state[cur], from = T[p.type], to = T[s.value];
     if (from.kind !== to.kind && p.qs.length && !(await ask('Đổi dạng bài?', { message: 'Cách nhập câu hỏi sẽ thay đổi. Nội dung câu hỏi được giữ lại nếu phù hợp.', ok: 'Đổi dạng bài', icon: 'warn' }))) { s.value = p.type; return; }
-    p.auto = true; p.opt = s.value === 'cloze' ? 'advertisement' : s.value === 'syn' ? 'CLOSEST' : '';
-    p.qs.forEach(q => { if (to.kind === 'tf') { q.opts = ['True', 'False']; if (q.ans > 1) q.ans = null; } else if ((to.kind === 'mcq' || to.kind.startsWith('blank') || to.kind === 'arrange') && !q.opts.length) q.opts = ['', '', '', '']; });
+    p.auto = true; const np = newPart(s.value); p.opt = np.opt; if (!p.list || !p.list.length) p.list = np.list; p.nlist = p.nlist || np.nlist; p.limit = p.limit || np.limit; p.min = np.min || p.min; p.box = p.box || '';
+    if (BOXKIND(to.kind) && !BOXKIND(from.kind)) p.qs = [];
+    p.qs.forEach(q => { if (to.kind === 'fixed3') { q.opts = FIXED[s.value]; if (q.ans > 2) q.ans = null; } else if (to.kind === 'multi') { while (q.opts.length < 5) q.opts.push(''); q.multi = q.multi || []; } else if (to.kind === 'match' || to.kind === 'boxmatch') q.opts = []; if (to.kind === 'tf') { q.opts = ['True', 'False']; if (q.ans > 1) q.ans = null; } else if ((to.kind === 'mcq' || to.kind.startsWith('blank') || to.kind === 'arrange') && !q.opts.length) q.opts = ['', '', '', '']; });
     if (!to.passage) p.passage = '';
     p.type = s.value; render(); fire();
   });
@@ -333,7 +427,9 @@ export function mount(root, init, { onChange } = {}) {
     const p = state[cur], f = el.dataset.f, qEl = el.closest('[data-qi]'), q = qEl ? p.qs[+qEl.dataset.qi] : null;
     if (f === 'instr') { p.instr = el.value; if (p.auto !== false) { p.auto = false; const tg = el.closest('label').querySelector('.tag'); if (tg) { tg.className = 'tag sun'; tg.textContent = 'Đã sửa tay'; } } }
     else if (f === 'passage') { p.passage = clean(el.innerHTML, true); syncBlanks(); }
-    else if (f === 'text') q.text = clean(el.innerHTML);
+    else if (f === 'box') { p.box = clean(el.innerHTML, true); syncBlanks(); }
+    else if (f === 'list') { p.list = el.value.split('\n').map(x => x.trim()); while (p.list.length && !p.list[p.list.length - 1]) p.list.pop(); const lb = labels(p); el.parentElement.querySelector('.faint:last-child').textContent = lb.length ? 'Nhãn: ' + lb.join(', ') : ''; p.qs.forEach(q => { if (q.ans != null && q.ans >= lb.length) q.ans = null; }); clearTimeout(listT); listT = setTimeout(() => { const qc = root.querySelector('.bd-qcol'); const keep = document.activeElement; rerenderQs(true); if (keep && keep.dataset.f === 'list') { const ta = root.querySelector('textarea[data-f="list"]'); if (ta && ta !== keep) { ta.value = keep.value; ta.focus(); ta.setSelectionRange(keep.selectionStart, keep.selectionEnd); } } refreshInstr(); }, 700); }
+    else if (f === 'text') q.text = clean(el.innerHTML, el.hasAttribute('data-essay'));
     else if (f.startsWith('opt-')) q.opts[+f.slice(4)] = clean(el.innerHTML);
     else if (f === 'items') q.text = el.value;
     else if (f === 'kw') q.kw = el.value.trim().toUpperCase();
@@ -347,14 +443,19 @@ export function mount(root, init, { onChange } = {}) {
   root.addEventListener('paste', e => {
     const el = e.target.closest('.rt'); if (!el) return;
     e.preventDefault();
+    const img = [...(e.clipboardData.files || [])].find(f => /^image\//.test(f.type));
+    if (img && (el.classList.contains('boxed') || el.hasAttribute('data-essay'))) { shrink(img).then(u => { document.execCommand('insertHTML', false, `<img src="${u}" alt="">`); el.dispatchEvent(new Event('input', { bubbles: true })); }, er => toast2('Chưa dán được ảnh: ' + er.message)); return; }
     const html = e.clipboardData.getData('text/html'), txt = e.clipboardData.getData('text/plain');
-    const block = el.classList.contains('passage');
+    const block = el.classList.contains('passage') || el.classList.contains('boxed') || el.hasAttribute('data-essay');
     let ins = html ? clean(html, block) : block ? txt.split(/\r?\n/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('') : esc(txt).replace(/\r?\n/g, el.hasAttribute('data-one') ? ' ' : '<br>');
     if (el.hasAttribute('data-one')) ins = ins.replace(/<br>/g, ' ');
     if (block) ins = blankify(ins).replace(/<span class="blk"><\/span>/g, '<span class="blk" contenteditable="false">(?)</span>');
     document.execCommand('insertHTML', false, ins);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
+  let listT = null;
+  // thu nhỏ ảnh (tối đa 1400px, JPEG/WebP) để lưu gọn trong đề
+  const shrink = f => new Promise((ok, no) => { if (!/^image\//.test(f.type)) return no(new Error('không phải file ảnh')); const im = new Image(); im.onload = () => { const k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); let u = c.toDataURL('image/webp', 0.82); if (!/^data:image\/webp/.test(u)) u = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(im.src); if (u.length > 900000) return no(new Error('ảnh quá lớn, hãy cắt nhỏ ảnh')); ok(u); }; im.onerror = () => no(new Error('không đọc được ảnh')); im.src = URL.createObjectURL(f); });
   const toast2 = m => { const t = document.getElementById('toast') || document.querySelector('.toast'); if (window.__toast) window.__toast(m); else if (t) { t.textContent = m; } };
 
   // thanh B I U nổi phía trên ô đang soạn (câu hỏi, phương án)
