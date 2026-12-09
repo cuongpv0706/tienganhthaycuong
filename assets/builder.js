@@ -164,7 +164,7 @@ export function fromParts(parts) {
     const opt2 = /^ie-/.test(type) ? (p.opt || (type === 'ie-complete' ? 'notes' : '')) : opt;
     const auto2 = /^ie-/.test(type) ? (p.auto !== undefined ? p.auto : !ins || ins === stdInstr({ type, opt: opt2, ...ex, qs: p.qs })) : auto;
     return {
-      type, opt: opt2, auto: auto2, ...ex, box: BOXKIND(t.kind) ? unbox(p.box) : '', instr: ins || stdInstr({ type, opt }), passage: t.passage ? (BOXKIND(t.kind) || t.kind === 'match' || t.kind === 'multi' || t.kind === 'fixed3' ? p.passage || '' : blankify(p.passage)) : '',
+      type, opt: opt2, auto: auto2, same: !!p.same, ...ex, box: BOXKIND(t.kind) ? unbox(p.box) : '', instr: ins || stdInstr({ type, opt }), passage: t.passage ? (BOXKIND(t.kind) || t.kind === 'match' || t.kind === 'multi' || t.kind === 'fixed3' ? p.passage || '' : blankify(p.passage)) : '',
       qs: p.qs.map(q => {
         const meta = q[4] || {}, x = { text: q[0] || '', opts: [...(q[1] || [])], ans: Array.isArray(q[2]) ? null : q[2], exp: plain(q[3] || ''), answers: Array.isArray(q[2]) ? [...q[2]] : [], stem: meta.stem || '', kw: meta.kw || '' };
         if (t.kind === 'blank' || t.kind === 'blank-write' || BOXKIND(t.kind)) x.text = '';
@@ -191,11 +191,11 @@ export function toParts(state) {
   let n = 0;
   return state.map((p, pi) => {
     const t = T[p.type], start = n + 1; n += p.qs.length;
-    let k = 0; const passage = t.passage ? (BOXKIND(t.kind) ? p.passage || '' : (p.passage || '').replace(/<span class="blk"><\/span>/g, () => `(${start + k++}) _______`)) : '';
+    let k = 0; const passage = p.same ? '' : t.passage ? (BOXKIND(t.kind) ? p.passage || '' : (p.passage || '').replace(/<span class="blk"><\/span>/g, () => `(${start + k++}) _______`)) : '';
     const lb = labels(p), listBox = (t.kind === 'match' || t.kind === 'boxmatch') && p.type !== 'ie-info' ? `<div class="mlist"><b>${p.type === 'ie-head' ? 'List of Headings' : p.type === 'ie-feat' ? 'List of People' : p.type === 'ie-sumlist' ? '' : ''}</b>${(p.list || []).map((x, i) => `<div><b>${lb[i]}</b><span>${esc(x)}</span></div>`).join('')}</div>` : '';
     let kb = 0; const box = BOXKIND(t.kind) ? (p.box || '').replace(/<span class="blk"><\/span>/g, () => `<b class="gap">(${start + kb++})</b> ________`) : '';
     return {
-      name: `Phần ${pi + 1}`, topic: t.name, type: p.type, opt: p.opt || '', list: p.list || [], nlist: p.nlist || '', limit: p.limit || '', min: p.min || '', box: (t.kind === 'boxmatch' ? box + listBox : t.kind === 'match' ? listBox : box) || undefined, instr: esc(p.auto !== false ? stdInstr(p, start, start + p.qs.length - 1) : p.instr), passage,
+      name: `Phần ${pi + 1}`, topic: t.name, type: p.type, same: p.same ? 1 : undefined, opt: p.opt || '', list: p.list || [], nlist: p.nlist || '', limit: p.limit || '', min: p.min || '', box: (t.kind === 'boxmatch' ? box + listBox : t.kind === 'match' ? listBox : box) || undefined, instr: esc(p.auto !== false ? stdInstr(p, start, start + p.qs.length - 1) : p.instr), passage,
       qs: p.qs.map((q, qi) => {
         const num = start + qi, exp = esc(q.exp || '');
         if (t.kind === 'blank') return [`(${num})`, q.opts.map(o => o || ''), q.ans ?? null, exp];
@@ -220,7 +220,7 @@ export function validate(state) {
   state.forEach((p, pi) => {
     const t = T[p.type], start = n + 1; n += p.qs.length; total += p.qs.length;
     if (!p.qs.length) errs.push({ pi, msg: `Phần ${pi + 1}: chưa có câu hỏi.` });
-    if (t.passage && !plain(p.passage).trim()) errs.push({ pi, msg: `Phần ${pi + 1}: chưa có đoạn văn (ngữ liệu).` });
+    if (t.passage && !p.same && !plain(p.passage).trim()) errs.push({ pi, msg: `Phần ${pi + 1}: chưa có đoạn văn (ngữ liệu).` });
     if (t.kind.startsWith('blank') || BOXKIND(t.kind)) { const b = ((p[SRC(t)] || '').match(/class="blk"/g) || []).length; if (b !== p.qs.length) errs.push({ pi, msg: `Phần ${pi + 1}: ${BOXKIND(t.kind) ? 'khung tóm tắt / ghi chú' : 'đoạn văn'} có ${b} chỗ trống nhưng có ${p.qs.length} câu.` }); }
     if ((t.kind === 'match' || t.kind === 'boxmatch') && p.type !== 'ie-info' && (p.list || []).filter(x => x.trim()).length < 2) errs.push({ pi, msg: `Phần ${pi + 1}: danh sách lựa chọn cần ít nhất 2 mục.` });
     p.qs.forEach((q, qi) => {
@@ -277,7 +277,7 @@ export function mount(root, init, { onChange } = {}) {
 
   function partTabs() {
     const st = starts();
-    return `<div class="bd-tabs">${state.map((p, i) => `<button type="button" class="chip ${i === cur ? 'on' : ''}" data-tab="${i}"><b>Phần ${i + 1}</b> · ${esc(T[p.type].name)} <small>(${p.qs.length ? `câu ${st[i]}–${st[i] + p.qs.length - 1}` : 'chưa có câu'})</small></button>`).join('')}<button type="button" class="chip add" data-addpart>＋ Thêm phần</button></div>`;
+    return `<div class="bd-tabs">${state.map((p, i) => `<button type="button" class="chip ${i === cur ? 'on' : ''}" data-tab="${i}"><b>Phần ${i + 1}</b>${p.same ? ' ↳' : ''} · ${esc(T[p.type].name)} <small>(${p.qs.length ? `câu ${st[i]}–${st[i] + p.qs.length - 1}` : 'chưa có câu'})</small></button>`).join('')}<button type="button" class="chip add" data-addpart>＋ Thêm phần</button></div>`;
   }
   let pickSel = 'cloze';
   const sampleBox = key => { const t = T[key]; return `<div class="smp"><div class="smp-h"><b>Dạng ${t.code}. ${esc(t.en)} <span style="font-weight:600;color:var(--mute)">– ${esc(t.vi)}</span></b>${t.passage ? '<span class="tag">Có đoạn văn</span>' : ''}${t.kind === 'write' || t.kind === 'boxwrite' ? '<span class="tag sun">Tự luận: học sinh gõ đáp án</span>' : ''}${t.kind === 'essay' ? '<span class="tag sun">Giáo viên chấm</span>' : ''}</div><p class="smp-i">${esc(stdInstr({ type: key, opt: key === 'syn' ? 'OPPOSITE' : key === 'ie-complete' ? 'notes' : '', list: ['', '', '', '', ''], nlist: 6, qs: [1, 2, 3, 4, 5, 6] }, 1, 2))}</p>${SAMPLES[key] || ''}</div>`; };
@@ -338,7 +338,10 @@ export function mount(root, init, { onChange } = {}) {
     const qcol = `<div class="bd-qcol"><div class="bd-colh">CÂU HỎI</div>${questions()}</div>`;
     if (p.type === 'arrange') return head + `<div class="bd-split"><div class="bd-pcol bd-arrcol"><div class="bd-colh">NGỮ LIỆU · CÁC Ý CẦN SẮP XẾP</div>${arrItems()}</div>${qcol}</div>`;
     if (!t.passage) return head + qcol;
-    return head + `<div class="bd-split"><div class="bd-pcol"><div class="bd-colh">ĐOẠN VĂN (NGỮ LIỆU)</div>
+    const canShare = t.group === 'ir' && cur > 0 && T[state[cur - 1].type].group === 'ir';
+    const shareBox = canShare ? `<label class="bd-share"><input type="checkbox" data-same ${p.same ? 'checked' : ''}> Dùng chung bài đọc với phần trước <small class="faint">(một bài đọc có nhiều dạng câu hỏi)</small></label>` : '';
+    if (p.same && canShare) { let j = cur - 1; while (j > 0 && state[j].same) j--; return head + shareBox + `<div class="bd-split"><div class="bd-pcol"><div class="bd-colh">BÀI ĐỌC (DÙNG CHUNG VỚI PHẦN ${j + 1})</div><div class="faint" style="font-size:12.5px">Muốn sửa bài đọc, vào Phần ${j + 1}. Bỏ dấu tích ở trên nếu phần này có bài đọc riêng.</div><div class="rt passage shared">${state[j].passage || '<i class="faint">(Phần ' + (j + 1) + ' chưa có bài đọc)</i>'}</div></div>${qcol}</div>`; }
+    return head + shareBox + `<div class="bd-split"><div class="bd-pcol"><div class="bd-colh">${t.group === 'ir' ? 'BÀI ĐỌC (READING PASSAGE)' : 'ĐOẠN VĂN (NGỮ LIỆU)'}</div>
       <div class="bd-tb"><button type="button" data-cmd="bold" title="In đậm (Ctrl+B)"><b>B</b></button><button type="button" data-cmd="italic" title="In nghiêng (Ctrl+I)"><i>I</i></button><button type="button" data-cmd="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button><button type="button" data-cmd="h3">Tiêu đề</button><button type="button" data-cmd="p">Đoạn thường</button>${t.kind.startsWith('blank') ? '<button type="button" data-cmd="blank" class="hl">＋ Chèn chỗ trống</button>' : ''}</div>
       <div class="faint" style="font-size:12px">Web tự lùi đầu dòng và căn đều hai bên khi hiển thị cho học sinh.</div>
       <div class="rt passage" contenteditable="true" data-f="passage" data-ph="Dán hoặc gõ đoạn văn vào đây…${t.kind.startsWith('blank') ? ' Đặt con trỏ ở chỗ cần để trống rồi bấm ＋ Chèn chỗ trống.' : ''}">${numberBlanks(p.passage, starts()[cur])}</div></div>${qcol}</div>`;
@@ -377,7 +380,7 @@ export function mount(root, init, { onChange } = {}) {
     if (ds.sample != null) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="dialog" style="width:min(860px,100%);max-width:860px;max-height:86vh;overflow:auto">${sampleBox(p.type)}<button type="button" class="btn" data-x style="align-self:flex-end">Đóng</button></div>`; document.body.appendChild(m); m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-x]')) m.remove(); }); return; }
     if (ds.addpart != null) { root.querySelector('.bd-pickwrap').classList.remove('hide'); root.querySelector('.bd-pickwrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (ds.cancelpick != null) { root.querySelector('.bd-pickwrap').classList.add('hide'); return; }
-    if (ds.newtype) { state.push(newPart(ds.newtype)); cur = state.length - 1; render(); fire(); return; }
+    if (ds.newtype) { const np = newPart(ds.newtype), last = state[state.length - 1]; if (T[ds.newtype].group === 'ir' && last && T[last.type].group === 'ir') np.same = true; state.push(np); cur = state.length - 1; render(); fire(); return; }
     if (ds.cmd) {
       const ed = (b.closest('.bd-ed') && b.closest('.bd-ed').querySelector('.rt.ed')) || root.querySelector('.passage'); if (document.activeElement !== ed && !ed.contains(document.getSelection().anchorNode)) ed.focus();
       if (ds.cmd === 'blank') {
@@ -412,6 +415,7 @@ export function mount(root, init, { onChange } = {}) {
     const so = e.target.closest('[data-setopt]'); if (so) { state[cur].opt = so.value; if (state[cur].type === 'ie-complete') render(); refreshInstr(); fire(); return; }
     const sl = e.target.closest('[data-setlimit]'); if (sl) { state[cur].limit = sl.value; refreshInstr(); fire(); return; }
     const sn = e.target.closest('[data-setn]'); if (sn) { state[cur].nlist = Math.max(2, Math.min(12, +sn.value || 6)); rerenderQs(); refreshInstr(); fire(); return; }
+    const sa = e.target.closest('[data-same]'); if (sa) { state[cur].same = sa.checked; if (!sa.checked) state[cur].passage = state[cur].passage || ''; render(); fire(); return; }
     const sm = e.target.closest('[data-setmin]'); if (sm) { state[cur].min = +sm.value || 150; rerenderQs(); fire(); return; }
     const s = e.target.closest('[data-settype]'); if (!s) return;
     const p = state[cur], from = T[p.type], to = T[s.value];

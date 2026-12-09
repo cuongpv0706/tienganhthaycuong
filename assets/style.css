@@ -271,3 +271,6 @@ html[data-theme=dark] .smp-pass{background:#2A2614;border-color:#4A4220}
 .bd-sel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.bd-sel>span{font-size:13.5px;color:var(--mute);margin-right:4px}
 .bd-chip{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:36px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700;color:var(--navy);background:var(--card)}
 .bd-chip input{position:absolute;opacity:0;pointer-events:none}.bd-chip.on{background:var(--ok);border-color:var(--ok);color:#fff}
+
+.bd-share{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:4px 0 10px;border-radius:12px;background:var(--soft);font-weight:700;color:var(--navy);cursor:pointer}
+.bd-share input{width:18px;height:18px}.rt.passage.shared{background:var(--bg);opacity:.9}

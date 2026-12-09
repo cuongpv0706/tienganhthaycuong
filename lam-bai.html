@@ -61,6 +61,7 @@ html[data-theme=dark] *{scrollbar-color:#2E3B5A transparent}html[data-theme=dark
 .efb{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--ok);color:var(--okT)}.efb.muted{background:var(--soft);color:var(--mute)}
 .eprompt{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}.eprompt>b{color:var(--navyT)}.eprompt img{max-width:100%;height:auto;border-radius:8px;margin:8px 0}
 .essay .etx{min-height:calc(100vh - 330px)}
+.qgrp{margin-bottom:22px}.qgh{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:8px;background:var(--navy);color:#fff;font-weight:800;font-size:.85em}
 </style>
 </head>
 <body>
@@ -250,6 +251,9 @@ const Q=[];P.forEach((p,pi)=>p.qs.forEach(q=>{const m=q[4]||{};Q.push({pi,text:q
 const LT=i=>'ABCDEFGHIJ'[i]||'?',GR=()=>Q.filter(q=>q.k!=='essay');   /* GR: các câu được chấm tự động (bài viết do giáo viên chấm) */
 const WC=t=>(String(t||'').trim().match(/[A-Za-zÀ-ỹ0-9'’-]+/g)||[]).length;
 window.__Q=()=>Q;
+/* Màn hình (V): các phần dùng chung một bài đọc (IELTS: 1 bài đọc, nhiều dạng câu hỏi) gộp thành một màn hình */
+const V=[],VOF=[];P.forEach((p,pi)=>{if(p.same&&V.length&&!p.passage){V[V.length-1].parts.push(pi)}else V.push({parts:[pi],passage:p.passage||''});VOF[pi]=V.length-1});
+V.forEach((v,i)=>{const qs=Q.filter(q=>v.parts.includes(q.pi));v.qa=qs.length?qs[0].n:0;v.qb=qs.length?qs[qs.length-1].n:0;v.name=v.parts.length>1||/^ie-/.test(P[v.parts[0]].type||'')?(v.passage?'Passage '+(V.slice(0,i+1).filter(x=>x.passage).length):P[v.parts[0]].name):P[v.parts[0]].name});
 /* câu tự luận: so khớp không phân biệt hoa thường, dấu câu, dạng viết tắt (haven't = have not) */
 const NORM=s=>String(s||'').replace(/<[^>]+>/g,'').toLowerCase().replace(/[’‘`´]/g,"'").replace(/\bwon't\b/g,'will not').replace(/\bcan't\b/g,'can not').replace(/\bcannot\b/g,'can not').replace(/\bshan't\b/g,'shall not').replace(/n't\b/g,' not').replace(/'re\b/g,' are').replace(/'ve\b/g,' have').replace(/'ll\b/g,' will').replace(/'m\b/g,' am').replace(/[.,!?;:"“”()\[\]…]/g,' ').replace(/\s+/g,' ').trim();
 const ARR=q=>!q.w&&/<br>/i.test(q.text)&&q.text.split(/<br\s*\/?>/i).filter(l=>/^\s*[a-e]\s*[.)]\s/.test(l.replace(/<[^>]+>/g,''))).length>=2;
@@ -280,16 +284,18 @@ function violate(why){if(!inThi())return;const now=Date.now();if(now-(S.lastV||0
  if(S.leave>MAXLEAVE){$('guard').classList.add('hide');toast('Em đã rời bài quá '+MAXLEAVE+' lần. Bài được tự động nộp.');submit();return}
  $('gTitle').textContent=`Cảnh báo lần ${S.leave}/${MAXLEAVE}: em vừa ${why}`;$('gBody').textContent=S.leave<MAXLEAVE?`Còn ${MAXLEAVE-S.leave} lần nữa. Nếu rời bài quá ${MAXLEAVE} lần, bài thi sẽ tự động nộp.`:`Đây là lần cuối. Nếu rời bài thêm một lần nữa, bài thi sẽ tự động nộp.`;$('guard').classList.remove('hide')}
 function render(){
- const p=P[S.part];
- $('tabs').innerHTML=P.map((x,i)=>`<button type="button" class="tab${i===S.part?' on':''}" data-part="${i}">${x.name} (${x.qs.length})</button>`).join('')+(S.review?`<div class="filters">${[['all','Tất cả'],['wrong','Câu sai, bỏ trống'],['right','Câu đúng']].map(f=>`<button type="button" class="tab${S.filter===f[0]?' on':''}" data-filter="${f[0]}">${f[1]}</button>`).join('')}</div>`:'');
- const pq=Q.filter(q=>q.pi===S.part),arrPart=!p.passage&&pq.length&&pq.every(ARR),essPart=!p.passage&&pq.length&&pq.every(q=>q.k==='essay');S.essPart=essPart;
+ const v=V[S.part],p=Object.assign({},P[v.parts[0]],{passage:v.passage});
+ $('tabs').innerHTML=V.map((x,i)=>`<button type="button" class="tab${i===S.part?' on':''}" data-part="${i}">${x.name} (${x.parts.length>1||x.name.startsWith('Passage')?'câu '+x.qa+'–'+x.qb:x.qb-x.qa+1})</button>`).join('')+(S.review?`<div class="filters">${[['all','Tất cả'],['wrong','Câu sai, bỏ trống'],['right','Câu đúng']].map(f=>`<button type="button" class="tab${S.filter===f[0]?' on':''}" data-filter="${f[0]}">${f[1]}</button>`).join('')}</div>`:'');
+ const pq=Q.filter(q=>v.parts.includes(q.pi)),arrPart=!p.passage&&pq.length&&pq.every(ARR),essPart=!p.passage&&pq.length&&pq.every(q=>q.k==='essay');S.essPart=essPart;
  $('left').innerHTML=essPart?`<div class="paper" lang="en">${pq.map(q=>`<div class="eprompt"><b>${pq.length>1?'Câu '+q.n:'Đề bài'}</b><div data-hk="t${q.n}">${q.text}</div></div>`).join('')}</div>`:arrPart?`<div class="paper" lang="en">${pq.map(q=>`<div class="arr${S.mode==='day'&&S.cur===q.n-1?' cur':''}" id="arr${q.n}"><b>Câu ${q.n}</b><div data-hk="a${q.n}">${q.text.split(/<br\s*\/?>/i).map(l=>`<p>${l}</p>`).join('')}</div></div>`).join('')}</div>`
   :`<div class="paper" lang="en" data-hk="p${S.part}">${p.passage||'<p class="instr" style="color:var(--mute)">Phần này không có ngữ liệu. Em làm trực tiếp ở khung câu hỏi bên phải.</p>'}</div>`;
  S.arrPart=arrPart;
  const day=S.mode==='day';
- $('qTools').innerHTML=(day?`<button class="sm" type="button" id="tPrev">◀ Câu trước</button><button class="sm" type="button" id="tNext">Câu sau ▶</button><button class="sm" type="button" id="tWb">🖍 Bảng trắng</button><button class="sm" type="button" id="tAll">Hiện tất cả đáp án</button>`:'')+`<button class="sm" type="button" id="pPrev" ${S.part?'':'disabled'}>← Phần trước</button><button class="sm" type="button" id="pNext" ${S.part<P.length-1?'':'disabled'}>Phần sau →</button>`;
- const qs=Q.filter(q=>q.pi===S.part).filter(q=>{if(!S.review||S.filter==='all')return true;const r=OK(q);return S.filter==='right'?r:!r});
- $('right').innerHTML=`<div class="paper"><p class="instr">${p.instr}</p>${p.box?`<div class="box" lang="en" data-hk="b${S.part}">${p.box}</div>`:''}${qs.map(qHtml).join('')||'<p class="note">Không có câu nào trong bộ lọc này.</p>'}</div>`;
+ $('qTools').innerHTML=(day?`<button class="sm" type="button" id="tPrev">◀ Câu trước</button><button class="sm" type="button" id="tNext">Câu sau ▶</button><button class="sm" type="button" id="tWb">🖍 Bảng trắng</button><button class="sm" type="button" id="tAll">Hiện tất cả đáp án</button>`:'')+`<button class="sm" type="button" id="pPrev" ${S.part?'':'disabled'}>← Phần trước</button><button class="sm" type="button" id="pNext" ${S.part<V.length-1?'':'disabled'}>Phần sau →</button>`;
+ const flt=q=>{if(!S.review||S.filter==='all')return true;const r=OK(q);return S.filter==='right'?r:!r};
+ const blocks=v.parts.map(pi=>{const pp=P[pi],qs=Q.filter(q=>q.pi===pi).filter(flt),all=Q.filter(q=>q.pi===pi);if(!qs.length&&S.review&&S.filter!=='all')return '';
+  return `<section class="qgrp">${v.parts.length>1?`<div class="qgh">Questions ${all[0].n}${all.length>1?'–'+all[all.length-1].n:''}</div>`:''}<p class="instr">${pp.instr}</p>${pp.box?`<div class="box" lang="en" data-hk="b${pi}">${pp.box}</div>`:''}${qs.map(qHtml).join('')}</section>`}).join('');
+ $('right').innerHTML=`<div class="paper">${blocks||'<p class="note">Không có câu nào trong bộ lọc này.</p>'}</div>`;
  cells();hl()}
 function wHtml(q,day,reveal){const v=S.a[q.n]||'';
  const inp=day?'<span class="wline"></span>':reveal?`<span class="wans ${OK(q)?'ok':'no'}">${v.trim()?esc(v):'(bỏ trống)'}</span>`:`<textarea class="winp" data-w="${q.n}" rows="2" placeholder="Viết câu trả lời…" ${S.review?'disabled':''}>${esc(v)}</textarea>`;
@@ -313,7 +319,7 @@ function cells(){const rv=S.review,day=S.mode==='day';
  $('legend').innerHTML=rv?'<span style="--c:#1E6B34">Đúng</span><span style="--c:#D3141C">Sai, bỏ trống</span>':day?'<span style="--c:#12357F">Đang giảng</span>':'<span style="--c:#12357F">Đã làm</span><span style="--c:#C9D3E6">Chưa làm</span><span style="--c:#D3141C">Xem lại</span>';
  $('cells').innerHTML=Q.map(q=>{let c='';if(rv)c=q.k==='essay'?(BL(q)?'':' a'):OK(q)?' ok':' no';else if(day)c=S.cur===q.n-1?' a':'';else if(S.f[q.n])c=' f';else if(!BL(q))c=' a';
   return `<button type="button" class="cell${c}${day&&S.cur===q.n-1?' cur':''}" data-go="${q.n}" aria-label="Câu ${q.n}">${q.n}</button>`}).join('')}
-function go(n){const q=Q[n-1];S.cur=n-1;if(q.pi!==S.part){S.part=q.pi}render();const el=$('q'+n);el&&el.scrollIntoView({block:'center',behavior:'smooth'})}
+function go(n){const q=Q[n-1];S.cur=n-1;if(VOF[q.pi]!==S.part){S.part=VOF[q.pi]}render();const el=$('q'+n);el&&el.scrollIntoView({block:'center',behavior:'smooth'})}
 function submit(){
  if(window.__serverGrade&&S.mode==='thi'&&!S.graded){if(S.grading)return;S.grading=true;toast('Đang nộp bài và chấm điểm…');
   const ans={};Q.forEach(q=>{const v=S.a[q.n];if(v!=null&&v!=='')ans[q.n]=v});
@@ -450,7 +456,7 @@ addEventListener('pointerup',()=>drawing=false);
 document.querySelectorAll('.wbt [data-c]').forEach(b=>b.onclick=()=>{pen=b.dataset.c;document.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b))});
 $('wbClr').onclick=()=>cx.clearRect(0,0,cv.width,cv.height);$('wbClose').onclick=()=>$('wb').classList.add('hide');
 hdr();
-if(EXAM){$('stT').textContent=TITLE;$('stL').textContent=Q.length+' câu, '+P.length+' phần, '+(DUR/60)+' phút. Chọn cách em muốn làm bài.'}
+if(EXAM){$('stT').textContent=TITLE;$('stL').textContent=Q.length+' câu, '+V.length+' phần, '+(DUR/60)+' phút. Chọn cách em muốn làm bài.'}
 };
 </script>
 <script type="module">
