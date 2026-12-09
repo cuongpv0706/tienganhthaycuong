@@ -75,7 +75,11 @@ export function grade(parts, answers) {
       let ok = false;
       if (meta.essay) { detail[n] = { ok: false, essay: true, ans: [], exp: q[3] || '' }; return; }   // bài viết: giáo viên chấm
       total++; pt++;
-      if (meta.multi) { const x = Array.isArray(a) ? a.map(Number).sort((u, v) => u - v).join() : '', y = Array.isArray(q[2]) ? q[2].map(Number).sort((u, v) => u - v).join() : '#'; ok = !!x && x === y; }
+      if (meta.multi) {   // "Choose TWO letters": 2 câu liền nhau, mỗi lựa chọn đúng (không trùng nhau) được 1 điểm
+        const A = Array.isArray(q[2]) ? q[2].map(Number) : [];
+        if (Array.isArray(a)) ok = a.length === A.length && [...a].map(Number).sort().join() === [...A].sort().join();
+        else ok = a !== undefined && a !== null && a !== '' && A.includes(+a) && !(meta.pair === 1 && +answers[n - 1] === +a);
+      }
       else if (meta.w) {
         const v = String(a ?? '').trim();
         if (v) { const x = NORM(v), y = NORM((meta.stem ? meta.stem + ' ' : '') + v); ok = (q[2] || []).some(t => [t.replace(/\([^)]*\)/g, ' '), t.replace(/[()]/g, ' ')].some(c => { const z = NORM(c); return z === x || z === y; })); }

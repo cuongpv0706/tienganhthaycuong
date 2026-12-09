@@ -50,6 +50,8 @@ const NUMW = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'ei
 const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv'];
 /** Nhãn của danh sách lựa chọn: A, B, C… (tiêu đề đoạn: i, ii, iii…) */
 export const labels = p => { const n = p.type === 'ie-info' ? (+p.nlist || 6) : (p.list || []).length; return Array.from({ length: n }, (_, i) => p.type === 'ie-head' ? ROMAN[i] || String(i + 1) : String.fromCharCode(65 + i)); };
+export const W2 = p => T[p.type] && T[p.type].kind === 'multi' ? 2 : 1;          // số câu một mục chiếm
+export const QN = p => p.qs.length * W2(p);                                          // tổng số câu của phần
 const BOXKIND = k => k === 'boxmatch' || k === 'boxwrite';
 const SRC = t => BOXKIND(t.kind) ? 'box' : 'passage';   // chỗ trống nằm ở đâu
 TYPES.forEach(t => { const m = t.name.match(/^(.*?)\s*\((.*)\)\s*$/); t.en = m ? m[1] : t.name; t.vi = m ? m[2] : ''; });
@@ -165,7 +167,7 @@ export function fromParts(parts) {
     const auto2 = /^ie-/.test(type) ? (p.auto !== undefined ? p.auto : !ins || ins === stdInstr({ type, opt: opt2, ...ex, qs: p.qs })) : auto;
     return {
       type, opt: opt2, auto: auto2, same: !!p.same, ...ex, box: BOXKIND(t.kind) ? unbox(p.box) : '', instr: ins || stdInstr({ type, opt }), passage: t.passage ? (BOXKIND(t.kind) || t.kind === 'match' || t.kind === 'multi' || t.kind === 'fixed3' ? p.passage || '' : blankify(p.passage)) : '',
-      qs: p.qs.map(q => {
+      qs: p.qs.filter(q => !(q[4] && q[4].multi && q[4].pair === 1)).map(q => {
         const meta = q[4] || {}, x = { text: q[0] || '', opts: [...(q[1] || [])], ans: Array.isArray(q[2]) ? null : q[2], exp: plain(q[3] || ''), answers: Array.isArray(q[2]) ? [...q[2]] : [], stem: meta.stem || '', kw: meta.kw || '' };
         if (t.kind === 'blank' || t.kind === 'blank-write' || BOXKIND(t.kind)) x.text = '';
         if (t.kind === 'multi') { x.ans = null; x.multi = Array.isArray(q[2]) ? q[2].map(Number) : []; x.answers = []; }
@@ -190,16 +192,16 @@ export const newPart = type => { const t = T[type], k = t.kind; return { type, o
 export function toParts(state) {
   let n = 0;
   return state.map((p, pi) => {
-    const t = T[p.type], start = n + 1; n += p.qs.length;
+    const t = T[p.type], start = n + 1; n += QN(p);
     let k = 0; const passage = p.same ? '' : t.passage ? (BOXKIND(t.kind) ? p.passage || '' : (p.passage || '').replace(/<span class="blk"><\/span>/g, () => `(${start + k++}) _______`)) : '';
     const lb = labels(p), listBox = (t.kind === 'match' || t.kind === 'boxmatch') && p.type !== 'ie-info' ? `<div class="mlist"><b>${p.type === 'ie-head' ? 'List of Headings' : p.type === 'ie-feat' ? 'List of People' : p.type === 'ie-sumlist' ? '' : ''}</b>${(p.list || []).map((x, i) => `<div><b>${lb[i]}</b><span>${esc(x)}</span></div>`).join('')}</div>` : '';
     let kb = 0; const box = BOXKIND(t.kind) ? (p.box || '').replace(/<span class="blk"><\/span>/g, () => `<b class="gap">(${start + kb++})</b> ________`) : '';
     return {
-      name: `Phần ${pi + 1}`, topic: t.name, type: p.type, same: p.same ? 1 : undefined, opt: p.opt || '', list: p.list || [], nlist: p.nlist || '', limit: p.limit || '', min: p.min || '', box: (t.kind === 'boxmatch' ? box + listBox : t.kind === 'match' ? listBox : box) || undefined, instr: esc(p.auto !== false ? stdInstr(p, start, start + p.qs.length - 1) : p.instr), passage,
+      name: `Phần ${pi + 1}`, topic: t.name, type: p.type, same: p.same ? 1 : undefined, opt: p.opt || '', list: p.list || [], nlist: p.nlist || '', limit: p.limit || '', min: p.min || '', box: (t.kind === 'boxmatch' ? box + listBox : t.kind === 'match' ? listBox : box) || undefined, instr: esc(p.auto !== false ? stdInstr(p, start, start + QN(p) - 1) : p.instr), passage,
       qs: p.qs.map((q, qi) => {
-        const num = start + qi, exp = esc(q.exp || '');
+        const num = start + qi * W2(p), exp = esc(q.exp || '');
         if (t.kind === 'blank') return [`(${num})`, q.opts.map(o => o || ''), q.ans ?? null, exp];
-        if (t.kind === 'multi') return [q.text, q.opts.map(o => o || ''), [...(q.multi || [])].sort((a, b) => a - b), exp, { multi: 2 }];
+        if (t.kind === 'multi') { const A = [...(q.multi || [])].sort((a, b) => a - b), o = q.opts.map(o => o || ''); return [[q.text, o, A, exp, { multi: 2, pair: 0 }], [q.text, o, A, '', { multi: 2, pair: 1 }]]; }
         if (t.kind === 'match') return [q.text, lb, q.ans ?? null, exp, { sel: 1 }];
         if (t.kind === 'boxmatch') return [`(${num})`, lb, q.ans ?? null, exp, { sel: 1 }];
         if (t.kind === 'boxwrite') return [`(${num})`, [], q.answers.filter(Boolean), exp, { w: 1, stem: '' }];
@@ -209,7 +211,7 @@ export function toParts(state) {
         if (t.kind === 'write') return [q.text + (q.kw ? ` <b>(${esc(q.kw)})</b>` : ''), [], q.answers.filter(Boolean), exp, { w: 1, stem: q.stem || '', kw: q.kw || '' }];
         if (t.kind === 'arrange') return [q.text.split('\n').map(l => esc(l.trim())).filter(Boolean).join('<br>'), q.opts, q.ans ?? null, exp];
         return [q.text, q.opts.slice(0, t.kind === 'tf' ? 2 : q.opts.length), q.ans ?? null, exp];
-      })
+      }).flatMap(x => Array.isArray(x[0]) ? x : [x])
     };
   });
 }
@@ -218,15 +220,15 @@ export function toParts(state) {
 export function validate(state) {
   const errs = []; let n = 0, total = 0, missing = 0;
   state.forEach((p, pi) => {
-    const t = T[p.type], start = n + 1; n += p.qs.length; total += p.qs.length;
+    const t = T[p.type], start = n + 1; n += QN(p); total += QN(p);
     if (!p.qs.length) errs.push({ pi, msg: `Phần ${pi + 1}: chưa có câu hỏi.` });
     if (t.passage && !p.same && !plain(p.passage).trim()) errs.push({ pi, msg: `Phần ${pi + 1}: chưa có đoạn văn (ngữ liệu).` });
     if (t.kind.startsWith('blank') || BOXKIND(t.kind)) { const b = ((p[SRC(t)] || '').match(/class="blk"/g) || []).length; if (b !== p.qs.length) errs.push({ pi, msg: `Phần ${pi + 1}: ${BOXKIND(t.kind) ? 'khung tóm tắt / ghi chú' : 'đoạn văn'} có ${b} chỗ trống nhưng có ${p.qs.length} câu.` }); }
     if ((t.kind === 'match' || t.kind === 'boxmatch') && p.type !== 'ie-info' && (p.list || []).filter(x => x.trim()).length < 2) errs.push({ pi, msg: `Phần ${pi + 1}: danh sách lựa chọn cần ít nhất 2 mục.` });
     p.qs.forEach((q, qi) => {
-      const num = start + qi;
+      const num = start + qi * W2(p);
       if (t.kind === 'essay') { if (!plain(q.text).trim() && !/<img/.test(q.text)) errs.push({ pi, qi, msg: `Câu ${num}: chưa có đề bài viết.` }); return; }
-      if (t.kind === 'multi') { if (q.opts.some(o => !plain(o).trim())) errs.push({ pi, qi, msg: `Câu ${num}: còn phương án để trống.` }); if ((q.multi || []).length !== 2) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: cần chọn đúng 2 đáp án.` }); } if (!plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` }); return; }
+      if (t.kind === 'multi') { if (q.opts.some(o => !plain(o).trim())) errs.push({ pi, qi, msg: `Câu ${num}: còn phương án để trống.` }); if ((q.multi || []).length !== 2) { missing += 2; errs.push({ pi, qi, msg: `Câu ${num}: cần chọn đúng 2 đáp án.` }); } if (!plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` }); return; }
       if (t.kind === 'match' || t.kind === 'boxmatch') { if (t.kind === 'match' && !plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` }); if (q.ans == null) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: chưa chọn đáp án đúng.` }); } return; }
       if (t.kind === 'fixed3') { if (!plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có câu nhận định.` }); if (q.ans == null) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: chưa chọn đáp án đúng.` }); } return; }
       if ((t.kind === 'mcq' || t.kind === 'tf' || t.kind === 'write') && !plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` });
@@ -271,13 +273,13 @@ export function mount(root, init, { onChange } = {}) {
   let state = init && init.length ? init : [];
   let cur = 0;
   const fire = () => { try { refreshInstr(); } catch (e) {} onChange && onChange(state); };
-  const starts = () => { const s = []; let n = 0; state.forEach(p => { s.push(n + 1); n += p.qs.length; }); return s; };
-  const curInstr = p => { if (p.auto === false) return p.instr; const i = state.indexOf(p), a = starts()[i]; return stdInstr(p, a, a + p.qs.length - 1); };
+  const starts = () => { const s = []; let n = 0; state.forEach(p => { s.push(n + 1); n += QN(p); }); return s; };
+  const curInstr = p => { if (p.auto === false) return p.instr; const i = state.indexOf(p), a = starts()[i]; return stdInstr(p, a, a + QN(p) - 1); };
   const refreshInstr = () => { const p = state[cur], ta = root.querySelector('textarea[data-f="instr"]'); if (p && ta && p.auto !== false && document.activeElement !== ta) ta.value = curInstr(p); };
 
   function partTabs() {
     const st = starts();
-    return `<div class="bd-tabs">${state.map((p, i) => `<button type="button" class="chip ${i === cur ? 'on' : ''}" data-tab="${i}"><b>Phần ${i + 1}</b>${p.same ? ' ↳' : ''} · ${esc(T[p.type].name)} <small>(${p.qs.length ? `câu ${st[i]}–${st[i] + p.qs.length - 1}` : 'chưa có câu'})</small></button>`).join('')}<button type="button" class="chip add" data-addpart>＋ Thêm phần</button></div>`;
+    return `<div class="bd-tabs">${state.map((p, i) => `<button type="button" class="chip ${i === cur ? 'on' : ''}" data-tab="${i}"><b>Phần ${i + 1}</b>${p.same ? ' ↳' : ''} · ${esc(T[p.type].name)} <small>(${p.qs.length ? `câu ${st[i]}–${st[i] + QN(p) - 1}` : 'chưa có câu'})</small></button>`).join('')}<button type="button" class="chip add" data-addpart>＋ Thêm phần</button></div>`;
   }
   let pickSel = 'cloze';
   const sampleBox = key => { const t = T[key]; return `<div class="smp"><div class="smp-h"><b>Dạng ${t.code}. ${esc(t.en)} <span style="font-weight:600;color:var(--mute)">– ${esc(t.vi)}</span></b>${t.passage ? '<span class="tag">Có đoạn văn</span>' : ''}${t.kind === 'write' || t.kind === 'boxwrite' ? '<span class="tag sun">Tự luận: học sinh gõ đáp án</span>' : ''}${t.kind === 'essay' ? '<span class="tag sun">Giáo viên chấm</span>' : ''}</div><p class="smp-i">${esc(stdInstr({ type: key, opt: key === 'syn' ? 'OPPOSITE' : key === 'ie-complete' ? 'notes' : '', list: ['', '', '', '', ''], nlist: 6, qs: [1, 2, 3, 4, 5, 6] }, 1, 2))}</p>${SAMPLES[key] || ''}</div>`; };
@@ -314,7 +316,7 @@ export function mount(root, init, { onChange } = {}) {
       + `<div class="bd-row">${p.type === 'rewrite' && q.kw ? `<label>Từ gợi ý<input data-f="kw" value="${esc(q.kw)}" placeholder="FOR"></label>` : ''}<label style="flex:2">${p.type === 'rewrite' ? 'Bắt đầu bằng (→)' : 'Gợi ý đầu câu (⇒)'}<input data-f="stem" value="${esc(q.stem)}" placeholder="${p.type === 'rewrite' ? 'If you' : 'Có thể để trống'}"></label></div>`;
     if (k === 'write' || k === 'blank-write' || k === 'boxwrite') body += `${k === 'blank-write' ? `<div class="faint">Chỗ trống <b>(${num})</b> trong đoạn văn</div>` : ''}<label class="bd-ans">Đáp án đúng <small class="faint">(nhiều cách viết đúng: mỗi cách một dòng; chữ trong ngoặc như (that) là có hay không đều đúng)</small><textarea data-f="answers" rows="2" placeholder="${k === 'blank-write' ? 'which' : "We haven't decorated this room for five years."}">${esc(q.answers.join('\n'))}</textarea></label>`;
     const missing = k === 'essay' ? false : k === 'multi' ? (q.multi || []).length !== 2 : (k === 'write' || k === 'blank-write' || k === 'boxwrite') ? !q.answers.filter(Boolean).length : q.ans == null;
-    return `<div class="bd-q ${missing ? 'miss' : ''}" data-qi="${qi}"><div class="bd-qh"><b>Câu ${num}</b>${missing ? '<span class="tag red">Chưa có đáp án</span>' : ''}${k === 'essay' ? '<span class="tag sun">Bài viết</span>' : ''}<span class="sp"></span><button type="button" data-qup title="Lên">${ICON.up}</button><button type="button" data-qdown title="Xuống">${ICON.down}</button><button type="button" data-qdup title="Nhân bản">${ICON.dup}</button><button type="button" data-qdel title="Xóa câu">${ICON.del}</button></div>${body}
+    return `<div class="bd-q ${missing ? 'miss' : ''}" data-qi="${qi}"><div class="bd-qh"><b>Câu ${num}${k === 'multi' ? '–' + (num + 1) : ''}</b>${missing ? '<span class="tag red">Chưa có đáp án</span>' : ''}${k === 'essay' ? '<span class="tag sun">Bài viết</span>' : ''}<span class="sp"></span><button type="button" data-qup title="Lên">${ICON.up}</button><button type="button" data-qdown title="Xuống">${ICON.down}</button><button type="button" data-qdup title="Nhân bản">${ICON.dup}</button><button type="button" data-qdel title="Xóa câu">${ICON.del}</button></div>${body}
       <details class="bd-exp" ${q.exp ? 'open' : ''}><summary>Lời giải (không bắt buộc)</summary><textarea data-f="exp" rows="2" placeholder="Giải thích vì sao chọn đáp án này…">${esc(plain(q.exp))}</textarea></details></div>`;
   }
   // danh sách lựa chọn (headings, người, đuôi câu, từ) và khung tóm tắt / ghi chú / bảng / sơ đồ có chỗ trống
@@ -329,7 +331,7 @@ export function mount(root, init, { onChange } = {}) {
   }
   function questions() {
     const p = state[cur], st = starts()[cur], t = T[p.type];
-    return `${boxEditor(p, t)}${p.qs.map((q, qi) => qCard(p, q, qi, st + qi)).join('')}${BOXKIND(t.kind) ? '' : '<button type="button" class="btn primary" data-qadd style="align-self:flex-start">＋ Thêm câu</button>'}${t.kind.startsWith('blank') || BOXKIND(t.kind) ? `<p class="faint" style="margin:0">Mỗi lần bấm "Chèn chỗ trống" trong ${BOXKIND(t.kind) ? 'khung ở trên' : 'đoạn văn'} sẽ tự thêm một câu.</p>` : ''}`;
+    return `${boxEditor(p, t)}${p.qs.map((q, qi) => qCard(p, q, qi, st + qi * W2(p))).join('')}${BOXKIND(t.kind) ? '' : '<button type="button" class="btn primary" data-qadd style="align-self:flex-start">＋ Thêm câu</button>'}${t.kind.startsWith('blank') || BOXKIND(t.kind) ? `<p class="faint" style="margin:0">Mỗi lần bấm "Chèn chỗ trống" trong ${BOXKIND(t.kind) ? 'khung ở trên' : 'đoạn văn'} sẽ tự thêm một câu.</p>` : ''}`;
   }
   function partView() {
     const p = state[cur], t = T[p.type];
