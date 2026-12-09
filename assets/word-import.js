@@ -128,7 +128,9 @@ export async function docxToText(file) {
   }
   // bỏ dòng "HẾT", "THE END"
   lines = lines.filter(l => !/^[-–—*_.\s]*(hết|the end|good luck)[-–—*_.!\s]*$/i.test(l));
-  return { text: lines.join('\n').replace(/\n{3,}/g, '\n\n').trim(), title: title.replace(/\s+/g, ' ').trim(), images };
+  // "…in brackets.Question 1. …" (thiếu xuống dòng trong file Word) → tách câu hỏi ra dòng riêng
+  const text = lines.join('\n').replace(/([.?!:)])[ \t]*(?=(?:Question|Câu)\s+\d{1,3}\s*[.:])/g, '$1\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { text, title: title.replace(/\s+/g, ' ').trim(), images };
 }
 
 /** Gắn nút "Tải file Word" vào ô nội dung đề. onDone(kết quả) được gọi sau khi điền xong. */

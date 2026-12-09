@@ -1,32 +1,45 @@
 import { ask } from './dialog.js';
-// Trình soạn đề trên web: 16 dạng bài thường gặp trong đề thi tiếng Anh.
+// Trình soạn đề trên web: 12 dạng bài chuẩn trong đề thi tiếng Anh phổ thông.
 // Dạng có đoạn văn: màn hình chia đôi (ngữ liệu | câu hỏi). Dạng không có đoạn văn: chỉ khung câu hỏi.
 // Dữ liệu xuất ra giống định dạng đề cũ (parts) nên dùng chung với Làm bài, Giảng dạy, Trộn đề.
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const L = 'ABCD';
 
-/* ---------- 16 dạng bài ---------- */
+/* ---------- 12 dạng bài chuẩn (theo tài liệu "Các dạng câu hỏi trong tiếng Anh" của Thầy Cường) ----------
+   {a}–{b}: số câu đầu–cuối của phần (tự tính); {text}: loại văn bản (dạng 1); {mean}: CLOSEST / OPPOSITE (dạng 8) */
 export const TYPES = [
-  // nhóm, khóa, tên, có đoạn văn, kiểu câu hỏi, hướng dẫn mặc định
-  ['Đọc', 'cloze', 'Đọc điền: thông báo, quảng cáo, đoạn văn', true, 'blank', 'Read the following text and mark the letter A, B, C or D on your answer sheet to indicate the option that best fits each of the numbered blanks.'],
-  ['Đọc', 'cloze-sent', 'Điền cụm từ / câu vào đoạn văn', true, 'blank', 'Read the following passage and mark the letter A, B, C or D on your answer sheet to indicate the option that best fits each of the numbered blanks.'],
-  ['Đọc', 'reading', 'Đọc hiểu (trả lời câu hỏi)', true, 'mcq', 'Read the following passage and mark the letter A, B, C or D on your answer sheet to indicate the correct answer to each of the following questions.'],
-  ['Đọc', 'tf', 'Đọc hiểu Đúng / Sai (True / False)', true, 'tf', 'Read the passage and decide whether the following statements are True (T) or False (F).'],
-  ['Đọc', 'open-cloze', 'Đọc điền từ (tự luận)', true, 'blank-write', 'Read the passage and fill in each blank with ONE suitable word.'],
-  ['Ngữ âm', 'pron', 'Phát âm (phần gạch chân)', false, 'mcq', 'Mark the letter A, B, C or D on your answer sheet to indicate the word whose underlined part differs from the other three in pronunciation in each of the following questions.'],
-  ['Ngữ âm', 'stress', 'Trọng âm', false, 'mcq', 'Mark the letter A, B, C or D on your answer sheet to indicate the word that differs from the other three in the position of primary stress in each of the following questions.'],
-  ['Từ vựng – Ngữ pháp', 'grammar', 'Ngữ pháp – từ vựng (chọn đáp án đúng)', false, 'mcq', 'Mark the letter A, B, C or D on your answer sheet to indicate the correct answer to each of the following questions.'],
-  ['Từ vựng – Ngữ pháp', 'syn', 'Từ đồng nghĩa / trái nghĩa', false, 'mcq', 'Mark the letter A, B, C or D on your answer sheet to indicate the word(s) CLOSEST in meaning to the underlined word(s) in each of the following questions.'],
-  ['Từ vựng – Ngữ pháp', 'error', 'Tìm lỗi sai', false, 'mcq', 'Mark the letter A, B, C or D on your answer sheet to indicate the underlined part that needs correction in each of the following questions.'],
-  ['Từ vựng – Ngữ pháp', 'comm', 'Giao tiếp (hoàn thành hội thoại)', false, 'mcq', 'Mark the letter A, B, C or D on your answer sheet to indicate the most suitable response to complete each of the following exchanges.'],
-  ['Câu', 'arrange', 'Sắp xếp câu / hội thoại (a – e)', false, 'arrange', 'Mark the letter A, B, C or D on your answer sheet to indicate the best arrangement of utterances or sentences to make a cohesive and coherent exchange or text in each of the following questions.'],
-  ['Câu', 'combine', 'Kết hợp câu', false, 'mcq', 'Mark the letter A, B, C or D on your answer sheet to indicate the sentence that best combines each pair of sentences in the following questions.'],
-  ['Câu', 'closest', 'Câu gần nghĩa nhất', false, 'mcq', 'Mark the letter A, B, C or D on your answer sheet to indicate the sentence that is closest in meaning to each of the following questions.'],
-  ['Viết (tự luận)', 'reorder-words', 'Sắp xếp từ thành câu', false, 'write', 'Rearrange the given words/ phrases to make meaningful sentences.'],
-  ['Viết (tự luận)', 'rewrite', 'Viết lại câu (có từ gợi ý)', false, 'write', 'Rewrite each of the following sentences, using the word(s) given in brackets, so that it has a similar meaning to the first one.'],
-].map(([group, key, name, passage, kind, instr]) => ({ group, key, name, passage, kind, instr }));
+  // số, khóa, tên, có đoạn văn, kiểu câu hỏi, câu yêu cầu chuẩn
+  [1, 'cloze', 'Cloze Reading (Đọc điền)', true, 'blank', 'Read the following {text} and choose the option that best fits each of the numbered blanks from {a} to {b}.'],
+  [2, 'arrange', 'Arrangement (Sắp xếp hội thoại, lá thư, đoạn văn)', false, 'arrange', 'Choose the best arrangement of utterances or sentences to make a cohesive and coherent exchange or text in each of the following questions from {a} to {b}.'],
+  [3, 'reading', 'Reading Comprehension (Đọc hiểu)', true, 'mcq', 'Read the passage and choose the best answer to each of the following questions from {a} to {b}.'],
+  [4, 'pron', 'Pronunciation (Phát âm)', false, 'mcq', 'Choose the word whose underlined part is pronounced differently from that of the others in each group.'],
+  [5, 'combine', 'Sentence Combination (Ghép câu)', false, 'mcq', 'Choose the sentence that best combines each pair of sentences in the following questions.'],
+  [6, 'closest', 'Sentence Transformation (Biến đổi câu)', false, 'mcq', 'Choose the sentence that is closest in meaning to each of the following questions.'],
+  [7, 'grammar', 'Short-answer Questions (Trắc nghiệm trả lời ngắn)', false, 'mcq', 'Choose the correct answer to each of the following questions.'],
+  [8, 'syn', 'Closest / Opposite Meaning (Từ đồng / trái nghĩa)', false, 'mcq', 'Choose the word(s) {mean} in meaning to the underlined word(s) in each of the following questions.'],
+  [9, 'stress', 'Stress (Trọng âm)', false, 'mcq', 'Choose the word that differs from the other three in the position of primary stress in each of the following questions.'],
+  [10, 'error', 'Mistakes (Tìm lỗi sai)', false, 'mcq', 'Choose the underlined part that needs correction in each of the following questions.'],
+  [11, 'gapfill', 'Gap Filling (Tự luận ngắn)', false, 'write', 'Complete each of the following sentences with the correct form of the words in brackets.'],
+  [12, 'rewrite', 'Rewrite Sentences (Viết lại câu tự luận)', false, 'write', 'Rewrite each of the following sentences in such a way that it means almost the same as the original sentence, beginning with the words given.'],
+  // Dạng cũ: không còn trong danh sách chọn, chỉ để mở và sửa các đề đã tạo trước đây
+  [0, 'cloze-sent', 'Điền cụm từ / câu vào đoạn văn (dạng cũ)', true, 'blank', 'Read the following passage and choose the option that best fits each of the numbered blanks from {a} to {b}.'],
+  [0, 'tf', 'Đọc hiểu Đúng / Sai (dạng cũ)', true, 'tf', 'Read the passage and decide whether the following statements are True (T) or False (F).'],
+  [0, 'open-cloze', 'Đọc điền từ tự luận (dạng cũ)', true, 'blank-write', 'Read the passage and fill in each blank with ONE suitable word.'],
+  [0, 'comm', 'Giao tiếp (dạng cũ)', false, 'mcq', 'Choose the most suitable response to complete each of the following exchanges.'],
+  [0, 'reorder-words', 'Sắp xếp từ thành câu (dạng cũ)', false, 'write', 'Rearrange the given words/ phrases to make meaningful sentences.'],
+].map(([no, key, name, passage, kind, instr]) => ({ no, key, name, passage, kind, instr, group: no ? '' : 'old' }));
 export const T = Object.fromEntries(TYPES.map(t => [t.key, t]));
+export const MAIN = TYPES.filter(t => t.no);
+export const TEXT_KINDS = ['advertisement', 'notice', 'leaflet', 'announcement', 'poster', 'email', 'letter', 'article', 'passage', 'text'];
+/** Câu yêu cầu chuẩn của phần, điền số câu {a}–{b}, loại văn bản, CLOSEST/OPPOSITE */
+export function stdInstr(p, a, b) {
+  const t = T[p.type]; if (!t) return '';
+  return t.instr.replace('{text}', p.opt && p.type === 'cloze' ? p.opt : 'advertisement').replace('{mean}', p.type === 'syn' && p.opt === 'OPPOSITE' ? 'OPPOSITE' : 'CLOSEST')
+    .replace(' from {a} to {b}', a && b ? (a === b ? ` ${a}` : ` from ${a} to ${b}`) : '');
+}
+// câu yêu cầu mặc định của bản trước (để tự nâng cấp đề cũ sang câu yêu cầu chuẩn)
+const OLD_INSTR = new Set(['Read the following text and mark the letter A, B, C or D on your answer sheet to indicate the option that best fits each of the numbered blanks.', 'Read the following passage and mark the letter A, B, C or D on your answer sheet to indicate the option that best fits each of the numbered blanks.', 'Read the following passage and mark the letter A, B, C or D on your answer sheet to indicate the correct answer to each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the word whose underlined part differs from the other three in pronunciation in each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the word that differs from the other three in the position of primary stress in each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the correct answer to each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the word(s) CLOSEST in meaning to the underlined word(s) in each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the underlined part that needs correction in each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the best arrangement of utterances or sentences to make a cohesive and coherent exchange or text in each of the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the sentence that best combines each pair of sentences in the following questions.', 'Mark the letter A, B, C or D on your answer sheet to indicate the sentence that is closest in meaning to each of the following questions.', 'Rewrite each of the following sentences, using the word(s) given in brackets, so that it has a similar meaning to the first one.']);
 const nOpts = k => k === 'tf' ? 2 : 4;
 
 /* ---------- làm sạch HTML từ ô soạn thảo / dán từ Word ---------- */
@@ -56,13 +69,17 @@ const plain = h => new DOMParser().parseFromString('<div>' + (h || '') + '</div>
 function guessType(p) {
   const qs = p.qs, ins = plain(p.instr).toLowerCase(), allW = qs.length && qs.every(q => q[4] && q[4].w);
   const blanks = qs.length && qs.every(q => /^\(\d+\)$/.test(plain(q[0]).trim()));
-  if (p.type && T[p.type]) return p.type;
+  if (p.type && T[p.type]) return p.type === 'cloze-sent' ? 'cloze' : p.type === 'comm' ? 'grammar' : p.type;
   if (p.passage) {
-    if (blanks) return allW ? 'open-cloze' : qs.some(q => q[1].some(o => plain(o).split(/\s+/).length > 4)) ? 'cloze-sent' : 'cloze';
+    if (blanks) return allW ? 'open-cloze' : 'cloze';
     if (qs.every(q => q[1].length === 2 && /^t(rue)?$/i.test(plain(q[1][0]).trim()))) return 'tf';
     return 'reading';
   }
-  if (allW) return /rewrite|bracket|similar|begin|word given|viết lại/.test(ins) || qs.some(q => q[4].stem) ? 'rewrite' : 'reorder-words';
+  if (allW) {
+    if (/rewrite|similar|begin|word given|viết lại/.test(ins) || qs.some(q => q[4].stem)) return 'rewrite';
+    if (/correct form|bracket|ngoặc|dạng đúng|chia/.test(ins) || qs.some(q => /\([a-z ]{2,25}\)\s*_{2,}|_{2,}/i.test(plain(q[0])))) return 'gapfill';
+    return /rearrange|sắp xếp/.test(ins) ? 'reorder-words' : 'gapfill';
+  }
   if (/arrangement|arrange|sắp xếp/.test(ins) || qs.some(q => /(^|<br>)\s*[a-e]\.\s/.test(q[0]) && (q[0].match(/<br>/g) || []).length >= 2)) return 'arrange';
   if (/pronounc|phát âm/.test(ins)) return 'pron';
   if (/stress|trọng âm/.test(ins)) return 'stress';
@@ -70,16 +87,18 @@ function guessType(p) {
   if (/incorrect|correction|mistake|error|lỗi sai/.test(ins)) return 'error';
   if (/combine/.test(ins)) return 'combine';
   if (/closest in meaning|same meaning|nghĩa gần/.test(ins)) return 'closest';
-  if (/exchange|response|respond|dialogue|giao tiếp/.test(ins)) return 'comm';
   return 'grammar';
 }
 const blankify = h => (h || '').replace(/\(\s*\d{1,3}\s*\)\s*(?:_{2,}|…+|\.{3,})?/g, '<span class="blk"></span>');
 
 export function fromParts(parts) {
   return (parts || []).map(p => {
-    const type = guessType(p), t = T[type];
+    const type = guessType(p), t = T[type], ins = plain(p.instr).trim();
+    const opt = type === 'cloze' ? ((ins.match(/read the following (\w+)/i) || [])[1] || 'advertisement').toLowerCase() : type === 'syn' ? (/opposite/i.test(ins) ? 'OPPOSITE' : 'CLOSEST') : '';
+    // đề nhập từ Word / đề cũ (chưa có dạng chuẩn): dùng câu yêu cầu chuẩn của dạng; đề đã soạn: giữ câu thầy cô đã sửa tay
+    const auto = !p.type ? !!t.no || !ins : (!ins || OLD_INSTR.has(ins) || ins.replace(/ from \d+ to \d+| \d+(?=\.$)/, '') === stdInstr({ type, opt }));
     return {
-      type, instr: plain(p.instr) || t.instr, passage: t.passage ? blankify(p.passage) : '',
+      type, opt, auto, instr: ins || stdInstr({ type, opt }), passage: t.passage ? blankify(p.passage) : '',
       qs: p.qs.map(q => {
         const meta = q[4] || {}, x = { text: q[0] || '', opts: [...(q[1] || [])], ans: Array.isArray(q[2]) ? null : q[2], exp: plain(q[3] || ''), answers: Array.isArray(q[2]) ? [...q[2]] : [], stem: meta.stem || '', kw: meta.kw || '' };
         if (t.kind === 'blank' || t.kind === 'blank-write') x.text = '';
@@ -93,7 +112,7 @@ export function fromParts(parts) {
   });
 }
 const newQ = kind => ({ text: '', opts: kind === 'tf' ? ['True', 'False'] : kind === 'write' || kind === 'blank-write' ? [] : ['', '', '', ''], ans: null, exp: '', answers: [], stem: '', kw: '' });
-export const newPart = type => ({ type, instr: T[type].instr, passage: '', qs: T[type].passage && T[type].kind.startsWith('blank') ? [] : [newQ(T[type].kind)] });
+export const newPart = type => ({ type, opt: type === 'cloze' ? 'advertisement' : type === 'syn' ? 'CLOSEST' : '', auto: true, instr: stdInstr({ type }), passage: '', qs: T[type].passage && T[type].kind.startsWith('blank') ? [] : [newQ(T[type].kind)] });
 
 /* ---------- trạng thái → dữ liệu đề (parts) ---------- */
 export function toParts(state) {
@@ -102,7 +121,7 @@ export function toParts(state) {
     const t = T[p.type], start = n + 1; n += p.qs.length;
     let k = 0; const passage = t.passage ? (p.passage || '').replace(/<span class="blk"><\/span>/g, () => `(${start + k++}) _______`) : '';
     return {
-      name: `Phần ${pi + 1}`, topic: t.name, type: p.type, instr: esc(p.instr), passage,
+      name: `Phần ${pi + 1}`, topic: t.name, type: p.type, opt: p.opt || '', instr: esc(p.auto !== false ? stdInstr(p, start, start + p.qs.length - 1) : p.instr), passage,
       qs: p.qs.map((q, qi) => {
         const num = start + qi, exp = esc(q.exp || '');
         if (t.kind === 'blank') return [`(${num})`, q.opts.map(o => o || ''), q.ans ?? null, exp];
@@ -166,17 +185,19 @@ const ICON = { up: '↑', down: '↓', del: '🗑', dup: '⧉' };
 export function mount(root, init, { onChange } = {}) {
   let state = init && init.length ? init : [];
   let cur = 0;
-  const fire = () => { onChange && onChange(state); };
+  const fire = () => { try { refreshInstr(); } catch (e) {} onChange && onChange(state); };
   const starts = () => { const s = []; let n = 0; state.forEach(p => { s.push(n + 1); n += p.qs.length; }); return s; };
+  const curInstr = p => { if (p.auto === false) return p.instr; const i = state.indexOf(p), a = starts()[i]; return stdInstr(p, a, a + p.qs.length - 1); };
+  const refreshInstr = () => { const p = state[cur], ta = root.querySelector('textarea[data-f="instr"]'); if (p && ta && p.auto !== false && document.activeElement !== ta) ta.value = curInstr(p); };
 
   function partTabs() {
     const st = starts();
     return `<div class="bd-tabs">${state.map((p, i) => `<button type="button" class="chip ${i === cur ? 'on' : ''}" data-tab="${i}"><b>Phần ${i + 1}</b> · ${esc(T[p.type].name)} <small>(${p.qs.length ? `câu ${st[i]}–${st[i] + p.qs.length - 1}` : 'chưa có câu'})</small></button>`).join('')}<button type="button" class="chip add" data-addpart>＋ Thêm phần</button></div>`;
   }
   function picker() {
-    const groups = [...new Set(TYPES.map(t => t.group))];
-    return `<div class="bd-pick"><h3 style="margin:0 0 4px">Chọn dạng bài cho phần mới</h3><p class="faint" style="margin:0 0 12px">Dạng có <b>📄</b> có đoạn văn: màn hình chia đôi, bên trái soạn đoạn văn, bên phải soạn câu hỏi.</p>${groups.map(g => `<div class="bd-grp"><b>${g}</b><div>${TYPES.filter(t => t.group === g).map(t => `<button type="button" class="bd-type" data-newtype="${t.key}">${t.passage ? '📄 ' : ''}${esc(t.name)}</button>`).join('')}</div></div>`).join('')}${state.length ? '<button type="button" class="btn" data-cancelpick style="margin-top:8px">Huỷ</button>' : ''}</div>`;
+    return `<div class="bd-pick"><h3 style="margin:0 0 4px">Chọn dạng bài cho phần mới</h3><p class="faint" style="margin:0 0 12px">Dạng có <b>📄</b> có đoạn văn: màn hình chia đôi, bên trái soạn đoạn văn, bên phải soạn câu hỏi.</p><div class="bd-grp"><div>${MAIN.map(t => `<button type="button" class="bd-type" data-newtype="${t.key}"><b style="color:var(--red);margin-right:4px">${t.no}.</b>${t.passage ? '📄 ' : ''}${esc(t.name)}</button>`).join('')}</div></div>${state.length ? '<button type="button" class="btn" data-cancelpick style="margin-top:8px">Huỷ</button>' : ''}</div>`;
   }
+
   const rt = (f, html, ph, attrs = '') => `<div class="rt" contenteditable="true" data-f="${f}" data-ph="${esc(ph)}" ${attrs}>${html || ''}</div>`;
 
   function qCard(p, q, qi, num) {
@@ -188,8 +209,9 @@ export function mount(root, init, { onChange } = {}) {
     if (k === 'tf') body = rt('text', q.text, 'Câu nhận định…') + opts();
     if (k === 'blank') body = `<div class="faint">Chỗ trống <b>(${num})</b> trong đoạn văn</div>` + opts();
     if (k === 'arrange') body = `<textarea data-f="items" rows="${Math.max(3, q.text.split('\n').length)}" placeholder="Mỗi ý một dòng, ví dụ:&#10;a. Nam: Hi, Lan!&#10;b. Lan: Hello…">${esc(q.text)}</textarea>` + opts();
-    if (k === 'write') body = rt('text', q.text, p.type === 'reorder-words' ? 'in Britain/ the biggest/ London/ city/ is' : 'Câu gốc, ví dụ: It\'s five years since we decorated this room.')
-      + `<div class="bd-row">${p.type === 'rewrite' ? `<label>Từ gợi ý<input data-f="kw" value="${esc(q.kw)}" placeholder="FOR"></label>` : ''}<label style="flex:2">Gợi ý đầu câu (⇒)<input data-f="stem" value="${esc(q.stem)}" placeholder="${p.type === 'rewrite' ? "We haven't" : 'Có thể để trống'}"></label></div>`;
+    if (k === 'write' && p.type === 'gapfill') body = rt('text', q.text, 'Câu có từ trong ngoặc, ví dụ: This is the most beautiful place that I (visit) ________.');
+    else if (k === 'write') body = rt('text', q.text, p.type === 'reorder-words' ? 'in Britain/ the biggest/ London/ city/ is' : 'Câu gốc, ví dụ: Study hard, and you will pass the exam.')
+      + `<div class="bd-row">${p.type === 'rewrite' && q.kw ? `<label>Từ gợi ý<input data-f="kw" value="${esc(q.kw)}" placeholder="FOR"></label>` : ''}<label style="flex:2">${p.type === 'rewrite' ? 'Bắt đầu bằng (→)' : 'Gợi ý đầu câu (⇒)'}<input data-f="stem" value="${esc(q.stem)}" placeholder="${p.type === 'rewrite' ? 'If you' : 'Có thể để trống'}"></label></div>`;
     if (k === 'write' || k === 'blank-write') body += `${k === 'blank-write' ? `<div class="faint">Chỗ trống <b>(${num})</b> trong đoạn văn</div>` : ''}<label class="bd-ans">Đáp án đúng <small class="faint">(nhiều cách viết đúng: mỗi cách một dòng; chữ trong ngoặc như (that) là có hay không đều đúng)</small><textarea data-f="answers" rows="2" placeholder="${k === 'blank-write' ? 'which' : "We haven't decorated this room for five years."}">${esc(q.answers.join('\n'))}</textarea></label>`;
     const missing = (k === 'write' || k === 'blank-write') ? !q.answers.filter(Boolean).length : q.ans == null;
     return `<div class="bd-q ${missing ? 'miss' : ''}" data-qi="${qi}"><div class="bd-qh"><b>Câu ${num}</b>${missing ? '<span class="tag red">Chưa có đáp án</span>' : ''}<span class="sp"></span><button type="button" data-qup title="Lên">${ICON.up}</button><button type="button" data-qdown title="Xuống">${ICON.down}</button><button type="button" data-qdup title="Nhân bản">${ICON.dup}</button><button type="button" data-qdel title="Xóa câu">${ICON.del}</button></div>${body}
@@ -201,8 +223,8 @@ export function mount(root, init, { onChange } = {}) {
   }
   function partView() {
     const p = state[cur], t = T[p.type];
-    const head = `<div class="bd-ph"><b style="font-size:18px;color:var(--navy)">Phần ${cur + 1}</b><select data-settype title="Đổi dạng bài">${TYPES.map(x => `<option value="${x.key}" ${x.key === p.type ? 'selected' : ''}>${x.passage ? '📄 ' : ''}${esc(x.name)}</option>`).join('')}</select><span class="sp"></span><button type="button" class="btn" data-pup ${cur === 0 ? 'disabled' : ''}>↑ Lên</button><button type="button" class="btn" data-pdown ${cur === state.length - 1 ? 'disabled' : ''}>↓ Xuống</button><button type="button" class="btn" data-pdel style="border-color:var(--red);color:var(--red)">Xóa phần</button></div>
-      <label class="field">Hướng dẫn làm bài<textarea data-f="instr" rows="2">${esc(p.instr)}</textarea></label>`;
+    const head = `<div class="bd-ph"><b style="font-size:18px;color:var(--navy)">Phần ${cur + 1}</b><select data-settype title="Đổi dạng bài">${TYPES.filter(x => x.no || x.key === p.type).map(x => `<option value="${x.key}" ${x.key === p.type ? 'selected' : ''}>${x.no ? x.no + '. ' : ''}${x.passage ? '📄 ' : ''}${esc(x.name)}</option>`).join('')}</select>${p.type === 'cloze' ? `<select data-setopt title="Loại văn bản">${TEXT_KINDS.map(k => `<option ${k === (p.opt || 'advertisement') ? 'selected' : ''}>${k}</option>`).join('')}</select>` : ''}${p.type === 'syn' ? `<select data-setopt title="Đồng nghĩa hay trái nghĩa"><option value="CLOSEST" ${p.opt !== 'OPPOSITE' ? 'selected' : ''}>Đồng nghĩa (CLOSEST)</option><option value="OPPOSITE" ${p.opt === 'OPPOSITE' ? 'selected' : ''}>Trái nghĩa (OPPOSITE)</option></select>` : ''}<span class="sp"></span><button type="button" class="btn" data-pup ${cur === 0 ? 'disabled' : ''}>↑ Lên</button><button type="button" class="btn" data-pdown ${cur === state.length - 1 ? 'disabled' : ''}>↓ Xuống</button><button type="button" class="btn" data-pdel style="border-color:var(--red);color:var(--red)">Xóa phần</button></div>
+      <label class="field"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">Câu yêu cầu ${p.auto !== false ? '<span class="tag ok" style="font-size:11.5px">Chuẩn · tự điền số câu</span>' : '<span class="tag sun" style="font-size:11.5px">Đã sửa tay</span><button type="button" class="btn" data-stdinstr style="min-height:30px;padding:0 10px;font-size:13px">↺ Dùng câu yêu cầu chuẩn</button>'}</span><textarea data-f="instr" rows="2">${esc(curInstr(p))}</textarea></label>`;
     const qcol = `<div class="bd-qcol"><div class="bd-colh">CÂU HỎI</div>${questions()}</div>`;
     if (!t.passage) return head + qcol;
     return head + `<div class="bd-split"><div class="bd-pcol"><div class="bd-colh">ĐOẠN VĂN (NGỮ LIỆU)</div>
@@ -232,6 +254,7 @@ export function mount(root, init, { onChange } = {}) {
     const b = e.target.closest('button,[data-ans]'); if (!b) return;
     const p = state[cur], ds = b.dataset, qEl = b.closest('[data-qi]'), qi = qEl ? +qEl.dataset.qi : -1;
     if (ds.tab != null) { cur = +ds.tab; render(); return; }
+    if (ds.stdinstr != null) { p.auto = true; render(); fire(); return; }
     if (ds.addpart != null) { root.querySelector('.bd-pickwrap').classList.remove('hide'); root.querySelector('.bd-pickwrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (ds.cancelpick != null) { root.querySelector('.bd-pickwrap').classList.add('hide'); return; }
     if (ds.newtype) { state.push(newPart(ds.newtype)); cur = state.length - 1; render(); fire(); return; }
@@ -264,10 +287,11 @@ export function mount(root, init, { onChange } = {}) {
     if (ds.qdel != null) { if (!(await ask(`Xóa câu ${starts()[cur] + qi}?`, { danger: true, ok: 'Xóa câu' }))) return; p.qs.splice(qi, 1); rerenderQs(); renumberPassage(); fire(); return; }
   });
   root.addEventListener('change', async e => {
+    const so = e.target.closest('[data-setopt]'); if (so) { state[cur].opt = so.value; refreshInstr(); fire(); return; }
     const s = e.target.closest('[data-settype]'); if (!s) return;
     const p = state[cur], from = T[p.type], to = T[s.value];
     if (from.kind !== to.kind && p.qs.length && !(await ask('Đổi dạng bài?', { message: 'Cách nhập câu hỏi sẽ thay đổi. Nội dung câu hỏi được giữ lại nếu phù hợp.', ok: 'Đổi dạng bài', icon: 'warn' }))) { s.value = p.type; return; }
-    if (p.instr === from.instr) p.instr = to.instr;
+    p.auto = true; p.opt = s.value === 'cloze' ? 'advertisement' : s.value === 'syn' ? 'CLOSEST' : '';
     p.qs.forEach(q => { if (to.kind === 'tf') { q.opts = ['True', 'False']; if (q.ans > 1) q.ans = null; } else if ((to.kind === 'mcq' || to.kind.startsWith('blank') || to.kind === 'arrange') && !q.opts.length) q.opts = ['', '', '', '']; });
     if (!to.passage) p.passage = '';
     p.type = s.value; render(); fire();
@@ -275,7 +299,7 @@ export function mount(root, init, { onChange } = {}) {
   root.addEventListener('input', e => {
     const el = e.target.closest('[data-f]'); if (!el) return;
     const p = state[cur], f = el.dataset.f, qEl = el.closest('[data-qi]'), q = qEl ? p.qs[+qEl.dataset.qi] : null;
-    if (f === 'instr') p.instr = el.value;
+    if (f === 'instr') { p.instr = el.value; if (p.auto !== false) { p.auto = false; const tg = el.closest('label').querySelector('.tag'); if (tg) { tg.className = 'tag sun'; tg.textContent = 'Đã sửa tay'; } } }
     else if (f === 'passage') { p.passage = clean(el.innerHTML, true); syncBlanks(); }
     else if (f === 'text') q.text = clean(el.innerHTML);
     else if (f.startsWith('opt-')) q.opts[+f.slice(4)] = clean(el.innerHTML);

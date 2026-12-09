@@ -85,6 +85,7 @@ export function parseExam(text) {
       continue;
     }
     if ((m = l.match(/^(?:giải thích|lời giải|hướng dẫn giải|explanation)\s*[:：.]?\s*(.*)$/i))) { if (q) { q.exp = (q.exp ? q.exp + ' ' : '') + m[1]; q.inExp = true; } continue; }
+    if (/^D[ẠA]NG\s+\d+\b/i.test(l)) { if (!part || part.qs.length || part.instr || part.passage) newPart(''); q = null; inPass = false; continue; }   // tiêu đề "DẠNG 1: …" → phần mới, không đưa vào đề
     if (INSTR.test(l) && part && part.qs.length) { newPart(''); part.instr = l; continue; }   // hướng dẫn mới → phần mới
     // phương án: có thể nhiều phương án trên một dòng
     if (q && OPT.test(l)) { optLine(l, i); continue; }
