@@ -31,7 +31,24 @@ export const TYPES = [
 ].map(([no, key, name, passage, kind, instr]) => ({ no, key, name, passage, kind, instr, group: no ? '' : 'old' }));
 export const T = Object.fromEntries(TYPES.map(t => [t.key, t]));
 export const MAIN = TYPES.filter(t => t.no);
-export const TEXT_KINDS = ['advertisement', 'notice', 'leaflet', 'announcement', 'poster', 'email', 'letter', 'article', 'passage', 'text'];
+export const TEXT_KINDS = ['advertisement', 'notice', 'announcement', 'leaflet', 'flyer', 'brochure', 'poster', 'email', 'letter', 'article', 'blog post', 'report', 'review', 'story', 'passage', 'text'];
+/* ---------- đề mẫu từng dạng (giúp giáo viên nhận diện dạng bài) ---------- */
+const O4 = (a, b, c, d) => `<div class="smp-o"><span><b>A.</b> ${a}</span><span><b>B.</b> ${b}</span><span><b>C.</b> ${c}</span><span><b>D.</b> ${d}</span></div>`;
+export const SAMPLES = {
+  cloze: `<p class="smp-pass"><b>GREEN CAMPUS CHALLENGE</b><br>Want to make your school greener? Bring <b>(1) _______</b> reusable bottle and a cloth bag instead of choosing single-use products. Last year, our campaign <b>(2) _______</b> over 200 plastic bottles from being thrown away…</p><p><b>Question 1.</b></p>${O4('Ø (no article)', 'an', 'a', 'the')}<p><b>Question 2.</b></p>${O4('was preventing', 'prevents', 'prevented', 'has prevented')}`,
+  arrange: `<p><b>Question 1.</b><br>a. Lan: Hello, Minh! It was wonderful! We donated clothes and books to the children.<br>b. Minh: Hi, Lan! How was the volunteer trip last weekend?<br>c. Minh: That sounds like a meaningful experience!</p>${O4('a – c – b', 'b – a – c', 'c – b – a', 'b – c – a')}<p class="faint">Có thể là hội thoại, lá thư (Dear…, Sincerely…) hoặc đoạn văn.</p>`,
+  reading: `<p class="smp-pass">In our increasingly connected world, cyber attacks have evolved from rare technical pranks into a serious threat to modern society… (đoạn văn dài nhiều đoạn)</p><p><b>Question 1.</b> The word “those” in paragraph 2 refers to ________.</p>${O4('organisations', 'comparative studies', 'consequences', 'community services')}`,
+  pron: `<p><b>Question 1.</b></p>${O4('<u>e</u>ssential', 'res<u>e</u>rve', 'contin<u>e</u>nt', '<u>e</u>cology')}<p class="faint">Phần gạch chân phát âm khác.</p>`,
+  combine: `<p><b>Question 1.</b> She is very busy. She can't come to the party.</p><div class="smp-o col"><span><b>A.</b> If she were not so busy, she will come to the party.</span><span><b>B.</b> Unless she is so busy, she will come to the party.</span><span><b>C.</b> Unless she were not so busy, she could come to the party.</span><span><b>D.</b> If she were not so busy, she could come to the party.</span></div>`,
+  closest: `<p><b>Question 1.</b> Candidates are not allowed to use their mobile phones during the exam.</p><div class="smp-o col"><span><b>A.</b> Candidates mustn't use their mobile phones during the exam.</span><span><b>B.</b> Candidates don't need to use their mobile phones during the exam.</span><span><b>C.</b> Candidates don't have to use their mobile phones during the exam.</span><span><b>D.</b> Candidates shouldn't use their mobile phones during the exam.</span></div>`,
+  grammar: `<p><b>Question 1.</b> He will take the dog out for a walk _______ dinner.</p>${O4('until he finished', 'as soon as he finishes', 'when he was finishing', 'when he will finish')}<p class="faint">Câu ngữ pháp, từ vựng, cụm động từ… chọn 1 đáp án.</p>`,
+  syn: `<p><b>Question 1.</b> Daisy is so <u>generous</u>. She is willing to give beggars her money.</p>${O4('loyal', 'careless', 'mean', 'kind')}<p class="faint">Chọn ĐỒNG nghĩa (CLOSEST) hoặc TRÁI nghĩa (OPPOSITE) với từ gạch chân.</p>`,
+  stress: `<p><b>Question 1.</b></p>${O4('special', 'tradition', 'asleep', 'official')}<p class="faint">Từ có trọng âm chính khác ba từ còn lại.</p>`,
+  error: `<p><b>Question 1.</b> He didn't get the job <u>despite of</u> his <u>experience</u> in the <u>field</u>.</p>${O4('field', 'experience', 'despite of', "didn't get")}<p class="faint">Chọn phần gạch chân cần sửa.</p>`,
+  gapfill: `<p><b>Question 1.</b> This is the most beautiful place that I <b>(visit)</b> ________________.</p><p><b>Question 2.</b> My little brother always <b>(annoy)</b> ________________ me while I am doing the homework.</p><p class="faint">Học sinh gõ dạng đúng của từ trong ngoặc.</p>`,
+  rewrite: `<p><b>Question 1.</b> Study hard, and you will pass the exam.<br>→ If you ________________________</p><p><b>Question 2.</b> I can't see Susan off at the airport tonight.<br>→ I wish ________________________</p><p class="faint">Học sinh viết tiếp câu bắt đầu bằng từ cho sẵn.</p>`,
+};
+
 /** Câu yêu cầu chuẩn của phần, điền số câu {a}–{b}, loại văn bản, CLOSEST/OPPOSITE */
 export function stdInstr(p, a, b) {
   const t = T[p.type]; if (!t) return '';
@@ -94,7 +111,7 @@ const blankify = h => (h || '').replace(/\(\s*\d{1,3}\s*\)\s*(?:_{2,}|…+|\.{3,
 export function fromParts(parts) {
   return (parts || []).map(p => {
     const type = guessType(p), t = T[type], ins = plain(p.instr).trim();
-    const opt = type === 'cloze' ? ((ins.match(/read the following (\w+)/i) || [])[1] || 'advertisement').toLowerCase() : type === 'syn' ? (/opposite/i.test(ins) ? 'OPPOSITE' : 'CLOSEST') : '';
+    const opt = type === 'cloze' ? ((ins.match(/read the following ((?:blog )?\w+)/i) || [])[1] || 'advertisement').toLowerCase() : type === 'syn' ? (/opposite/i.test(ins) ? 'OPPOSITE' : 'CLOSEST') : '';
     // đề nhập từ Word / đề cũ (chưa có dạng chuẩn): dùng câu yêu cầu chuẩn của dạng; đề đã soạn: giữ câu thầy cô đã sửa tay
     const auto = !p.type ? !!t.no || !ins : (!ins || OLD_INSTR.has(ins) || ins.replace(/ from \d+ to \d+| \d+(?=\.$)/, '') === stdInstr({ type, opt }));
     return {
@@ -194,9 +211,14 @@ export function mount(root, init, { onChange } = {}) {
     const st = starts();
     return `<div class="bd-tabs">${state.map((p, i) => `<button type="button" class="chip ${i === cur ? 'on' : ''}" data-tab="${i}"><b>Phần ${i + 1}</b> · ${esc(T[p.type].name)} <small>(${p.qs.length ? `câu ${st[i]}–${st[i] + p.qs.length - 1}` : 'chưa có câu'})</small></button>`).join('')}<button type="button" class="chip add" data-addpart>＋ Thêm phần</button></div>`;
   }
+  let pickSel = 'cloze';
+  const sampleBox = key => { const t = T[key]; return `<div class="smp"><div class="smp-h"><b>Dạng ${t.no}. ${esc(t.name)}</b>${t.passage ? '<span class="tag">📄 có đoạn văn</span>' : ''}${t.kind === 'write' ? '<span class="tag sun">Tự luận: học sinh gõ đáp án</span>' : ''}</div><p class="smp-i">${esc(stdInstr({ type: key, opt: key === 'syn' ? 'OPPOSITE' : '' }, 1, 2))}</p>${SAMPLES[key] || ''}</div>`; };
   function picker() {
-    return `<div class="bd-pick"><h3 style="margin:0 0 4px">Chọn dạng bài cho phần mới</h3><p class="faint" style="margin:0 0 12px">Dạng có <b>📄</b> có đoạn văn: màn hình chia đôi, bên trái soạn đoạn văn, bên phải soạn câu hỏi.</p><div class="bd-grp"><div>${MAIN.map(t => `<button type="button" class="bd-type" data-newtype="${t.key}"><b style="color:var(--red);margin-right:4px">${t.no}.</b>${t.passage ? '📄 ' : ''}${esc(t.name)}</button>`).join('')}</div></div>${state.length ? '<button type="button" class="btn" data-cancelpick style="margin-top:8px">Huỷ</button>' : ''}</div>`;
+    return `<div class="bd-pick"><h3 style="margin:0 0 4px">Chọn dạng bài cho phần mới</h3><p class="faint" style="margin:0 0 12px">Bấm vào một dạng để xem <b>đề mẫu</b>, rồi bấm <b>Dùng dạng này</b>. Dạng có <b>📄</b> có đoạn văn: màn hình chia đôi, bên trái đoạn văn, bên phải câu hỏi.</p>
+      <div class="pick2"><div class="pick-list">${MAIN.map(t => `<button type="button" class="bd-type ${t.key === pickSel ? 'on' : ''}" data-pick="${t.key}"><b class="no">${t.no}</b><span>${t.passage ? '📄 ' : ''}${esc(t.name)}</span></button>`).join('')}</div>
+      <div class="pick-prev"><div id="smpBox">${sampleBox(pickSel)}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn red" data-newtype="${pickSel}" id="smpUse">✓ Dùng dạng này</button>${state.length ? '<button type="button" class="btn" data-cancelpick>Huỷ</button>' : ''}</div></div></div></div>`;
   }
+
 
   const rt = (f, html, ph, attrs = '') => `<div class="rt" contenteditable="true" data-f="${f}" data-ph="${esc(ph)}" ${attrs}>${html || ''}</div>`;
 
@@ -223,7 +245,7 @@ export function mount(root, init, { onChange } = {}) {
   }
   function partView() {
     const p = state[cur], t = T[p.type];
-    const head = `<div class="bd-ph"><b style="font-size:18px;color:var(--navy)">Phần ${cur + 1}</b><select data-settype title="Đổi dạng bài">${TYPES.filter(x => x.no || x.key === p.type).map(x => `<option value="${x.key}" ${x.key === p.type ? 'selected' : ''}>${x.no ? x.no + '. ' : ''}${x.passage ? '📄 ' : ''}${esc(x.name)}</option>`).join('')}</select>${p.type === 'cloze' ? `<select data-setopt title="Loại văn bản">${TEXT_KINDS.map(k => `<option ${k === (p.opt || 'advertisement') ? 'selected' : ''}>${k}</option>`).join('')}</select>` : ''}${p.type === 'syn' ? `<select data-setopt title="Đồng nghĩa hay trái nghĩa"><option value="CLOSEST" ${p.opt !== 'OPPOSITE' ? 'selected' : ''}>Đồng nghĩa (CLOSEST)</option><option value="OPPOSITE" ${p.opt === 'OPPOSITE' ? 'selected' : ''}>Trái nghĩa (OPPOSITE)</option></select>` : ''}<span class="sp"></span><button type="button" class="btn" data-pup ${cur === 0 ? 'disabled' : ''}>↑ Lên</button><button type="button" class="btn" data-pdown ${cur === state.length - 1 ? 'disabled' : ''}>↓ Xuống</button><button type="button" class="btn" data-pdel style="border-color:var(--red);color:var(--red)">Xóa phần</button></div>
+    const head = `<div class="bd-ph"><b style="font-size:18px;color:var(--navy)">Phần ${cur + 1}</b><select data-settype title="Đổi dạng bài">${TYPES.filter(x => x.no || x.key === p.type).map(x => `<option value="${x.key}" ${x.key === p.type ? 'selected' : ''}>${x.no ? x.no + '. ' : ''}${x.passage ? '📄 ' : ''}${esc(x.name)}</option>`).join('')}</select>${p.type === 'cloze' ? `<select data-setopt title="Loại văn bản">${[...new Set([...TEXT_KINDS, p.opt || 'advertisement'])].map(k => `<option ${k === (p.opt || 'advertisement') ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>` : ''}${p.type === 'syn' ? `<select data-setopt title="Đồng nghĩa hay trái nghĩa"><option value="CLOSEST" ${p.opt !== 'OPPOSITE' ? 'selected' : ''}>Đồng nghĩa (CLOSEST)</option><option value="OPPOSITE" ${p.opt === 'OPPOSITE' ? 'selected' : ''}>Trái nghĩa (OPPOSITE)</option></select>` : ''}${SAMPLES[p.type] ? '<button type="button" class="btn" data-sample style="min-height:38px;padding:0 12px;font-size:13.5px">👁 Xem đề mẫu</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-pup ${cur === 0 ? 'disabled' : ''}>↑ Lên</button><button type="button" class="btn" data-pdown ${cur === state.length - 1 ? 'disabled' : ''}>↓ Xuống</button><button type="button" class="btn" data-pdel style="border-color:var(--red);color:var(--red)">Xóa phần</button></div>
       <label class="field"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">Câu yêu cầu ${p.auto !== false ? '<span class="tag ok" style="font-size:11.5px">Chuẩn · tự điền số câu</span>' : '<span class="tag sun" style="font-size:11.5px">Đã sửa tay</span><button type="button" class="btn" data-stdinstr style="min-height:30px;padding:0 10px;font-size:13px">↺ Dùng câu yêu cầu chuẩn</button>'}</span><textarea data-f="instr" rows="2">${esc(curInstr(p))}</textarea></label>`;
     const qcol = `<div class="bd-qcol"><div class="bd-colh">CÂU HỎI</div>${questions()}</div>`;
     if (!t.passage) return head + qcol;
@@ -255,6 +277,8 @@ export function mount(root, init, { onChange } = {}) {
     const p = state[cur], ds = b.dataset, qEl = b.closest('[data-qi]'), qi = qEl ? +qEl.dataset.qi : -1;
     if (ds.tab != null) { cur = +ds.tab; render(); return; }
     if (ds.stdinstr != null) { p.auto = true; render(); fire(); return; }
+    if (ds.pick) { pickSel = ds.pick; const pk = b.closest('.bd-pick'); pk.querySelectorAll('[data-pick]').forEach(x => x.classList.toggle('on', x === b)); pk.querySelector('#smpBox').innerHTML = sampleBox(pickSel); pk.querySelector('#smpUse').dataset.newtype = pickSel; return; }
+    if (ds.sample != null) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="dialog" style="max-width:720px;max-height:86vh;overflow:auto">${sampleBox(p.type)}<button type="button" class="btn" data-x style="align-self:flex-end">Đóng</button></div>`; document.body.appendChild(m); m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-x]')) m.remove(); }); return; }
     if (ds.addpart != null) { root.querySelector('.bd-pickwrap').classList.remove('hide'); root.querySelector('.bd-pickwrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (ds.cancelpick != null) { root.querySelector('.bd-pickwrap').classList.add('hide'); return; }
     if (ds.newtype) { state.push(newPart(ds.newtype)); cur = state.length - 1; render(); fire(); return; }
