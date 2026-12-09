@@ -75,10 +75,10 @@ export function grade(parts, answers) {
       let ok = false;
       if (meta.essay) { detail[n] = { ok: false, essay: true, ans: [], exp: q[3] || '' }; return; }   // bài viết: giáo viên chấm
       total++; pt++;
-      if (meta.multi) {   // "Choose TWO letters": 2 câu liền nhau, mỗi lựa chọn đúng (không trùng nhau) được 1 điểm
+      if (meta.multi) {   // "Choose TWO/THREE letters": 2–3 câu liền nhau, mỗi lựa chọn đúng (không trùng nhau) được 1 điểm
         const A = Array.isArray(q[2]) ? q[2].map(Number) : [];
         if (Array.isArray(a)) ok = a.length === A.length && [...a].map(Number).sort().join() === [...A].sort().join();
-        else ok = a !== undefined && a !== null && a !== '' && A.includes(+a) && !(meta.pair === 1 && +answers[n - 1] === +a);
+        else { ok = a !== undefined && a !== null && a !== '' && A.includes(+a); for (let j = 1; ok && j <= (meta.pair || 0); j++) if (+answers[n - j] === +a) ok = false; }
       }
       else if (meta.w) {
         const v = String(a ?? '').trim();

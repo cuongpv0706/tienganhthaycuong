@@ -15,7 +15,7 @@ const RE_PASS = /^(?:reading\s+passage|passage)\s*(\d)?\b|^reading$/i;
 const RE_KEY = /^(?:answer\s*key|answers|key|đáp\s*án)\b[\s:]*$/i;
 const RE_LIMIT = /(ONE WORD ONLY|ONE WORD AND\/OR A NUMBER|NO MORE THAN (?:ONE|TWO|THREE) WORDS?(?: AND\/OR A NUMBER)?|(?:ONE|TWO|THREE) WORDS? (?:AND\/OR A NUMBER )?ONLY)/i;
 const GAP = /(\(?\b(\d{1,2})\)?)\s*(?:[.…·_-]{3,}|_{2,})/g;
-const SKIP = /^(?:in boxes|write (?:the correct|your answers|true|yes|no|the appropriate)|on your answer sheet|nb\b|true\b|false\b|not given\b|yes\b|no\b|if the statement|if there is no|if it is impossible|you may use|choose (?:one|no more|two words|three words|one word)|reading passage \d+ has|which (?:paragraph|section) contains|choose the correct heading|look at the following|match each|complete (?:each sentence|the (?:notes|table|summary|flow-chart|form|diagram|sentences))|answer the questions|label the diagram|choose the correct letter|choose two letters|list of)/i;
+const SKIP = /^(?:in boxes|write (?:the correct|your answers|true|yes|no|the appropriate)|on your answer sheet|nb\b|true\b|false\b|not given\b|yes\b|no\b|if the statement|if there is no|if it is impossible|you may use|choose (?:one|no more|two words|three words|one word)|reading passage \d+ has|which (?:paragraph|section) contains|choose the correct heading|look at the following|match each|complete (?:each sentence|the (?:notes|table|summary|flow-chart|form|diagram|sentences))|answer the questions|label the diagram|choose the correct letter|choose (?:two|three) letters|list of)/i;
 
 export const isIELTS = t => /^\s*(?:reading\s+passage\s*\d|writing\s+task\s*[12])/im.test(t) || (/^\s*questions?\s+\d+\s*(?:[-–—]|to|and)\s*\d+/im.test(t) && /(NOT GIVEN|List of Headings|Choose TWO letters|from the passage for each answer)/i.test(t));
 
@@ -23,9 +23,10 @@ function keyMap(lines) {
   const key = {};
   lines.forEach(l => {
     const s = bare(l).replace(/\t/g, '   ');
-    // "12&13 B, D" / "12-13 B D" / "12 and 13 B, D"
-    for (const m of s.matchAll(/(\d{1,2})\s*(?:&|and|[-–—]|,)\s*(\d{1,2})\s*[.):]?\s+([A-J])\s*(?:,|and|&|\s)\s*([A-J])\b/gi)) { key[m[1]] = m[3].toUpperCase(); key[m[2]] = m[4].toUpperCase(); key['pair' + m[1]] = [m[3].toUpperCase(), m[4].toUpperCase()]; }
-    const rest = s.replace(/(\d{1,2})\s*(?:&|and|[-–—]|,)\s*(\d{1,2})\s*[.):]?\s+([A-J])\s*(?:,|and|&|\s)\s*([A-J])\b/gi, ' ');
+    // "12&13 B, D" / "12-13 B D" / "21-23 A, C, E"
+    const RG = /(\d{1,2})\s*(?:&|and|[-–—]|,)\s*(\d{1,2})\s*[.):]?\s+([A-J](?:\s*(?:,|and|&|\s)\s*[A-J]){1,2})\b/gi;
+    for (const m of s.matchAll(RG)) { const L = m[3].toUpperCase().match(/[A-J]/g); key['pair' + m[1]] = L; L.forEach((x, j) => key[String(+m[1] + j)] = x); }
+    const rest = s.replace(RG, ' ');
     const toks = [...rest.matchAll(/(?:^|\s)(\d{1,2})\s*[.):]?\s+(.+?)(?=\s+\d{1,2}\s*[.):]?\s+\S|$)/g)];
     toks.forEach(m => { const v = m[2].trim().replace(/\s{2,}/g, ' '); if (v) key[m[1]] = v; });
   });
@@ -75,7 +76,7 @@ export function parseIELTS(text) {
       const lim = (head.match(RE_LIMIT) || [])[1];
       const NUM = /^(\d{1,2})[.)]?\s+(.+)$/, OPT = /^\*?\s*([A-J])[.)]?\s+(.+)$/, ROM = /^(x{0,1}(?:ix|iv|v?i{0,3}))[.)]?\s+(.+)$/i;
       let type =
-        /choose two letters/i.test(head) ? 'ie-multi' :
+        /choose (?:two|three) letters/i.test(head) ? 'ie-multi' :
         /views of the writer|claims of the writer|YES\b.*NO\b.*NOT GIVEN/i.test(head) ? 'ie-ynng' :
         /agree with the information|TRUE\b.*FALSE\b.*NOT GIVEN/i.test(head) ? 'ie-tfng' :
         /list of headings|correct heading/i.test(head) ? 'ie-head' :
@@ -120,9 +121,11 @@ export function parseIELTS(text) {
         for (let n = G.a; n <= G.b; n++) part.qs.push([`(${n})`, lb, ansLetter(n, lb), '', { sel: 1 }]);
         part.box = boxHtml + `<div class="mlist"><b></b>${list.map((x, i) => `<div><b>${lb[i]}</b><span>${esc(x)}</span></div>`).join('')}</div>`;
       } else if (type === 'ie-multi') {
-        const it = items[0] || { text: '', opts: [] }, A = key['pair' + G.a] ? key['pair' + G.a].map(x => x.charCodeAt(0) - 65) : (it.multi && it.multi.length === 2 ? it.multi : [K(G.a), K(G.a + 1)].filter(Boolean).map(x => x.trim().toUpperCase().charCodeAt(0) - 65));
-        const o = it.opts.length ? it.opts : ['', '', '', '', ''];
-        part.qs.push([rich(it.text), o, A.length === 2 ? A.sort((a, b) => a - b) : [], '', { multi: 2, pair: 0 }], [rich(it.text), o, A.length === 2 ? A : [], '', { multi: 2, pair: 1 }]);
+        const k = /choose three letters/i.test(head) ? 3 : 2; part.pick = k;
+        const it = items[0] || { text: '', opts: [] }, A = key['pair' + G.a] ? key['pair' + G.a].map(x => x.charCodeAt(0) - 65) : (it.multi && it.multi.length === k ? it.multi : Array.from({ length: k }, (_, j) => K(G.a + j)).filter(Boolean).map(x => x.trim().toUpperCase().charCodeAt(0) - 65));
+        const o = it.opts.length ? it.opts : Array(k === 3 ? 7 : 5).fill(''), AA = A.length === k ? A.sort((a, b) => a - b) : [];
+        for (let j = 0; j < k; j++) part.qs.push([rich(it.text), o, AA, '', { multi: k, pair: j }]);
+        if (G.b - G.a + 1 !== k) errors.push(`Questions ${G.a}–${G.b}: dạng chọn ${k} đáp án nhưng nhóm có ${G.b - G.a + 1} câu.`);
       } else {
         items.forEach(it => {
           if (type === 'ie-tfng' || type === 'ie-ynng') { const F = type === 'ie-tfng' ? ['TRUE', 'FALSE', 'NOT GIVEN'] : ['YES', 'NO', 'NOT GIVEN']; const v = (K(it.n) || '').toUpperCase().replace(/NOTGIVEN/, 'NOT GIVEN').replace(/^T$/, 'TRUE').replace(/^F$/, 'FALSE').replace(/^NG$/, 'NOT GIVEN').replace(/^Y$/, 'YES').replace(/^N$/, 'NO'); const i = F.indexOf(v); part.qs.push([rich(it.text), F, i >= 0 ? i : null, '']); }
