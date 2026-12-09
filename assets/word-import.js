@@ -118,7 +118,7 @@ export async function docxToText(file) {
     lines.push(t);
   }
   // bỏ phần đầu trang (tên trường, tên đề…) trước hướng dẫn / câu hỏi đầu tiên
-  const START = /^(?:#|\[đoạn văn\]|(?:câu|question)\s*\d+|\d+\s*[.)]|(?:mark|choose|read|circle|select|write|complete|listen|look at|match|rewrite|rearrange|reorder|combine|finish|transform|fill|put|give|find|use the|chọn|khoanh|đọc|viết|sắp xếp|hoàn thành)\b)/i;
+  const START = /^(?:#|\[đoạn văn\]|reading\s+passage|(?:\*\*)?reading\s+passage|(?:\*\*)?writing\s+task|(?:\*\*)?questions?\s+\d+|(?:câu|question)\s*\d+|\d+\s*[.)]|(?:mark|choose|read|circle|select|write|complete|listen|look at|match|rewrite|rearrange|reorder|combine|finish|transform|fill|put|give|find|use the|chọn|khoanh|đọc|viết|sắp xếp|hoàn thành)\b)/i;
   const st = lines.findIndex(l => START.test(l));
   let title = '';
   if (st > 0) {

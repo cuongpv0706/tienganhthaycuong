@@ -76,6 +76,7 @@ onUser(s => { if (started || !(s.role === 'teacher' || s.role === 'admin')) retu
 
 import { mount, fromParts, toParts, partsToText, validate, newPart } from './assets/builder.js';
 import { parseExam } from './assets/exam-parse.js';
+import { isIELTS, parseIELTS } from './assets/ielts-parse.js';
 import { bindPreview } from './assets/exam-editor.js';
 import { importFiles } from './assets/file-import.js';
 const $ = id => document.getElementById(id), M = $('meta');
@@ -132,8 +133,9 @@ async function handleFiles(files) {
   const pr = $('prog'); pr.textContent = 'Đang đọc file…'; $('pick').disabled = true;
   try {
     const r = await importFiles(files, m => pr.textContent = m);
-    const parsed = parseExam(r.text);
-    if (!parsed.total) { pr.innerHTML = '<span style="color:var(--red)">Không tìm thấy câu hỏi nào. Kiểm tra file có các dòng "Question 1." / "Câu 1." và phương án A. B. C. D.</span>'; return; }
+    const ie = isIELTS(r.text), parsed = ie ? parseIELTS(r.text) : parseExam(r.text);
+    if (ie && M.lop && [...M.lop.options].some(o => o.value === 'ielts')) M.lop.value = 'ielts';
+    if (!parsed.total) { pr.innerHTML = '<span style="color:var(--red)">Không tìm thấy câu hỏi nào. Kiểm tra file có các dòng "Question 1." / "Câu 1." và phương án A. B. C. D. (đề IELTS: "READING PASSAGE 1", "Questions 1–5").</span>'; return; }
     B.set(fromParts(parsed.parts));
     if (!M.title.value.trim()) M.title.value = r.title || files[0].name.replace(/\.\w+$/, '');
     const v = validate(B.get());

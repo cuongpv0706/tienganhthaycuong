@@ -1,0 +1,144 @@
+// Nhận diện đề IELTS Reading / Writing từ file Word (bố cục như sách Cambridge IELTS):
+//   READING PASSAGE 1 · You should spend about… · tiêu đề · các đoạn (có thể đánh A, B, C…)
+//   Questions 1–5 · câu yêu cầu · câu hỏi đánh số "1  …" · phương án "A  …" · danh sách (List of Headings…)
+//   ANSWER KEY / ĐÁP ÁN ở cuối: "1 TRUE  2 FALSE … 12&13 B, D … 21 nap / short nap"
+// Kết quả: { parts, total, errors } theo định dạng đề của website (giống toParts trong builder.js).
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[u\](.+?)\[\/u\]/gi, '<u>$1</u>').replace(/\[i\](.+?)\[\/i\]/gi, '<i>$1</i>');
+const bare = s => String(s || '').replace(/\*\*|\[\/?[ui]\]/gi, '').trim();
+const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv'];
+const NUMW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+const DASH = '(?:[-–—]|to|and|&)';
+const RE_GROUP = new RegExp(`^questions?\\s+(\\d{1,2})(?:\\s*${DASH}\\s*(\\d{1,2}))?\\s*[.:]?$`, 'i');
+const RE_PASS = /^(?:reading\s+passage|passage)\s*(\d)?\b|^reading$/i;
+const RE_KEY = /^(?:answer\s*key|answers|key|đáp\s*án)\b[\s:]*$/i;
+const RE_LIMIT = /(ONE WORD ONLY|ONE WORD AND\/OR A NUMBER|NO MORE THAN (?:ONE|TWO|THREE) WORDS?(?: AND\/OR A NUMBER)?|(?:ONE|TWO|THREE) WORDS? (?:AND\/OR A NUMBER )?ONLY)/i;
+const GAP = /(\(?\b(\d{1,2})\)?)\s*(?:[.…·_-]{3,}|_{2,})/g;
+const SKIP = /^(?:in boxes|write (?:the correct|your answers|true|yes|no|the appropriate)|on your answer sheet|nb\b|true\b|false\b|not given\b|yes\b|no\b|if the statement|if there is no|if it is impossible|you may use|choose (?:one|no more|two words|three words|one word)|reading passage \d+ has|which (?:paragraph|section) contains|choose the correct heading|look at the following|match each|complete (?:each sentence|the (?:notes|table|summary|flow-chart|form|diagram|sentences))|answer the questions|label the diagram|choose the correct letter|choose two letters|list of)/i;
+
+export const isIELTS = t => /^\s*(?:reading\s+passage\s*\d|writing\s+task\s*[12])/im.test(t) || (/^\s*questions?\s+\d+\s*(?:[-–—]|to|and)\s*\d+/im.test(t) && /(NOT GIVEN|List of Headings|Choose TWO letters|from the passage for each answer)/i.test(t));
+
+function keyMap(lines) {
+  const key = {};
+  lines.forEach(l => {
+    const s = bare(l).replace(/\t/g, '   ');
+    // "12&13 B, D" / "12-13 B D" / "12 and 13 B, D"
+    for (const m of s.matchAll(/(\d{1,2})\s*(?:&|and|[-–—]|,)\s*(\d{1,2})\s*[.):]?\s+([A-J])\s*(?:,|and|&|\s)\s*([A-J])\b/gi)) { key[m[1]] = m[3].toUpperCase(); key[m[2]] = m[4].toUpperCase(); key['pair' + m[1]] = [m[3].toUpperCase(), m[4].toUpperCase()]; }
+    const rest = s.replace(/(\d{1,2})\s*(?:&|and|[-–—]|,)\s*(\d{1,2})\s*[.):]?\s+([A-J])\s*(?:,|and|&|\s)\s*([A-J])\b/gi, ' ');
+    const toks = [...rest.matchAll(/(?:^|\s)(\d{1,2})\s*[.):]?\s+(.+?)(?=\s+\d{1,2}\s*[.):]?\s+\S|$)/g)];
+    toks.forEach(m => { const v = m[2].trim().replace(/\s{2,}/g, ' '); if (v) key[m[1]] = v; });
+  });
+  return key;
+}
+
+export function parseIELTS(text) {
+  const raw = String(text || '').replace(/\r/g, '').split('\n').map(l => l.replace(/ /g, ' ').trim());
+  const errors = [];
+  let ki = raw.findIndex((l, i) => i > 10 && RE_KEY.test(bare(l)));
+  const key = ki >= 0 ? keyMap(raw.slice(ki + 1)) : {};
+  const lines = (ki >= 0 ? raw.slice(0, ki) : raw);
+
+  // 1. Chia bài đọc và nhóm câu hỏi
+  const passages = []; let P = null, G = null, label = '';
+  const newP = () => { P = { title: '', paras: [], groups: [], writing: false }; passages.push(P); G = null; label = ''; };
+  for (const l0 of lines) {
+    const l = l0.trim(), b = bare(l); if (!b) continue;
+    if (RE_PASS.test(b) && b.length < 40) { newP(); continue; }
+    if (/^(?:test\s*\d+\s*)?writing(?:\s+task\s*[12])?$/i.test(b) || /^writing\s+task\s*[12]/i.test(b)) { newP(); P.writing = /task\s*1/i.test(b) ? 1 : /task\s*2/i.test(b) ? 2 : true; continue; }
+    if (/^you should spend about/i.test(b) && P && !P.writing) continue;
+    const gm = b.match(RE_GROUP);
+    if (gm) { if (!P) newP(); G = { a: +gm[1], b: +(gm[2] || gm[1]), lines: [] }; P.groups.push(G); continue; }
+    if (!P) newP();
+    if (G) { G.lines.push(l); continue; }
+    if (P.writing) { P.paras.push(l); continue; }
+    if (/^[A-J]$/.test(b)) { label = b; continue; }
+    if (!P.title && !P.paras.length && b.length < 90 && !/[.?!]$/.test(b)) { P.title = b; continue; }
+    P.paras.push((label ? `<b>${label}</b>&nbsp; ` : '') + rich(l)); label = '';
+  }
+
+  // 2. Mỗi nhóm câu hỏi → một phần đề
+  const parts = []; let total = 0;
+  const pushPart = p => { parts.push(p); total += p.qs.length; };
+  passages.forEach((P, pi) => {
+    if (P.writing) {
+      const txt = P.paras.filter(x => !/^you should spend about/i.test(bare(x)) && !/write at least \d+ words/i.test(bare(x)));
+      const t1 = P.writing === 1 || /chart|graph|table|diagram|map|process|figures/i.test(txt.join(' '));
+      pushPart({ name: `Phần ${parts.length + 1}`, topic: t1 ? 'Writing Task 1' : 'Writing Task 2', type: t1 ? 'ie-w1' : 'ie-w2', instr: t1 ? 'You should spend about 20 minutes on this task. Write at least 150 words.' : 'You should spend about 40 minutes on this task. Write at least 250 words.', passage: '', min: t1 ? 150 : 250, qs: [[txt.map(x => `<p>${rich(x)}</p>`).join(''), [], [], '', { essay: 1, min: t1 ? 150 : 250 }]] });
+      return;
+    }
+    const passHtml = (P.title ? `<h3>${rich(P.title)}</h3>` : '') + P.paras.map(x => `<p>${x}</p>`).join('');
+    P.groups.forEach((G, gi) => {
+      const all = G.lines.map(l => ({ l, b: bare(l).replace(/\t+/g, '  ') }));
+      const head = all.map(x => x.b).join(' ');
+      const inRange = n => n >= G.a && n <= G.b;
+      const lim = (head.match(RE_LIMIT) || [])[1];
+      const NUM = /^(\d{1,2})[.)]?\s+(.+)$/, OPT = /^\*?\s*([A-J])[.)]?\s+(.+)$/, ROM = /^(x{0,1}(?:ix|iv|v?i{0,3}))[.)]?\s+(.+)$/i;
+      let type =
+        /choose two letters/i.test(head) ? 'ie-multi' :
+        /views of the writer|claims of the writer|YES\b.*NO\b.*NOT GIVEN/i.test(head) ? 'ie-ynng' :
+        /agree with the information|TRUE\b.*FALSE\b.*NOT GIVEN/i.test(head) ? 'ie-tfng' :
+        /list of headings|correct heading/i.test(head) ? 'ie-head' :
+        /which (?:paragraph|section) contains/i.test(head) ? 'ie-info' :
+        /correct ending/i.test(head) ? 'ie-end' :
+        /list of words|using the list|from the box/i.test(head) ? 'ie-sumlist' :
+        /label the diagram/i.test(head) ? 'ie-diagram' :
+        /complete the (notes|table|summary|flow-chart|form|diagram)/i.test(head) ? 'ie-complete' :
+        /complete the sentences|answer the questions/i.test(head) ? 'ie-short' :
+        /list of (?:people|researchers|scientists|experts|writers|companies|countries|places|theories|studies|findings)|match each|look at the following/i.test(head) ? 'ie-feat' :
+        'ie-mcq';
+      const opt = type === 'ie-complete' ? (head.match(/complete the (notes|table|summary|flow-chart|form|diagram)/i) || [])[1]?.toLowerCase() || 'notes' : type === 'ie-short' ? (/complete the sentences/i.test(head) ? 'sentences' : 'questions') : '';
+      const part = { name: `Phần ${parts.length + 1}`, topic: '', type, same: gi > 0 ? 1 : undefined, opt, instr: '', passage: gi === 0 ? passHtml : '', limit: lim ? lim.toUpperCase() : '', list: [], nlist: '', qs: [] };
+      const K = n => key[String(n)];
+      const ansLetter = (n, labels) => { const v = (K(n) || '').trim(); if (!v) return null; const i = labels.findIndex(x => x.toLowerCase() === v.toLowerCase().replace(/[.)]$/, '')); return i >= 0 ? i : null; };
+      const ansWords = n => (K(n) || '').split(/\s*(?:\/|\bOR\b|;)\s*/i).map(x => x.trim()).filter(Boolean);
+      const items = [], opts = [], list = []; let box = [], cur = null;
+      all.forEach(({ l, b }) => {
+        if (/^list of [a-z ]+$/i.test(b) || /^(?:list of headings|list of people)$/i.test(b)) return;
+        if (SKIP.test(b) && !(type === 'ie-multi' && /\?$/.test(b))) return;
+        let m;
+        if (type === 'ie-head' && (m = b.match(ROM)) && m[1] && ROMAN.includes(m[1].toLowerCase()) && !/^\d/.test(b)) { list.push(m[2]); return; }
+        if ((m = b.match(NUM)) && inRange(+m[1]) && !(type === 'ie-complete' || type === 'ie-diagram' || type === 'ie-sumlist')) { cur = { n: +m[1], text: m[2], opts: [], star: null }; items.push(cur); return; }
+        if ((m = b.match(OPT)) && (type === 'ie-mcq' || type === 'ie-multi')) { const tgt = cur || (type === 'ie-multi' ? (cur = { n: G.a, text: '', opts: [], star: null, multi: [] }, items.push(cur), cur) : null); if (tgt) { if (/^\*/.test(b)) (tgt.multi = tgt.multi || []).push(tgt.opts.length); tgt.opts.push(rich(l.replace(/^\*?\s*[A-J][.)]?\s+/, ''))); } return; }
+        // danh sách chữ cái (người, đuôi câu, từ): có thể nhiều mục trên một dòng "A cost  B time"
+        if (/^[A-L][.)]?\s+\S/.test(b) && /(ie-feat|ie-end|ie-sumlist|ie-info)/.test(type)) { const seg = b.split(/\s{2,}(?=[A-L][.)]?\s+\S)/); seg.forEach(sg => { const mm = sg.match(/^([A-L])[.)]?\s+(.+)$/); if (mm) list.push(mm[2].trim()); }); return; }
+        if (type === 'ie-multi' && !cur) { cur = { n: G.a, text: b, opts: [], star: null, multi: [] }; items.push(cur); return; }
+        if (type === 'ie-complete' || type === 'ie-diagram' || type === 'ie-sumlist') { box.push(l); return; }
+        if (cur && !cur.opts.length) cur.text += ' ' + b;   // câu hỏi xuống dòng
+      });
+      // dạng điền khung: đánh dấu chỗ trống
+      let bi = 0;
+      const boxHtml = box.map((l, li) => { if (li === 0 && !GAP.test(bare(l)) && bare(l).length < 70 && !/[.?!:]$/.test(bare(l))) { GAP.lastIndex = 0; return `<p><b>${rich(bare(l))}</b></p>`; } GAP.lastIndex = 0; const t = rich(l).replace(GAP, (all, g, n) => { if (!inRange(+n)) return all; bi++; return `<b class="gap">(${n})</b> ________`; }); return /^[•\-–·]\s*/.test(bare(l)) ? `<p>• ${t.replace(/^(?:•|-|–|·)\s*/, '')}</p>` : `<p>${t}</p>`; }).join('');
+      const L = n => Array.from({ length: n }, (_, i) => type === 'ie-head' ? ROMAN[i] : String.fromCharCode(65 + i));
+      if (type === 'ie-info') { const mm = head.match(/has (\w+) (?:paragraphs|sections)[,.]?\s*A\s*[-–—]\s*([A-L])/i); const n = mm ? (NUMW[mm[1].toLowerCase()] || (mm[2].charCodeAt(0) - 64)) : 6; part.nlist = n; }
+      if (type === 'ie-head' || type === 'ie-feat' || type === 'ie-end' || type === 'ie-sumlist') part.list = list;
+      const lb = type === 'ie-info' ? L(+part.nlist) : L(list.length);
+      if (type === 'ie-complete' || type === 'ie-diagram') {
+        for (let n = G.a; n <= G.b; n++) part.qs.push([`(${n})`, [], ansWords(n), '', { w: 1, stem: '' }]);
+        part.box = boxHtml; if (bi !== G.b - G.a + 1) errors.push(`Questions ${G.a}–${G.b}: tìm thấy ${bi} chỗ trống trong khung, cần ${G.b - G.a + 1}.`);
+      } else if (type === 'ie-sumlist') {
+        for (let n = G.a; n <= G.b; n++) part.qs.push([`(${n})`, lb, ansLetter(n, lb), '', { sel: 1 }]);
+        part.box = boxHtml + `<div class="mlist"><b></b>${list.map((x, i) => `<div><b>${lb[i]}</b><span>${esc(x)}</span></div>`).join('')}</div>`;
+      } else if (type === 'ie-multi') {
+        const it = items[0] || { text: '', opts: [] }, A = key['pair' + G.a] ? key['pair' + G.a].map(x => x.charCodeAt(0) - 65) : (it.multi && it.multi.length === 2 ? it.multi : [K(G.a), K(G.a + 1)].filter(Boolean).map(x => x.trim().toUpperCase().charCodeAt(0) - 65));
+        const o = it.opts.length ? it.opts : ['', '', '', '', ''];
+        part.qs.push([rich(it.text), o, A.length === 2 ? A.sort((a, b) => a - b) : [], '', { multi: 2, pair: 0 }], [rich(it.text), o, A.length === 2 ? A : [], '', { multi: 2, pair: 1 }]);
+      } else {
+        items.forEach(it => {
+          if (type === 'ie-tfng' || type === 'ie-ynng') { const F = type === 'ie-tfng' ? ['TRUE', 'FALSE', 'NOT GIVEN'] : ['YES', 'NO', 'NOT GIVEN']; const v = (K(it.n) || '').toUpperCase().replace(/NOTGIVEN/, 'NOT GIVEN').replace(/^T$/, 'TRUE').replace(/^F$/, 'FALSE').replace(/^NG$/, 'NOT GIVEN').replace(/^Y$/, 'YES').replace(/^N$/, 'NO'); const i = F.indexOf(v); part.qs.push([rich(it.text), F, i >= 0 ? i : null, '']); }
+          else if (type === 'ie-mcq') { const st = it.multi && it.multi.length === 1 ? it.multi[0] : null; part.qs.push([rich(it.text), it.opts, st ?? ansLetter(it.n, ['A', 'B', 'C', 'D', 'E', 'F']), '']); }
+          else if (type === 'ie-short') part.qs.push([rich(it.text).replace(GAP, '________'), [], ansWords(it.n), '', { w: 1, stem: '' }]);
+          else part.qs.push([rich(it.text), lb, ansLetter(it.n, lb), '', { sel: 1 }]);
+        });
+        const got = part.qs.length;
+        if (got !== G.b - G.a + 1) errors.push(`Questions ${G.a}–${G.b}: nhận được ${got} câu, cần ${G.b - G.a + 1}.`);
+      }
+      if (!part.qs.length) return;
+      if (part.same && !parts.length) delete part.same;
+      pushPart(part);
+    });
+  });
+  // phần đầu của mỗi bài đọc mang bài đọc; nếu phần đầu bị bỏ (không có câu) thì phần kế tiếp nhận bài đọc
+  parts.forEach((p, i) => { if (p.same && (i === 0 || !/^ie-/.test(parts[i - 1].type || '') || /^ie-w/.test(parts[i - 1].type))) delete p.same; });
+  return { parts, total, errors, ielts: true };
+}
