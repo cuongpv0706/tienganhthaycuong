@@ -253,3 +253,7 @@ html[data-theme=dark] .smp-pass{background:#2A2614;border-color:#4A4220}
 .pick-list .tn-en{font-weight:800;font-size:15px}.pick-list .tn-vi{font-weight:500;font-size:13px;opacity:.75}
 .pick-list .bd-type{padding:8px 12px;min-height:0}
 .smp,.smp *{text-align:left}.smp .smp-pass{text-align:justify}
+
+.smp-o.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.smp-o.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.smp-o.c4 span,.smp-o.c2 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.smp-o.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.smp-o.c2{grid-template-columns:1fr}}

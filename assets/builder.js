@@ -35,7 +35,7 @@ const nm2 = t => `<span class="tn"><span class="tn-en">${esc(t.en)}</span>${t.vi
 export const MAIN = TYPES.filter(t => t.no);
 export const TEXT_KINDS = ['advertisement', 'notice', 'announcement', 'leaflet', 'flyer', 'brochure', 'poster', 'email', 'letter', 'article', 'blog post', 'report', 'review', 'story', 'passage', 'text'];
 /* ---------- đề mẫu từng dạng (giúp giáo viên nhận diện dạng bài) ---------- */
-const O4 = (a, b, c, d) => `<div class="smp-o"><span><b>A.</b> ${a}</span><span><b>B.</b> ${b}</span><span><b>C.</b> ${c}</span><span><b>D.</b> ${d}</span></div>`;
+const O4 = (a, b, c, d) => `<div class="smp-o ${(m => m <= 14 ? 'c4' : m <= 30 ? 'c2' : 'col')(Math.max(...[a, b, c, d].map(x => x.replace(/<[^>]+>/g, '').length)))}"><span><b>A.</b> ${a}</span><span><b>B.</b> ${b}</span><span><b>C.</b> ${c}</span><span><b>D.</b> ${d}</span></div>`;
 export const SAMPLES = {
   cloze: `<p class="smp-pass"><b>GREEN CAMPUS CHALLENGE</b><br>Want to make your school greener? Bring <b>(1) _______</b> reusable bottle and a cloth bag instead of choosing single-use products. Last year, our campaign <b>(2) _______</b> over 200 plastic bottles from being thrown away…</p><p><b>Question 1.</b></p>${O4('Ø (no article)', 'an', 'a', 'the')}<p><b>Question 2.</b></p>${O4('was preventing', 'prevents', 'prevented', 'has prevented')}`,
   arrange: `<p><b>Question 1.</b><br>a. Lan: Hello, Minh! It was wonderful! We donated clothes and books to the children.<br>b. Minh: Hi, Lan! How was the volunteer trip last weekend?<br>c. Minh: That sounds like a meaningful experience!</p>${O4('a – c – b', 'b – a – c', 'c – b – a', 'b – c – a')}<p class="faint">Có thể là hội thoại, lá thư (Dear…, Sincerely…) hoặc đoạn văn.</p>`,
@@ -280,7 +280,7 @@ export function mount(root, init, { onChange } = {}) {
     if (ds.tab != null) { cur = +ds.tab; render(); return; }
     if (ds.stdinstr != null) { p.auto = true; render(); fire(); return; }
     if (ds.pick) { pickSel = ds.pick; const pk = b.closest('.bd-pick'); pk.querySelectorAll('[data-pick]').forEach(x => x.classList.toggle('on', x === b)); pk.querySelector('#smpBox').innerHTML = sampleBox(pickSel); pk.querySelector('#smpUse').dataset.newtype = pickSel; return; }
-    if (ds.sample != null) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="dialog" style="max-width:720px;max-height:86vh;overflow:auto">${sampleBox(p.type)}<button type="button" class="btn" data-x style="align-self:flex-end">Đóng</button></div>`; document.body.appendChild(m); m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-x]')) m.remove(); }); return; }
+    if (ds.sample != null) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="dialog" style="width:min(860px,100%);max-width:860px;max-height:86vh;overflow:auto">${sampleBox(p.type)}<button type="button" class="btn" data-x style="align-self:flex-end">Đóng</button></div>`; document.body.appendChild(m); m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-x]')) m.remove(); }); return; }
     if (ds.addpart != null) { root.querySelector('.bd-pickwrap').classList.remove('hide'); root.querySelector('.bd-pickwrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (ds.cancelpick != null) { root.querySelector('.bd-pickwrap').classList.add('hide'); return; }
     if (ds.newtype) { state.push(newPart(ds.newtype)); cur = state.length - 1; render(); fire(); return; }
