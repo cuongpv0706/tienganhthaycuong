@@ -92,4 +92,4 @@ export function grade(parts, answers) {
   return { right, total, score: total ? Math.round(right / total * 1000) / 100 : 0, detail, byPart };
 }
 /** Bỏ đáp án và lời giải khỏi đề (gửi cho học sinh khi thi). */
-export const strip = parts => parts.map(p => ({ ...p, qs: p.qs.map(q => [q[0], q[1], q[4] && (q[4].w || q[4].essay) ? [] : null, '', q[4] ? { ...q[4] } : undefined]) }));
+export const strip = parts => parts.map(({ script, ...p }) => ({ ...p, qs: p.qs.map(q => [q[0], q[1], q[4] && (q[4].w || q[4].essay) ? [] : null, '', q[4] ? { ...q[4] } : undefined]) }));

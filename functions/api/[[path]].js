@@ -18,6 +18,35 @@ export async function onRequest(ctx) {
   try {
     const url = new URL(request.url), seg = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean), M = request.method;
     const D = await db(env), me = await authUser(request, env);
+    /* ---- bài nghe (audio) lưu trong Cloudflare R2, binding AUDIO ---- */
+    if (seg[0] === 'audio') {
+      if (M === 'GET' && seg[1]) {
+        if (!env.AUDIO) return err(404, 'Không tìm thấy');
+        const key = 'a/' + seg[1].replace(/[^\w.-]/g, ''), rg = request.headers.get('range');
+        let range; const m = rg && rg.match(/bytes=(\d*)-(\d*)/);
+        if (m) { const h = await env.AUDIO.head(key); if (!h) return err(404, 'Không tìm thấy'); const st = m[1] ? +m[1] : Math.max(0, h.size - +m[2]), en = m[1] && m[2] ? Math.min(+m[2], h.size - 1) : h.size - 1; range = { offset: st, length: en - st + 1 }; }
+        const o = await env.AUDIO.get(key, range ? { range } : {}); if (!o) return err(404, 'Không tìm thấy');
+        const hd = new Headers({ 'content-type': o.httpMetadata?.contentType || 'audio/mpeg', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=31536000, immutable', etag: o.httpEtag });
+        if (range) { hd.set('content-range', `bytes ${range.offset}-${range.offset + range.length - 1}/${o.size}`); hd.set('content-length', String(range.length)); return new Response(o.body, { status: 206, headers: hd }); }
+        hd.set('content-length', String(o.size)); return new Response(o.body, { headers: hd });
+      }
+      if (M === 'POST') {
+        if (!me) return err(401, 'Cần đăng nhập');
+        const pr = await D.prepare('SELECT role FROM users WHERE uid=?').bind(me.uid).first();
+        if (!me.isAdmin && pr?.role !== 'teacher') return err(403, 'Chỉ giáo viên');
+        if (!env.AUDIO) return err(503, 'Kho lưu bài nghe (R2) chưa được bật. Thầy cô dùng tạm cách dán link Google Drive hoặc YouTube.');
+        const ct = (request.headers.get('content-type') || '').toLowerCase(), len = +request.headers.get('content-length') || 0;
+        if (!/^audio\//.test(ct)) return err(400, 'Chỉ nhận file âm thanh (mp3, m4a, wav, ogg).');
+        if (len > 60 * 1024 * 1024) return err(413, 'File quá lớn (tối đa 60 MB). Hãy nén mp3 ở 64–128 kbps.');
+        const ext = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/ogg': 'ogg', 'audio/webm': 'webm' }[ct.split(';')[0]] || 'mp3';
+        const id = uid8(16) + '.' + ext;
+        const buf = await request.arrayBuffer(); if (buf.byteLength > 60 * 1024 * 1024) return err(413, 'File quá lớn (tối đa 60 MB).');
+        if (!buf.byteLength) return err(400, 'File rỗng');
+        await env.AUDIO.put('a/' + id, buf, { httpMetadata: { contentType: ct.split(';')[0] }, customMetadata: { owner: me.uid, name: clip(url.searchParams.get('name'), 120) || '' } });
+        return json({ url: '/api/audio/' + id, size: buf.byteLength });
+      }
+      return err(405, 'Không hỗ trợ');
+    }
     const body = M === 'GET' || M === 'DELETE' ? {} : await request.json().catch(() => ({}));
     const need = () => { if (!me) throw Object.assign(new Error('Cần đăng nhập'), { status: 401 }); };
     const profile = async () => me ? await D.prepare('SELECT * FROM users WHERE uid=?').bind(me.uid).first() : null;

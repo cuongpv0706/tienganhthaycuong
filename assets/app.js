@@ -122,6 +122,17 @@ export async function api(path, { method = 'GET', body } = {}) {
   if (!r.ok) throw Object.assign(new Error((j && j.error) || ('Lỗi ' + r.status)), { status: r.status, code: r.status });
   return j;
 }
+/** Tải file nghe (mp3, m4a…) lên kho của web. Trả về { url } */
+export async function uploadAudio(file, onProgress) {
+  let tok = ''; try { const u = fb && fb.auth.currentUser; if (u) tok = await u.getIdToken(); } catch (e) {}
+  return new Promise((ok, no) => {
+    const x = new XMLHttpRequest(); x.open('POST', '/api/audio?name=' + encodeURIComponent(file.name || 'audio'));
+    if (tok) x.setRequestHeader('authorization', 'Bearer ' + tok); x.setRequestHeader('content-type', file.type || 'audio/mpeg');
+    x.upload.onprogress = e => e.lengthComputable && onProgress && onProgress(Math.round(100 * e.loaded / e.total));
+    x.onload = () => { let j = null; try { j = JSON.parse(x.responseText); } catch (e) {} x.status < 300 && j ? ok(j) : no(Object.assign(new Error((j && j.error) || ('Lỗi ' + x.status)), { status: x.status })); };
+    x.onerror = () => no(new Error('Lỗi mạng khi tải lên')); x.send(file);
+  });
+}
 const mapProfile = p => p && { name: p.name, email: p.email, photo: p.photo, grade: p.grade, province: p.province, school: p.school, role: p.role, teacherRequest: !!p.teacher_request, teachSchool: p.teach_school, createdAt: p.created_at };
 export async function refreshProfile() {
   if (!state.user) return null;

@@ -9,12 +9,13 @@ const FIXED = /\b(all|none|both|neither)\b.*\b(above|of them|and|nor)\b|\b[A-D]\
 /** parts: [{name, instr, passage, qs:[[text, opts, ans, exp]]}] → một mã đề */
 export function makeVersion(parts, { qs: mixQ = true, opts: mixO = true } = {}) {
   return parts.map(p => {
-    const keepOrder = !mixQ || !!p.passage || p.qs.some(q => /^\(\d+\)$/.test(plain(q[0]).trim()));
+    const ord = /^(ie|il|pl)-/.test(p.type || '') || !!p.audio || !!p.same, fixO = /^(ie|il)-/.test(p.type || '') || p.type === 'pl-tf';   // bài nghe, IELTS: giữ thứ tự câu (theo bài nghe / bài đọc)
+    const keepOrder = !mixQ || ord || !!p.passage || p.qs.some(q => /^\(\d+\)$/.test(plain(q[0]).trim()));
     const order = keepOrder ? p.qs.map((_, i) => i) : shuffleArr(p.qs.map((_, i) => i));
     return { ...p, qs: order.map(i => {
       const [text, opts, ans, exp, meta] = p.qs[i];
       if (meta && meta.w) return [text, [], ans, exp, meta, i];
-      const fixed = !mixO || opts.length < 2 || opts.some(o => FIXED.test(plain(o)));
+      const fixed = !mixO || fixO || (meta && (meta.sel || meta.multi || meta.essay)) || opts.length < 2 || opts.some(o => FIXED.test(plain(o)));
       const perm = fixed ? opts.map((_, k) => k) : shuffleArr(opts.map((_, k) => k));
       return [text, perm.map(k => opts[k]), perm.indexOf(ans), exp, meta || null, i];
     }) };

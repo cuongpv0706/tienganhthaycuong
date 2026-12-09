@@ -79,6 +79,7 @@ import { parseExam } from './assets/exam-parse.js';
 import { isIELTS, parseIELTS } from './assets/ielts-parse.js';
 import { bindPreview } from './assets/exam-editor.js';
 import { importFiles } from './assets/file-import.js';
+import { uploadAudio } from './assets/app.js';
 const $ = id => document.getElementById(id), M = $('meta');
 const P = new URLSearchParams(location.search);
 let pub = P.get('pub'), id = P.get('id'), mode = 'build', B = null, dirty = false, col = '', isAdmin = false, status = 'draft', saving = false;
@@ -201,7 +202,7 @@ async function start(u) {
   M.lop.innerHTML = LOPS.map(k => `<option value="${k}">${k === 'khac' ? 'Khác' : D.LEVELS[k]}</option>`).join(''); M.lop.value = param('lop') || '9';
   $('pubBox').classList.toggle('hide', !pub); $('folderBox').classList.toggle('hide', !!pub);
   if (pub) { document.querySelector('.crumb').innerHTML = '<a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="quan-tri.html#exams">Quản trị</a><span aria-hidden="true">›</span><b>Đề luyện</b>'; $('bTeach').textContent = 'Lưu & Làm thử'; $('bPub').textContent = 'Xuất bản lên Luyện đề'; }
-  B = mount($('builder'), [], { onChange: changed }); window.__B = B;
+  B = mount($('builder'), [], { onChange: changed, uploadAudio }); window.__B = B;
   bindPreview($('src'), $('pv')); $('src').addEventListener('input', changed);
   list(col, {}, { fresh: true }).then(a => {
     $('folders').innerHTML = [...new Set(a.map(e => e.folder).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('');

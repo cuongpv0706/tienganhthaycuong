@@ -274,3 +274,9 @@ html[data-theme=dark] .smp-pass{background:#2A2614;border-color:#4A4220}
 
 .bd-share{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:4px 0 10px;border-radius:12px;background:var(--soft);font-weight:700;color:var(--navy);cursor:pointer}
 .bd-share input{width:18px;height:18px}.rt.passage.shared{background:var(--bg);opacity:.9}
+/* tạo đề: bài nghe (audio) */
+.bd-aud{display:flex;flex-direction:column;gap:10px}
+.bd-aud input,.bd-aud select,.bd-boxed .bd-row input{min-height:40px;padding:8px 10px;border:1px solid #D5DCEA;border-radius:8px;font:inherit;font-size:15px;font-weight:400;background:var(--card);color:inherit;width:100%}
+.bd-aud select{width:auto;font-weight:600;color:var(--navy)}
+.bd-aud details{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}.bd-aud .rt.passage{min-height:160px}
+.linkbtn{border:0;background:transparent;color:var(--red);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;padding:0}
