@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /quan-tri.html
+Disallow: /lam-bai.html
+Sitemap: https://tienganhthaycuong.vn/sitemap.xml

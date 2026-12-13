@@ -7,7 +7,12 @@
 <script src="assets/theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đề của tôi – Tiếng Anh Thầy Cường</title>
-<meta name="description" content="Tiếng Anh Thầy Cường – website dạy và học tiếng Anh miễn phí: luyện đề, flashcards, học liệu và công cụ cho giáo viên.">
+<meta name="description" content="Website dạy và học tiếng Anh miễn phí của Thầy Cường: luyện đề theo lớp, flashcards, học liệu, ôn thi vào 10, tốt nghiệp THPT, IELTS và công cụ cho giáo viên.">
+<link rel="canonical" href="https://tienganhthaycuong.vn/de-cua-toi.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tiếng Anh Thầy Cường"><meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Đề của tôi – Tiếng Anh Thầy Cường"><meta property="og:description" content="Website dạy và học tiếng Anh miễn phí của Thầy Cường: luyện đề theo lớp, flashcards, học liệu, ôn thi vào 10, tốt nghiệp THPT, IELTS và công cụ cho giáo viên."><meta property="og:url" content="https://tienganhthaycuong.vn/de-cua-toi.html">
+<meta property="og:image" content="https://tienganhthaycuong.vn/assets/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12357F"><meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
@@ -60,14 +65,15 @@ async function exams() {
   const render = () => {
     const items = all.filter(e => (!folder || e.folder === folder) && (!q || e.title.toLowerCase().includes(q)));
     document.getElementById('rows').innerHTML = items.map(e => `<div class="row"><span class="t"><b>${esc(e.title)}</b> ${e.status === 'draft' ? '<span class="tag sun">Bản nháp</span>' : ''}<small>${[e.folder, LV[e.lop], e.count + ' câu', e.minutes + ' phút', 'sửa ' + fmtDate(e.updatedAt || e.createdAt)].filter(Boolean).map(esc).join(' · ')}</small></span>
-      <a class="btn primary" href="lam-bai.html?mine=${e.id}&mode=day">Giảng dạy</a><a class="btn" href="lam-bai.html?mine=${e.id}">Làm thử</a><button class="btn red" type="button" data-give="${e.id}">Giao bài</button><a class="btn" href="tao-de.html?id=${e.id}">Sửa</a><button class="btn" type="button" data-dup="${e.id}">Nhân bản</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-del="${e.id}">Xóa</button></div>`).join('')
-      || `<p class="empty">${all.length ? 'Không có đề phù hợp.' : 'Thầy cô chưa có đề nào. Bấm "＋ Tạo đề mới" để bắt đầu.'}</p>`;
+      <a class="btn primary" href="lam-bai.html?mine=${e.id}&mode=day">Giảng dạy</a><a class="btn" href="lam-bai.html?mine=${e.id}">Làm thử</a><button class="btn red" type="button" data-give="${e.id}">Giao bài</button><details class="kebab"><summary aria-label="Thêm thao tác"><i class="ic i-more"></i></summary><div class="kmenu"><a href="tao-de.html?id=${e.id}"><i class="ic i-pencil"></i>Sửa đề</a><button class="btn" type="button" data-dup="${e.id}"><i class="ic i-copy"></i>Nhân bản</button><button class="btn" style="color:var(--red)" type="button" data-del="${e.id}"><i class="ic i-trash"></i>Xóa</button></div></details></div>`).join('')
+      || (all.length ? `<div class="empty-st"><i class="ic i-inbox"></i><b>Không có đề phù hợp</b><p>Thử đổi từ khóa hoặc chọn thư mục khác.</p></div>` : `<div class="empty-st"><i class="ic i-file-text"></i><b>Thầy cô chưa có đề nào</b><p>Soạn đề trực tiếp, tải file Word lên hoặc để AI soạn giúp.</p><a class="btn red" href="tao-de.html">Tạo đề đầu tiên</a></div>`);
   };
   pane().innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px"><input id="q" placeholder="Tìm theo tên đề…" style="min-height:44px;padding:0 12px;border:1px solid #D5DCEA;border-radius:10px;font:inherit;flex:1 1 220px;max-width:360px" value="${esc(q)}"><a class="btn red" href="tao-de.html" style="margin-left:auto">＋ Tạo đề mới</a></div>
    ${folders.length ? `<div class="chips" id="fd" style="margin-bottom:14px"><button type="button" class="chip ${!folder ? 'on' : ''}" data-f="">Tất cả (${all.length})</button>${folders.map(f => `<button type="button" class="chip ${f === folder ? 'on' : ''}" data-f="${esc(f)}">${esc(f)} (${all.filter(e => e.folder === f).length})</button>`).join('')}</div>` : ''}
    <div class="list" id="rows"></div>`;
   document.getElementById('q').oninput = e => { q = e.target.value.trim().toLowerCase(); render(); };
   document.getElementById('fd')?.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; folder = b.dataset.f; exams(); });
+  document.addEventListener('click', ev => { document.querySelectorAll('.kebab[open]').forEach(k => { if (!k.contains(ev.target) || ev.target.closest('.kmenu')) k.removeAttribute('open'); }); });
   document.getElementById('rows').onclick = async e => {
     const d = e.target.closest('[data-del]'), c = e.target.closest('[data-dup]');
     if (d) { const x = all.find(y => y.id === d.dataset.del); if (!(await ask(`Xóa đề "${x.title}"?`, { message: 'Xóa rồi không khôi phục được.', danger: true, ok: 'Xóa đề' }))) return; try { await remove(col, x.id); toast('Đã xóa đề.'); exams(); } catch (err) { toast('Chưa xóa được: ' + (err.code || err.message), true); } }

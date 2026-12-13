@@ -282,3 +282,31 @@ html[data-theme=dark] .smp-pass{background:#2A2614;border-color:#4A4220}
 .linkbtn{border:0;background:transparent;color:var(--red);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;padding:0}
 .bd-opt .rt img{max-height:120px;width:auto;display:inline-block}.bd-q .rt img{max-height:260px;width:auto}
 .td-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.td-tools .btn{min-height:40px;padding:0 14px;font-size:14px}
+
+/* ===== nhóm A: gọn hơn ===== */
+#fab{right:16px;bottom:16px;gap:10px}
+#fab .fab{padding:4px;box-shadow:0 6px 16px rgba(12,39,96,.25)}
+#fab .fab b{display:none}
+#fab .ic{width:44px;height:44px}
+#fab .zalo .ic{font-size:12px}
+#fab .fab:hover b,#fab .fab:focus-visible b{display:none}
+@media(max-width:600px){
+ .site-header .acct>.btn:not(.pill){display:none}
+ .site-header .acct a span,.site-header .acct .who{display:none}
+ .site-header .menu-btn{width:44px;height:44px;flex:none}
+ .site-header .brand b{font-size:14px}
+}
+#meta .grid{grid-template-columns:2fr 1fr 1fr 1.2fr}
+@media(max-width:700px){#meta .grid{grid-template-columns:1fr 1fr!important}#meta .grid>label:first-child{grid-column:1/-1}}
+.kebab{position:relative;display:inline-block}
+.kebab>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:1.5px solid var(--navy);border-radius:12px;color:var(--navy);background:var(--card)}
+.kebab>summary::-webkit-details-marker{display:none}
+.kebab[open]>summary{background:var(--bg)}
+.kmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:160px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(18,53,127,.18);padding:6px;display:flex;flex-direction:column;gap:2px}
+.kmenu .btn,.kmenu a{justify-content:flex-start;border:0!important;background:transparent;min-height:40px;width:100%;text-align:left;padding:0 12px;border-radius:8px}
+.kmenu .btn:hover,.kmenu a:hover{background:var(--bg)}
+.row>.kebab{margin-left:4px}
+.empty-st{display:flex;flex-direction:column;align-items:center;gap:10px;padding:36px 20px;text-align:center;color:var(--mute)}
+.empty-st .ic{width:44px;height:44px;margin:0;color:#9AA8C6}
+.empty-st b{color:var(--navy);font-size:17px}
+.empty-st p{margin:0;max-width:420px}

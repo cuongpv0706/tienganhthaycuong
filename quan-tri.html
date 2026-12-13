@@ -7,7 +7,12 @@
 <script src="assets/theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quản trị – Tiếng Anh Thầy Cường</title>
-<meta name="description" content="Tiếng Anh Thầy Cường – website dạy và học tiếng Anh miễn phí: luyện đề, flashcards, học liệu và công cụ cho giáo viên.">
+<meta name="description" content="Website dạy và học tiếng Anh miễn phí của Thầy Cường: luyện đề theo lớp, flashcards, học liệu, ôn thi vào 10, tốt nghiệp THPT, IELTS và công cụ cho giáo viên.">
+<link rel="canonical" href="https://tienganhthaycuong.vn/quan-tri.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tiếng Anh Thầy Cường"><meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Quản trị – Tiếng Anh Thầy Cường"><meta property="og:description" content="Website dạy và học tiếng Anh miễn phí của Thầy Cường: luyện đề theo lớp, flashcards, học liệu, ôn thi vào 10, tốt nghiệp THPT, IELTS và công cụ cho giáo viên."><meta property="og:url" content="https://tienganhthaycuong.vn/quan-tri.html">
+<meta property="og:image" content="https://tienganhthaycuong.vn/assets/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12357F"><meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
@@ -72,7 +77,7 @@ async function listView() {
   document.getElementById('add').onclick = () => tab === 'exams' ? location.href = 'tao-de.html?pub=new&lop=' + lop : edit(null);
   try { items = await listDB(tab, c.byLop ? { lop } : {}, { fresh: true }); }
   catch (e) { document.getElementById('items').innerHTML = `<p class="empty">Chưa đọc được dữ liệu: ${esc(e.code || e.message)}. Thầy kiểm tra Quy tắc bảo mật (firestore.rules) đã dán đúng chưa.</p>`; return; }
-  document.getElementById('items').innerHTML = items.map(x => { const [t, m] = c.row(x); const v = c.view(x); return `<div class="row"><span class="t"><b>${esc(t)}</b><small>${esc(m)}${x.order != null && x.order !== '' ? ' · thứ tự ' + esc(x.order) : ''}</small></span>${v ? `<a class="btn" href="${esc(v)}" target="_blank" rel="noopener">Xem</a>` : ''}<button class="btn primary" type="button" data-edit="${x.id}">Sửa</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-del="${x.id}">Xóa</button></div>`; }).join('') || '<p class="empty">Chưa có mục nào. Bấm "＋ Thêm" để tạo.</p>';
+  document.getElementById('items').innerHTML = items.map(x => { const [t, m] = c.row(x); const v = c.view(x); return `<div class="row"><span class="t"><b>${esc(t)}</b><small>${esc(m)}${x.order != null && x.order !== '' ? ' · thứ tự ' + esc(x.order) : ''}</small></span>${v ? `<a class="btn" href="${esc(v)}" target="_blank" rel="noopener">Xem</a>` : ''}<button class="btn primary" type="button" data-edit="${x.id}">Sửa</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-del="${x.id}">Xóa</button></div>`; }).join('') || '<div class="empty-st"><i class="ic i-inbox"></i><b>Chưa có mục nào</b><p>Bấm nút Thêm ở phía trên để tạo mục đầu tiên.</p></div>';
   document.getElementById('items').onclick = async e => {
     const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
     if (ed) { if (tab === 'exams') { location.href = 'tao-de.html?pub=' + ed.dataset.edit; return; } let x = items.find(y => y.id === ed.dataset.edit); if (tab === 'news' || tab === 'decks') { try { x = { ...x, ...(await getItem(tab, x.id)) }; } catch (err) { return toast('Chưa tải được nội dung: ' + err.message, true); } } edit(x); }
