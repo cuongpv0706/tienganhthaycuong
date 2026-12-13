@@ -31,7 +31,7 @@ import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL, 
 import * as D from './assets/data.js';
 const S = init('ai');
 
-import { api } from './assets/app.js';
+import { apiRaw } from './assets/app.js';
 const box = document.getElementById('box');
 const KINDS = [['part1', 'IELTS Speaking Part 1 (trả lời ngắn)', 'Ví dụ: Do you work or study? What do you like about your studies?'], ['part2', 'IELTS Speaking Part 2 (nói 1–2 phút)', 'Dán cue card, ví dụ: Describe a book you enjoyed reading. You should say: what it was, who wrote it, what it was about, and explain why you liked it.'], ['part3', 'IELTS Speaking Part 3 (thảo luận)', 'Ví dụ: Why do some people prefer reading books to watching films?'], ['general', 'Bài nói ở trường (thang 10)', 'Dán đề bài nói, ví dụ: Talk about your favourite hobby for about one minute.']];
 const MAX = 180;
@@ -86,7 +86,7 @@ onUser(s => {
   f.onsubmit = async e => {
     e.preventDefault(); if (!wav) return; const out = document.getElementById('out'), old = go.innerHTML;
     go.disabled = true; go.textContent = 'AI đang nghe… (khoảng 20–50 giây)'; out.innerHTML = '<div class="card"><p class="muted">AI đang nghe và chấm bài nói của em…</p></div>';
-    try { const r = await api('ai-speaking', { method: 'POST', body: { kind: f.kind.value, prompt: f.prompt.value, mime: 'audio/wav', audio: await b64(wav.blob) } }); show(r); }
+    try { const r = await apiRaw('ai-speaking?kind=' + f.kind.value + '&prompt=' + encodeURIComponent(f.prompt.value.slice(0, 700)), wav.blob); show(r); }
     catch (err) { out.innerHTML = `<div class="card" style="border-left:4px solid var(--red)"><h3>Chưa chấm được</h3><p>${esc(err.message)}</p></div>`; }
     go.disabled = false; go.innerHTML = old;
   };

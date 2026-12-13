@@ -1,5 +1,5 @@
 // AI chấm Speaking (POST /api/ai-speaking). Nhận âm thanh (base64) → AI nghe, chép lại và chấm.
-// Body: { kind: 'part1'|'part2'|'part3'|'general', prompt, audio: <base64>, mime }
+// Gửi: POST /api/ai-speaking?kind=part1|part2|part3|general&prompt=... ; thân = file âm thanh thô (Content-Type: audio/wav...)
 import { authUser, db } from '../../server/lib.js';
 import { SPEAKING } from '../../server/ielts-bands.js';
 
@@ -33,17 +33,37 @@ Question / cue card (may be empty): ${prompt}`;
 };
 const num = (v, step, max) => { v = +v; if (!isFinite(v)) return null; v = Math.max(0, Math.min(max, v)); return Math.round(v / step) * step; };
 
+const GB = 'https://generativelanguage.googleapis.com';
+const toB64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+/* Tải âm thanh lên Gemini Files API (không tốn CPU để mã hóa base64). Trả về { uri, name } hoặc ném lỗi. */
+async function uploadFile(env, buf, mime) {
+  const h = { 'x-goog-api-key': env.GEMINI_API_KEY };
+  const r1 = await fetch(`${GB}/upload/v1beta/files`, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { ...h, 'x-goog-upload-protocol': 'resumable', 'x-goog-upload-command': 'start', 'x-goog-upload-header-content-length': String(buf.byteLength), 'x-goog-upload-header-content-type': mime, 'content-type': 'application/json' }, body: JSON.stringify({ file: { display_name: 'speaking' } }) });
+  const url = r1.headers.get('x-goog-upload-url'); if (!r1.ok || !url) throw new Error('files-start ' + r1.status);
+  const r2 = await fetch(url, { method: 'POST', signal: AbortSignal.timeout(30000), headers: { 'x-goog-upload-offset': '0', 'x-goog-upload-command': 'upload, finalize' }, body: buf });
+  if (!r2.ok) throw new Error('files-upload ' + r2.status);
+  let f = (await r2.json()).file; if (!f || !f.uri) throw new Error('files-empty');
+  for (let i = 0; i < 6 && f.state && f.state !== 'ACTIVE'; i++) { if (f.state === 'FAILED') throw new Error('files-failed'); await new Promise(ok => setTimeout(ok, 1000)); const r3 = await fetch(`${GB}/v1beta/${f.name}`, { headers: h }); if (r3.ok) f = await r3.json(); }
+  return { uri: f.uri, name: f.name };
+}
+
 export async function onRequestPost({ request, env }) {
+  try { return await handle(request, env); }
+  catch (e) { return json({ error: 'Máy chủ gặp lỗi khi xử lý bài nói. Chi tiết: ' + String(e && e.message || e).slice(0, 160) }, 500); }
+}
+async function handle(request, env) {
   const me = await authUser(request, env);
   if (!me) return json({ error: 'Cần đăng nhập để dùng AI chấm Speaking.' }, 401);
   if (!env.GEMINI_API_KEY) return json({ error: 'Chưa cấu hình khóa AI (GEMINI_API_KEY).' }, 501);
-  let b; try { b = await request.json(); } catch (e) { return json({ error: 'Dữ liệu không hợp lệ hoặc file quá lớn' }, 400); }
-  const kind = KINDS[b.kind] ? b.kind : 'general', mime = String(b.mime || 'audio/wav').toLowerCase();
-  const audio = String(b.audio || '').replace(/^data:[^,]*,/, '');
+  const q = new URL(request.url).searchParams, kind = KINDS[q.get('kind')] ? q.get('kind') : 'general';
+  const mime = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
   if (!MIMES.has(mime)) return json({ error: 'Định dạng âm thanh chưa hỗ trợ.' }, 400);
-  if (audio.length < 8000) return json({ error: 'Đoạn ghi âm quá ngắn hoặc trống. Em nói ít nhất vài giây nhé.' }, 400);
-  if (audio.length > 14_000_000) return json({ error: 'Đoạn ghi âm quá dài (tối đa khoảng 5 phút).' }, 413);
-  const prompt = String(b.prompt || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1500);
+  const len = +request.headers.get('content-length') || 0;
+  if (len && len > 12_000_000) return json({ error: 'Đoạn ghi âm quá dài (tối đa khoảng 5 phút).' }, 413);
+  const buf = await request.arrayBuffer();
+  if (buf.byteLength < 6000) return json({ error: 'Đoạn ghi âm quá ngắn hoặc trống. Em nói ít nhất vài giây nhé.' }, 400);
+  if (buf.byteLength > 12_000_000) return json({ error: 'Đoạn ghi âm quá dài (tối đa khoảng 5 phút).' }, 413);
+  const prompt = String(q.get('prompt') || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1500);
   const D = await db(env);
   const role = me.isAdmin ? 'admin' : ((await D.prepare('SELECT role FROM users WHERE uid=?').bind(me.uid).first())?.role === 'teacher' ? 'teacher' : 'student');
   const day = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), cap = DAILY[role], key = me.uid + ':sp';
@@ -53,12 +73,14 @@ export async function onRequestPost({ request, env }) {
   const refund = () => D.prepare('UPDATE ai_usage SET n=MAX(0,n-1) WHERE uid=? AND day=?').bind(key, day).run().catch(() => {});
   const models = env.GEMINI_MODEL_AUDIO ? [env.GEMINI_MODEL_AUDIO, ...MODELS] : MODELS;
   const ielts = kind !== 'general', names = ielts ? CRIT : CRIT_G, max = ielts ? 9 : 10, step = ielts ? 0.5 : 0.25;
-  let lastErr = '';
+  let lastErr = '', file = null, inline = null;
+  try { file = await uploadFile(env, buf, mime === 'audio/x-wav' ? 'audio/wav' : mime); } catch (e) { lastErr = 'upload: ' + String(e && e.message || e).slice(0, 60); inline = toB64(buf); }
+  const media = () => file ? { fileData: { mimeType: mime === 'audio/x-wav' ? 'audio/wav' : mime, fileUri: file.uri } } : { inlineData: { mimeType: mime === 'audio/x-wav' ? 'audio/wav' : mime, data: inline } };
   for (const model of models.slice(0, 3)) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', signal: AbortSignal.timeout(50000), headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: PROMPT(kind, prompt) }, { inlineData: { mimeType: mime === 'audio/x-wav' ? 'audio/wav' : mime, data: audio } }] }], generationConfig: { temperature: 0.3, responseMimeType: 'application/json', maxOutputTokens: 8000 } })
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: PROMPT(kind, prompt) }, media()] }], generationConfig: { temperature: 0.3, responseMimeType: 'application/json', maxOutputTokens: 8000 } })
       });
       if (!r.ok) { let t = ''; try { t = (await r.text()).slice(0, 120).replace(/\s+/g, ' '); } catch (e) {} lastErr = model + ': ' + r.status + (t ? ' ' + t : ''); continue; }
       const j = await r.json();
@@ -66,6 +88,7 @@ export async function onRequestPost({ request, env }) {
       const m = out.match(/\{[\s\S]*\}/); let d; try { d = JSON.parse(m ? m[0] : out); } catch (e) { lastErr = model + ': parse'; continue; }
       const crit = (Array.isArray(d.criteria) ? d.criteria : []).slice(0, 4).map((c, i) => ({ name: names[i], score: num(c.score, step, max), comment: String(c.comment || '').slice(0, 900) }));
       if (crit.length < 4 || crit.some(c => c.score == null)) { lastErr = model + ': criteria'; continue; }
+      if (file) fetch(`${GB}/v1beta/${file.name}`, { method: 'DELETE', headers: { 'x-goog-api-key': env.GEMINI_API_KEY } }).catch(() => {});
       return json({
         kind, scale: ielts ? 'band' : 'ten', overall: num(crit.reduce((s, c) => s + c.score, 0) / 4, step, max), criteria: crit,
         transcript: String(d.transcript || '').slice(0, 6000), summary: String(d.summary || '').slice(0, 1500),
@@ -75,6 +98,7 @@ export async function onRequestPost({ request, env }) {
       });
     } catch (e) { lastErr = model + ': ' + (e && e.name === 'TimeoutError' ? 'quá thời gian' : String(e && e.message || e).slice(0, 80)); }
   }
+  if (file) fetch(`${GB}/v1beta/${file.name}`, { method: 'DELETE', headers: { 'x-goog-api-key': env.GEMINI_API_KEY } }).catch(() => {});
   await refund();
   return json({ error: 'AI chưa chấm được (có thể đang bận hoặc hết lượt miễn phí của hệ thống). Em thử lại sau ít phút, lượt chấm chưa bị trừ. Chi tiết: ' + lastErr }, 502);
 }

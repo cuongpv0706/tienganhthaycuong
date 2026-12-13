@@ -123,6 +123,15 @@ export async function api(path, { method = 'GET', body } = {}) {
   if (!r.ok) throw Object.assign(new Error((j && j.error) || ('Lỗi ' + r.status)), { status: r.status, code: r.status });
   return j;
 }
+/** Gửi dữ liệu thô (ví dụ file âm thanh) kèm đăng nhập. Trả về JSON. */
+export async function apiRaw(path, blob) {
+  const h = { 'content-type': blob.type || 'application/octet-stream' };
+  try { const u = fb && fb.auth.currentUser; if (u) h.authorization = 'Bearer ' + await u.getIdToken(); } catch (e) {}
+  const r = await fetch('/api/' + path, { method: 'POST', headers: h, body: blob });
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw Object.assign(new Error((j && j.error) || ('Máy chủ trả lỗi ' + r.status + '. Em thử lại sau ít phút hoặc ghi âm ngắn hơn.')), { status: r.status });
+  return j;
+}
 /** Tải file nghe (mp3, m4a…) lên kho của web. Trả về { url } */
 export async function uploadAudio(file, onProgress) {
   let tok = ''; try { const u = fb && fb.auth.currentUser; if (u) tok = await u.getIdToken(); } catch (e) {}
