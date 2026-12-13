@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
 <main id="main">
@@ -46,8 +47,8 @@ async function drawExams(box, lop, emptyMsg) {
   box.innerHTML = groups.map((g, gi) => {
     const th = (docs || []).filter(d => d.type === 'np' && d.topic && d.topic === g.t);
     return `<details class="list" style="margin-bottom:14px" ${gi < 3 ? 'open' : ''}><summary class="row" style="cursor:pointer;list-style:none"><span class="t"><b style="font-size:18px;color:var(--navy)">${esc(g.t)}</b><small>${th.length ? th.length + ' bài lý thuyết · ' : ''}${g.items.length} đề</small></span></summary>
-    ${th.map(d => `<div class="row"><span class="icon" style="width:36px;height:36px;border-radius:9px">📘</span><span class="t"><b>Lý thuyết: ${esc(d.title)}</b><small>${esc(d.meta || 'Tài liệu')}</small></span><a class="btn" href="${esc(d.url || 'hoc-lieu.html?lop=' + lop)}" target="_blank" rel="noopener">Xem lý thuyết</a></div>`).join('')}
-    ${g.items.map(e => { const b = best(e.id); return `<div class="row"><span class="icon red" style="width:36px;height:36px;border-radius:9px">⏱</span><span class="t"><b>${esc(e.title)}</b><small>${e.count || '?'} câu · ${e.minutes || 30} phút</small></span><span style="font-size:14px;font-weight:700;color:${b == null ? 'var(--faint)' : 'var(--ok)'}">${b == null ? 'Chưa làm' : 'Điểm cao nhất: ' + b}</span><a class="btn red" href="lam-bai.html?id=${e.id}" data-need-login="Đăng nhập để làm bài và lưu điểm">Làm bài</a></div>`; }).join('')}</details>`;
+    ${th.map(d => `<div class="row"><span class="icon" style="width:36px;height:36px;border-radius:9px"><i class="ic i-book-open"></i></span><span class="t"><b>Lý thuyết: ${esc(d.title)}</b><small>${esc(d.meta || 'Tài liệu')}</small></span><a class="btn" href="${esc(d.url || 'hoc-lieu.html?lop=' + lop)}" target="_blank" rel="noopener">Xem lý thuyết</a></div>`).join('')}
+    ${g.items.map(e => { const b = best(e.id); return `<div class="row"><span class="icon red" style="width:36px;height:36px;border-radius:9px"><i class="ic i-timer"></i></span><span class="t"><b>${esc(e.title)}</b><small>${e.count || '?'} câu · ${e.minutes || 30} phút</small></span><span style="font-size:14px;font-weight:700;color:${b == null ? 'var(--faint)' : 'var(--ok)'}">${b == null ? 'Chưa làm' : 'Điểm cao nhất: ' + b}</span><a class="btn red" href="lam-bai.html?id=${e.id}" data-need-login="Đăng nhập để làm bài và lưu điểm">Làm bài</a></div>`; }).join('')}</details>`;
   }).join('');
 }
 

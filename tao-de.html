@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
 <main id="main">
@@ -33,8 +34,8 @@
  </div>
 </form>
 <div class="chips" id="modes" style="margin-bottom:14px">
- <button type="button" class="chip on" data-m="build">✍️ Soạn trên web</button>
- <button type="button" class="chip" data-m="upload">📤 Tải file Word lên</button>
+ <button type="button" class="chip on" data-m="build"><i class="ic i-pencil"></i> Soạn trên web</button>
+ <button type="button" class="chip" data-m="upload"><i class="ic i-upload"></i> Tải file Word lên</button>
 </div>
 <div id="mUpload" class="hide">
  <div class="drop" id="drop">
@@ -50,7 +51,7 @@
    <li>Đáp án có thể để ở bảng <b>ĐÁP ÁN: 1B 2C…</b> cuối file. Nếu không có, sau khi tải lên thầy cô bấm chọn đáp án cho từng câu.</li>
   </ul></div>
 </div>
-<div id="mBuild"><div class="td-tools" id="tdTools"><button type="button" class="btn red" data-t="ai-gen" title="AI soạn đề theo khuôn đề thi: chọn lớp, chủ đề, số câu">✨ AI soạn đề</button><button type="button" class="btn" data-t="ai-exp" title="AI viết lời giải tiếng Việt cho các câu chưa có lời giải">✨ AI viết lời giải</button><button type="button" class="btn" data-t="ai-check" title="AI tự làm lại đề và báo câu có thể sai đáp án">🔎 AI soát đáp án</button><button type="button" class="btn" data-t="copy" title="Chèn bài đọc, Part nghe hoặc phần bất kỳ từ đề đã soạn">📋 Chép phần từ đề khác</button><button type="button" class="btn" data-t="word" title="Tải đề và đáp án về máy dạng Word">⬇ Tải Word</button><button type="button" class="btn" data-t="mobile" title="Xem đề hiển thị trên màn hình điện thoại">📱 Xem trên điện thoại</button></div><div id="review" class="hide" style="background:#EEF3FC;border:1px solid #C9D6F0;border-radius:12px;padding:12px 14px;margin-bottom:14px"></div><div id="builder"></div></div>
+<div id="mBuild"><div class="td-tools" id="tdTools"><button type="button" class="btn red" data-t="ai-gen" title="AI soạn đề theo khuôn đề thi: chọn lớp, chủ đề, số câu"><i class="ic i-sparkles"></i> AI soạn đề</button><button type="button" class="btn" data-t="ai-exp" title="AI viết lời giải tiếng Việt cho các câu chưa có lời giải"><i class="ic i-sparkles"></i> AI viết lời giải</button><button type="button" class="btn" data-t="ai-check" title="AI tự làm lại đề và báo câu có thể sai đáp án"><i class="ic i-list-checks"></i> AI soát đáp án</button><button type="button" class="btn" data-t="copy" title="Chèn bài đọc, Part nghe hoặc phần bất kỳ từ đề đã soạn"><i class="ic i-copy"></i> Chép phần từ đề khác</button><button type="button" class="btn" data-t="word" title="Tải đề và đáp án về máy dạng Word"><i class="ic i-download"></i> Tải Word</button><button type="button" class="btn" data-t="mobile" title="Xem đề hiển thị trên màn hình điện thoại"><i class="ic i-smartphone"></i> Xem trên điện thoại</button></div><div id="review" class="hide" style="background:#EEF3FC;border:1px solid #C9D6F0;border-radius:12px;padding:12px 14px;margin-bottom:14px"></div><div id="builder"></div></div>
 <div id="mText" class="hide"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
  <label class="field">Nội dung đề (cách viết xem ở khung bên phải)<textarea id="src" rows="26" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px"></textarea></label>
  <div class="card" style="background:var(--bg)" id="pv"></div></div></div>
@@ -92,7 +93,7 @@ window.__toast = m => toast(m);
 // thanh lưu cố định cuối trang
 const bar = document.createElement('div'); bar.className = 'td-bar';
 bar.innerHTML = `<div class="wrap"><span id="sum" class="muted" style="font-weight:600"></span><button class="btn" type="button" id="showIssues" style="min-height:38px">Xem lỗi</button><span class="sp"></span>
-  <button class="btn" type="button" id="bPrev">👁 Xem trước</button><button class="btn" type="button" id="bDraft">Lưu nháp</button><button class="btn red" type="button" id="bPub">Xuất bản</button><button class="btn primary" type="button" id="bTeach">Lưu &amp; Giảng dạy</button></div>`;
+  <button class="btn" type="button" id="bPrev"><i class="ic i-eye"></i> Xem trước</button><button class="btn" type="button" id="bDraft">Lưu nháp</button><button class="btn red" type="button" id="bPub">Xuất bản</button><button class="btn primary" type="button" id="bTeach">Lưu &amp; Giảng dạy</button></div>`;
 document.getElementById('content').appendChild(bar);
 
 function currentParts() {
@@ -202,7 +203,7 @@ async function aiRun(task, btn) {
   if (mode !== 'build') setMode('build');
   const st = B.get(), batches = aiBatches(st).map(b => task === 'explain' ? { ...b, items: b.items.filter(i => !String(i.exp || '').trim()) } : b).filter(b => b.items.length);
   if (!batches.length) return toast(task === 'explain' ? 'Các câu đã có lời giải, hoặc chưa có câu nào có đáp án.' : 'Chưa có câu nào có đáp án để soát.', true);
-  const total = batches.reduce((a, b) => a + b.items.length, 0), old = btn.textContent; btn.disabled = true;
+  const total = batches.reduce((a, b) => a + b.items.length, 0), old = btn.innerHTML; btn.disabled = true;
   const got = [], fail = [];
   for (let i = 0; i < batches.length; i++) {
     btn.textContent = `Đang xử lý ${Math.round(100 * i / batches.length)}%…`;
@@ -210,7 +211,7 @@ async function aiRun(task, btn) {
     try { const r = await api('ai-exam', { method: 'POST', body: { task, instr: b.instr, context: b.context, listening: b.listening, items: b.items.map(({ qi, exp, ...x }) => x) } }); (r.items || []).forEach(x => { const it = b.items.find(y => y.n === +x.n); if (it) got.push({ ...x, pi: b.pi, qi: it.qi, key: it.key, text: it.text }); }); }
     catch (e) { fail.push(`Phần ${b.part}: ${e.message}`); if (e.status === 401 || e.status === 403 || e.status === 501) break; }
   }
-  btn.disabled = false; btn.textContent = old;
+  btn.disabled = false; btn.innerHTML = old;
   if (task === 'explain') {
     let k = 0; got.forEach(x => { const q = st[x.pi] && st[x.pi].qs[x.qi]; if (q && !String(q.exp || '').trim() && x.exp) { q.exp = String(x.exp).trim(); k++; } });
     B.set(st, true); changed();
@@ -219,7 +220,7 @@ async function aiRun(task, btn) {
     return;
   }
   const bad = got.filter(x => x.ok === false || (x.extra && String(x.extra).trim()));
-  const m = modal(`<h2 style="margin:0">🔎 Kết quả AI soát đáp án</h2><p class="muted" style="margin:4px 0 12px">AI đã làm lại ${got.length}/${total} câu. ${bad.length ? `Có <b style="color:var(--red)">${bad.length} câu</b> nên xem lại:` : '<b style="color:var(--ok)">Không thấy câu nào đáng ngờ.</b>'} AI có thể nhầm: thầy cô là người quyết định cuối cùng.</p>
+  const m = modal(`<h2 style="margin:0"><i class="ic i-list-checks"></i> Kết quả AI soát đáp án</h2><p class="muted" style="margin:4px 0 12px">AI đã làm lại ${got.length}/${total} câu. ${bad.length ? `Có <b style="color:var(--red)">${bad.length} câu</b> nên xem lại:` : '<b style="color:var(--ok)">Không thấy câu nào đáng ngờ.</b>'} AI có thể nhầm: thầy cô là người quyết định cuối cùng.</p>
     ${fail.length ? `<p style="color:var(--red);margin:0 0 10px">${fail.map(esc).join('<br>')}</p>` : ''}
     <div style="display:flex;flex-direction:column;gap:10px">${bad.map(x => `<div class="card" style="padding:12px 14px;gap:4px;border-left:4px solid ${x.ok === false ? 'var(--red)' : 'var(--sun, #E0A800)'}"><b>Câu ${x.n}${x.ok === false ? ' · đáp án đang là <span style="color:var(--red)">' + esc(x.key) + '</span>, AI chọn <span style="color:var(--ok)">' + esc(x.ai || '?') + '</span>' : ''}</b><span class="faint" style="font-size:13.5px">${esc(String(x.text || '').slice(0, 160))}</span>${x.note_vi ? `<span>${esc(x.note_vi)}</span>` : ''}${x.extra && String(x.extra).trim() ? `<span>Cách viết đúng khác có thể thêm: <b>${esc(x.extra)}</b></span>` : ''}<button type="button" class="btn" data-go="${x.pi}:${x.qi}" style="align-self:flex-start;min-height:34px">Mở câu ${x.n}</button></div>`).join('')}</div>
     <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-x>Đóng</button></div>`);
@@ -229,7 +230,7 @@ async function copyParts() {
   if (mode !== 'build') setMode('build');
   let exams = []; try { exams = (await list(col, {}, { fresh: true })).filter(e => e.id !== id && e.id !== pub); } catch (e) {}
   if (!exams.length) return toast('Thầy cô chưa có đề nào khác để chép.', true);
-  const m = modal(`<h2 style="margin:0">📋 Chép phần từ đề khác</h2><p class="muted" style="margin:4px 0 10px">Chọn đề, tích các phần cần chép. Các phần được thêm vào cuối đề đang soạn.</p>
+  const m = modal(`<h2 style="margin:0"><i class="ic i-copy"></i> Chép phần từ đề khác</h2><p class="muted" style="margin:4px 0 10px">Chọn đề, tích các phần cần chép. Các phần được thêm vào cuối đề đang soạn.</p>
     <select id="cpEx" style="min-height:44px;border:1px solid #D5DCEA;border-radius:10px;padding:0 10px;font:inherit;width:100%"><option value="">— Chọn đề —</option>${exams.map(e => `<option value="${e.id}">${esc(e.title)} · ${e.count || 0} câu</option>`).join('')}</select>
     <div id="cpParts" style="display:flex;flex-direction:column;gap:6px;margin:12px 0"></div>
     <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" data-x>Huỷ</button><button type="button" class="btn red" id="cpGo" disabled>Chép vào đề</button></div>`, 640);
@@ -256,7 +257,7 @@ $('tdTools').onclick = e => {
   if (t === 'copy') return copyParts();
   const parts = currentParts(); if (!parts.length) return toast('Đề chưa có câu hỏi.', true);
   if (t === 'word') { const title = M.title.value.trim() || 'Đề kiểm tra'; download(docxExam(parts, { title, minutes: +M.minutes.value || 45 }), title.replace(/[^\p{L}\p{N} _.-]+/gu, ' ').trim() + '.docx'); toast(/<img/.test(JSON.stringify(parts)) ? 'Đã tải file Word. Chỗ có ảnh ghi [Hình ảnh]: thầy cô dán ảnh vào file.' : 'Đã tải file Word (đề + đáp án).'); return; }
-  if (t === 'mobile') { try { localStorage.setItem('tatc:preview', JSON.stringify({ title: M.title.value || 'Xem trước', minutes: +M.minutes.value || 45, parts })); } catch (er) {} const m = modal(`<div style="display:flex;align-items:center;gap:10px"><b style="flex:1">📱 Xem trên điện thoại (390 × 780)</b><button type="button" class="btn" data-x>Đóng</button></div><div style="display:flex;justify-content:center;margin-top:10px"><iframe src="lam-bai.html?preview=1" style="width:390px;height:min(780px,74vh);border:10px solid #1B2540;border-radius:28px;background:#fff"></iframe></div>`, 460); return; }
+  if (t === 'mobile') { try { localStorage.setItem('tatc:preview', JSON.stringify({ title: M.title.value || 'Xem trước', minutes: +M.minutes.value || 45, parts })); } catch (er) {} const m = modal(`<div style="display:flex;align-items:center;gap:10px"><b style="flex:1"><i class="ic i-smartphone"></i> Xem trên điện thoại (390 × 780)</b><button type="button" class="btn" data-x>Đóng</button></div><div style="display:flex;justify-content:center;margin-top:10px"><iframe src="lam-bai.html?preview=1" style="width:390px;height:min(780px,74vh);border:10px solid #1B2540;border-radius:28px;background:#fff"></iframe></div>`, 460); return; }
 };
 addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 M.addEventListener('input', changed);

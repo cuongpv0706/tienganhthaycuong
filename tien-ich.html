@@ -12,12 +12,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
 <main id="main">
 <div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="goc-giao-vien.html">Góc giáo viên</a><span aria-hidden="true">›</span><b>Tiện ích giảng dạy</b></nav>
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Tiện ích giảng dạy</h1></div>
-<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Gọi tên ngẫu nhiên, đồng hồ đếm ngược, chia nhóm. Bấm ⛶ để chiếu toàn màn hình lên TV.</p></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Gọi tên ngẫu nhiên, đồng hồ đếm ngược, chia nhóm. Bấm <i class="ic i-maximize"></i> để chiếu toàn màn hình lên TV.</p></div>
 <style>
 .tu-tabs .chip{font-size:16px;padding:10px 18px}
 .stage{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;min-height:420px;padding:28px;display:flex;flex-direction:column;gap:18px}
@@ -45,7 +46,7 @@
    <label class="field">Mỗi dòng một tên<textarea id="names" rows="14" placeholder="Nguyễn Văn An&#10;Trần Thị Bình&#10;…"></textarea></label>
    <small class="faint" id="cnt"></small><small class="faint">Có thể dán cột họ tên từ Excel. Danh sách lưu trên máy này.</small></div></aside>
   <div class="main" style="order:1">
-   <div class="chips tu-tabs" id="tabs" style="margin-bottom:14px"><button type="button" class="chip on" data-t="pick">🎯 Gọi tên ngẫu nhiên</button><button type="button" class="chip" data-t="timer">⏱ Đồng hồ đếm ngược</button><button type="button" class="chip" data-t="group">👥 Chia nhóm</button></div>
+   <div class="chips tu-tabs" id="tabs" style="margin-bottom:14px"><button type="button" class="chip on" data-t="pick"><i class="ic i-target"></i> Gọi tên ngẫu nhiên</button><button type="button" class="chip" data-t="timer"><i class="ic i-timer"></i> Đồng hồ đếm ngược</button><button type="button" class="chip" data-t="group"><i class="ic i-users"></i> Chia nhóm</button></div>
    <div class="stage" id="stage"></div>
   </div>
  </div>
@@ -70,7 +71,7 @@ drawCls();
 
 let tab = 'pick';
 $('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; document.querySelectorAll('#tabs .chip').forEach(c => c.classList.toggle('on', c === b)); draw(); };
-const fsBtn = '<button class="btn fs" type="button" id="fs" title="Toàn màn hình">⛶</button>';
+const fsBtn = '<button class="btn fs" type="button" id="fs" title="Toàn màn hình"><i class="ic i-maximize"></i></button>';
 document.addEventListener('click', e => { if (e.target.closest('#fs')) document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen?.(); });
 
 /* ---- gọi tên ---- */
@@ -80,7 +81,7 @@ function pickDraw() {
   const all = names();
   if (!pool) pool = all.slice();
   stage.innerHTML = fsBtn + `<div class="big-name" id="nm">${called.length ? esc(called[called.length - 1]) : all.length ? 'Sẵn sàng!' : 'Nhập danh sách học sinh ở khung bên phải'}</div>
-   <div class="row-c"><button class="btn red" type="button" id="go" style="font-size:20px;min-height:56px;padding:0 32px" ${all.length ? '' : 'disabled'}>🎯 Gọi tên</button>
+   <div class="row-c"><button class="btn red" type="button" id="go" style="font-size:20px;min-height:56px;padding:0 32px" ${all.length ? '' : 'disabled'}><i class="ic i-target"></i> Gọi tên</button>
    <label class="check"><input type="checkbox" id="norep" ${noRepeat ? 'checked' : ''}> Không gọi lại em đã gọi</label><button class="btn" type="button" id="rs">Làm lại từ đầu</button></div>
    <p class="faint" style="text-align:center;margin:0">${noRepeat ? `Còn ${pool.length}/${all.length} em chưa được gọi` : `${all.length} học sinh`}</p>
    <div class="hist">${called.slice(-30).map(n => `<span>${esc(n)}</span>`).join('')}</div>`;
@@ -110,7 +111,7 @@ function paintTime() { const el = $('tm'); if (!el) return; el.textContent = fmt
 function run() { endAt = Date.now() + left * 1000; clearInterval(timer); timer = setInterval(() => { left = Math.max(0, Math.round((endAt - Date.now()) / 1000)); paintTime(); if (!left) { clearInterval(timer); timer = null; beep(); if (tab === 'timer') timerDraw(); } }, 250); }
 function timerDraw() {
   stage.innerHTML = fsBtn + `<div class="big-time" id="tm"></div><div style="height:10px;background:var(--soft);border-radius:99px;overflow:hidden;max-width:720px;width:100%;align-self:center"><div id="pb" style="height:100%;background:var(--red);width:0"></div></div>
-   <div class="row-c"><button class="btn red" type="button" id="ss" style="font-size:20px;min-height:56px;padding:0 32px">${timer ? '⏸ Tạm dừng' : left === 0 ? '↺ Đặt lại' : '▶ Bắt đầu'}</button><button class="btn" type="button" id="rt">↺ Đặt lại</button></div>
+   <div class="row-c"><button class="btn red" type="button" id="ss" style="font-size:20px;min-height:56px;padding:0 32px">${timer ? '<i class="ic i-pause"></i> Tạm dừng' : left === 0 ? '<i class="ic i-reset"></i> Đặt lại' : '<i class="ic i-play"></i> Bắt đầu'}</button><button class="btn" type="button" id="rt"><i class="ic i-reset"></i> Đặt lại</button></div>
    <div class="row-c">${[1, 2, 3, 5, 10, 15, 45].map(m => `<button class="chip" type="button" data-m="${m}">${m} phút</button>`).join('')}<span style="display:inline-flex;gap:6px;align-items:center"><input id="cm" type="number" min="1" max="180" placeholder="Phút" style="width:80px;min-height:40px;padding:0 8px;border:1px solid #D5DCEA;border-radius:10px;font:inherit"><input id="cs" type="number" min="0" max="59" placeholder="Giây" style="width:80px;min-height:40px;padding:0 8px;border:1px solid #D5DCEA;border-radius:10px;font:inherit"><button class="btn" type="button" id="set" style="min-height:40px">Đặt</button></span></div>`;
   paintTime();
   const setT = s => { clearInterval(timer); timer = null; total = left = Math.max(1, s); timerDraw(); };
@@ -126,7 +127,7 @@ function groupDraw() {
   const all = names();
   stage.innerHTML = fsBtn + `<div class="row-c"><label class="check"><input type="radio" name="gm" value="count" ${gMode === 'count' ? 'checked' : ''}> Số nhóm</label><label class="check"><input type="radio" name="gm" value="size" ${gMode === 'size' ? 'checked' : ''}> Số em mỗi nhóm</label>
    <input id="gn" type="number" min="1" max="60" value="${gNum}" style="width:90px;min-height:44px;padding:0 10px;border:1px solid #D5DCEA;border-radius:10px;font:inherit;font-size:18px">
-   <button class="btn red" type="button" id="mk" style="font-size:18px;min-height:50px;padding:0 24px" ${all.length ? '' : 'disabled'}>👥 Chia nhóm</button>${groups ? '<button class="btn" type="button" id="cp">Sao chép</button>' : ''}</div>
+   <button class="btn red" type="button" id="mk" style="font-size:18px;min-height:50px;padding:0 24px" ${all.length ? '' : 'disabled'}><i class="ic i-users"></i> Chia nhóm</button>${groups ? '<button class="btn" type="button" id="cp">Sao chép</button>' : ''}</div>
    ${all.length ? '' : '<p class="empty">Nhập danh sách học sinh ở khung bên phải.</p>'}
    ${groups ? `<div class="groups">${groups.map((g, i) => `<div class="grp"><b>Nhóm ${i + 1} <span class="faint" style="font-size:14px;font-weight:600">(${g.length})</span></b>${g.map(esc).join('<br>')}</div>`).join('')}</div>` : ''}`;
   stage.querySelectorAll('[name=gm]').forEach(r => r.onchange = e => { gMode = e.target.value; });

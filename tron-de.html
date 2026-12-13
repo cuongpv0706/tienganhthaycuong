@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
 <main id="main">
@@ -23,7 +24,7 @@
  <div class="card" style="gap:14px"><h3 style="margin:0">1. Chọn đề gốc</h3>
   <div class="chips" id="srcTabs"><button type="button" class="chip on" data-s="mine">Từ Đề của tôi</button><button type="button" class="chip" data-s="word">Tải file Word</button><button type="button" class="chip" data-s="paste">Dán nội dung</button></div>
   <div id="srcMine"><label class="field">Đề<select id="mineSel"><option value="">Đang tải…</option></select></label></div>
-  <div id="srcWord" class="hide"><button class="btn primary" type="button" id="word">📄 Chọn file Word (.docx)</button><input type="file" id="wordIn" accept=".docx" hidden><p class="faint" style="margin:8px 0 0;font-size:14px">Tô màu nền (highlight) phương án đúng, hoặc để bảng ĐÁP ÁN: 1B 2C… ở cuối file.</p></div>
+  <div id="srcWord" class="hide"><button class="btn primary" type="button" id="word"><i class="ic i-file-text"></i> Chọn file Word (.docx)</button><input type="file" id="wordIn" accept=".docx" hidden><p class="faint" style="margin:8px 0 0;font-size:14px">Tô màu nền (highlight) phương án đúng, hoặc để bảng ĐÁP ÁN: 1B 2C… ở cuối file.</p></div>
   <div id="srcPaste" class="hide"><label class="field">Nội dung đề<textarea id="src" rows="10" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px" placeholder="Dán đề theo cách viết của trang Tạo đề."></textarea></label><div class="card" style="background:var(--bg);margin-top:10px" id="pv2"></div></div>
   <div id="srcInfo" class="faint"></div>
  </div>
@@ -35,7 +36,7 @@
   <label class="field">Tên trường / Sở (mỗi dòng một dòng)<textarea name="school" rows="2" placeholder="SỞ GD&ĐT HẢI DƯƠNG&#10;TRƯỜNG THCS & THPT MARIE CURIE"></textarea></label>
   <label class="field">Tên đề<input name="title" placeholder="ĐỀ KIỂM TRA GIỮA HỌC KỲ I"></label>
   <div class="grid" style="grid-template-columns:2fr 1fr;gap:12px"><label class="field">Môn / lớp<input name="subject" placeholder="Môn: Tiếng Anh 9"></label><label class="field">Thời gian (phút)<input name="minutes" type="number" min="5" max="240" value="45"></label></div>
-  <button class="btn red" type="submit">🔀 Trộn đề</button>
+  <button class="btn red" type="submit"><i class="ic i-shuffle"></i> Trộn đề</button>
  </form>
 </div>
 <div id="out" style="margin-top:22px"></div></div></div>
@@ -75,7 +76,7 @@ function fromText(t, name) {
   const r = parseExam(t);
   if (!r.total) { setParts(null); $('srcInfo').innerHTML = '<span style="color:var(--red)">Chưa tìm thấy câu hỏi nào.</span>'; return; }
   setParts(r.parts, name);
-  if (r.errors.length) $('srcInfo').innerHTML += `<br><span style="color:var(--red)">⚠ ${r.errors.length} lỗi: ${esc(r.errors.slice(0, 3).join('; '))}${r.errors.length > 3 ? '…' : ''}</span><br><span class="faint">Mở thẻ "Dán nội dung" và bấm vào phương án đúng ở khung xem trước để bổ sung đáp án.</span>`;
+  if (r.errors.length) $('srcInfo').innerHTML += `<br><span style="color:var(--red)"><i class="ic i-alert"></i> ${r.errors.length} lỗi: ${esc(r.errors.slice(0, 3).join('; '))}${r.errors.length > 3 ? '…' : ''}</span><br><span class="faint">Mở thẻ "Dán nội dung" và bấm vào phương án đúng ở khung xem trước để bổ sung đáp án.</span>`;
 }
 async function start(u) {
   $('srcTabs').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; document.querySelectorAll('#srcTabs .chip').forEach(c => c.classList.toggle('on', c === b)); ['mine', 'word', 'paste'].forEach(k => $('src' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hide', k !== b.dataset.s)); };
@@ -103,7 +104,7 @@ const fname = s => (s || 'de').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(
 function show() {
   const keys = versions.map(answers), n = keys[0].length;
   $('out').innerHTML = `<div class="card" style="gap:14px"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h3 style="margin:0">3. Kết quả: ${codes.length} mã đề × ${n} câu</h3>
-    <div style="margin-left:auto;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="button" id="again">🔀 Trộn lại</button><button class="btn red" type="button" id="dlAll">⬇ Tải tất cả mã đề (Word)</button><button class="btn primary" type="button" id="dlKey">⬇ Tải bảng đáp án (Word)</button></div></div>
+    <div style="margin-left:auto;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="button" id="again"><i class="ic i-shuffle"></i> Trộn lại</button><button class="btn red" type="button" id="dlAll"><i class="ic i-download"></i> Tải tất cả mã đề (Word)</button><button class="btn primary" type="button" id="dlKey"><i class="ic i-download"></i> Tải bảng đáp án (Word)</button></div></div>
     <div class="table-wrap"><table><thead><tr><th>Câu</th>${codes.map(c => `<th>Mã ${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: n }, (_, i) => `<tr><td><b>${i + 1}</b></td>${keys.map(k => `<td>${k[i]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="faint" style="align-self:center">Tải riêng từng mã đề:</span>${codes.map((c, i) => `<button class="btn" type="button" style="min-height:36px;padding:0 12px" data-one="${i}">Mã ${esc(c)}</button>`).join('')}</div>
     <small class="faint">Phân bố đáp án mã ${esc(codes[0])}: ${'ABCD'.split('').map(L => `${L}: ${keys[0].filter(x => x === L).length}`).join(' · ')}</small></div>`;

@@ -108,7 +108,7 @@ async function usageAlert() {
   try { if (sessionStorage.getItem(key)) return; } catch (e) {}
   const red = hot[0].pct >= 90, bar = document.createElement('div'); bar.id = 'usageBar'; bar.setAttribute('role', 'alert');
   bar.style.cssText = `position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;font-size:14.5px;background:${red ? '#FDECEC' : '#FFF4D6'};color:${red ? '#8F0C12' : '#6B4A00'};border-bottom:2px solid ${red ? '#D3141C' : '#E0A800'}`;
-  bar.innerHTML = `<b>${red ? '⛔ Sắp hết hạn mức miễn phí hôm nay' : '⚠️ Đã dùng trên 70% hạn mức miễn phí hôm nay'}</b><span>${hot.map(m => esc(m.label) + ': <b>' + m.pct + '%</b>').join(' · ')}. Hạn mức làm mới lúc 7:00 sáng.</span><a href="quan-tri.html#system" style="font-weight:700;color:inherit">Xem chi tiết →</a><button type="button" aria-label="Ẩn cảnh báo" style="margin-left:auto;border:0;background:transparent;font-size:20px;cursor:pointer;color:inherit">×</button>`;
+  bar.innerHTML = `<b>${red ? '<i class="ic i-ban"></i> Sắp hết hạn mức miễn phí hôm nay' : '<i class="ic i-alert"></i> Đã dùng trên 70% hạn mức miễn phí hôm nay'}</b><span>${hot.map(m => esc(m.label) + ': <b>' + m.pct + '%</b>').join(' · ')}. Hạn mức làm mới lúc 7:00 sáng.</span><a href="quan-tri.html#system" style="font-weight:700;color:inherit">Xem chi tiết →</a><button type="button" aria-label="Ẩn cảnh báo" style="margin-left:auto;border:0;background:transparent;font-size:20px;cursor:pointer;color:inherit">×</button>`;
   bar.querySelector('button').onclick = () => { bar.remove(); try { sessionStorage.setItem(key, '1'); } catch (e) {} };
   document.body.prepend(bar);
 }

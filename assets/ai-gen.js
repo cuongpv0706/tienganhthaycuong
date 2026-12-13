@@ -65,7 +65,7 @@ const inp = 'min-height:42px;border:1px solid #D5DCEA;border-radius:10px;padding
 /** Mở hộp thoại AI soạn đề. deps: { modal, toast, api, B, changed, lop, setMeta } */
 export function openAiGen({ modal, toast, api, B, changed, lop, setMeta }) {
   let sec = [], tpl = TEMPLATES[0], running = false;
-  const m = modal(`<h2 style="margin:0">✨ AI soạn đề</h2>
+  const m = modal(`<h2 style="margin:0"><i class="ic i-sparkles"></i> AI soạn đề</h2>
     <p class="muted" style="margin:4px 0 12px">Chọn khuôn đề, lớp và chủ đề. AI soạn từng phần rồi thêm vào <b>cuối đề đang soạn</b>. Thầy cô xem lại từng câu, sửa hoặc xóa trước khi giao cho học sinh.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px"><b>Khuôn đề</b><select id="agTpl" style="${inp}">${TEMPLATES.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>
@@ -78,7 +78,7 @@ export function openAiGen({ modal, toast, api, B, changed, lop, setMeta }) {
     <label style="display:flex;flex-direction:column;gap:4px"><b>Ngữ liệu thật (không bắt buộc)</b><textarea id="agSrc" rows="4" style="border:1px solid #D5DCEA;border-radius:10px;padding:8px 10px;font:inherit;background:var(--card,#fff);color:inherit" placeholder="Dán bài đọc thật từ trang uy tín (BBC Learning English, National Geographic Kids, VOA…). AI sẽ ra câu hỏi từ bài này. Để trống thì AI tự viết bài đọc mới."></textarea></label>
     <p class="faint" style="margin:6px 0 0;font-size:12.5px">Ngữ liệu do AI viết chỉ là bài tự soạn, không có nguồn. Với đề quan trọng, thầy cô nên dán ngữ liệu thật và ghi nguồn trong đề. Câu ngữ âm, trọng âm do AI soạn dễ sai hơn các câu khác, hãy dùng nút "AI soát đáp án" và tự kiểm tra lại.</p>
     <div id="agLog" class="faint" style="margin:10px 0 0;font-size:13.5px;line-height:1.6"></div>
-    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-x id="agClose">Đóng</button><button type="button" class="btn red" id="agGo">✨ Soạn đề</button></div>`, 720);
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-x id="agClose">Đóng</button><button type="button" class="btn red" id="agGo"><i class="ic i-sparkles"></i> Soạn đề</button></div>`, 720);
   const $ = s => m.querySelector(s);
   const draw = () => {
     $('#agNote').textContent = tpl.note || '';
@@ -86,7 +86,7 @@ export function openAiGen({ modal, toast, api, B, changed, lop, setMeta }) {
       <b class="faint" style="text-align:center">${i + 1}</b>
       <select data-k="type" style="${inp}">${GEN_TYPES.map(k => `<option value="${k}" ${k === s.type ? 'selected' : ''}>${esc(T[k].name)}</option>`).join('')}</select>
       <input data-k="n" type="number" min="1" max="20" value="${s.n}" style="${inp};width:74px" aria-label="Số câu">
-      <button type="button" class="btn" data-del style="min-height:36px;padding:0 8px" aria-label="Xóa phần">✕</button>
+      <button type="button" class="btn" data-del style="min-height:36px;padding:0 8px" aria-label="Xóa phần"><i class="ic i-x"></i></button>
       ${s.type === 'cloze' ? `<span></span><select data-k="opt" style="${inp}">${OPTS_CLOZE.map(o => `<option ${o === s.opt ? 'selected' : ''}>${o}</option>`).join('')}</select><span></span><span></span>` : ''}
       ${s.type === 'syn' ? `<span></span><select data-k="opt" style="${inp}"><option value="CLOSEST" ${s.opt !== 'OPPOSITE' ? 'selected' : ''}>Đồng nghĩa (CLOSEST)</option><option value="OPPOSITE" ${s.opt === 'OPPOSITE' ? 'selected' : ''}>Trái nghĩa (OPPOSITE)</option></select><span></span><span></span>` : ''}
     </div>`).join('') + `<p class="faint" style="margin:4px 0 0;font-size:13px">Tổng: <b>${sec.reduce((a, s) => a + (+s.n || 0), 0)} câu</b></p>`;

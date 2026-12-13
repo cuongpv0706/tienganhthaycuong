@@ -140,7 +140,7 @@ export function bindWordUpload(btn, input, ta, { titleInput, onDone, toast }) {
     const file = input.files[0]; input.value = ''; if (!file) return;
     if (!/\.docx$/i.test(file.name)) { toast('Chỉ đọc được file .docx. File .doc cũ: mở bằng Word → Lưu thành (Save As) → chọn .docx.', true); return; }
     if (ta.value.trim() && !(await ask('Thay nội dung đang có?', { message: 'Nội dung đang soạn sẽ được thay bằng nội dung file Word.', ok: 'Thay nội dung', icon: 'warn' }))) return;
-    const old = btn.textContent; btn.disabled = true; btn.textContent = 'Đang đọc file…';
+    const old = btn.innerHTML; btn.disabled = true; btn.textContent = 'Đang đọc file…';
     try {
       const r = await docxToText(file);
       ta.value = r.text;
@@ -148,6 +148,6 @@ export function bindWordUpload(btn, input, ta, { titleInput, onDone, toast }) {
       ta.dispatchEvent(new Event('input', { bubbles: true }));
       onDone && onDone(r, file);
     } catch (e) { console.error(e); toast('Không đọc được file này: ' + e.message, true); }
-    btn.disabled = false; btn.textContent = old;
+    btn.disabled = false; btn.innerHTML = old;
   };
 }

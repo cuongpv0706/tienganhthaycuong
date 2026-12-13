@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
 <main id="main">
@@ -59,7 +60,7 @@ else {
     <button type="button" id="card" aria-label="Lật thẻ" style="width:100%;min-height:320px;border-radius:20px;padding:36px 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;${flip ? 'background:var(--navy);border:2px solid var(--navy);color:#fff' : 'background:#fff;border:2px solid var(--line);box-shadow:0 10px 30px rgba(18,53,127,.08)'}">
      ${flip ? `<b style="font-size:34px">${esc(c.vi)}</b>${c.ex ? `<i style="font-size:18px;color:#D6E0F5">“${esc(c.ex)}”</i>` : ''}` : `<b style="font-size:46px;color:var(--navy)">${esc(c.w)}</b><span class="muted" style="font-size:19px">${esc(c.ipa)}${c.pos ? ` · <i>${esc(c.pos)}</i>` : ''}</span>`}
      <small style="color:${flip ? '#D6E0F5' : 'var(--faint)'}">Bấm vào thẻ để lật</small></button>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:16px 0 12px"><button class="btn" type="button" data-a="prev">← Trước</button><button class="btn" type="button" data-a="say">🔊 Nghe phát âm</button><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" style="background:var(--pink);border-color:#F5B8BB;color:var(--red-d)" type="button" data-a="no">Chưa thuộc</button><button class="btn" style="background:var(--okbg);border-color:#A8D5B5;color:var(--ok)" type="button" data-a="yes">Đã thuộc</button></div><button class="btn primary" type="button" data-a="next">Sau →</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:16px 0 12px"><button class="btn" type="button" data-a="prev">← Trước</button><button class="btn" type="button" data-a="say"><i class="ic i-volume"></i> Nghe phát âm</button><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" style="background:var(--pink);border-color:#F5B8BB;color:var(--red-d)" type="button" data-a="no">Chưa thuộc</button><button class="btn" style="background:var(--okbg);border-color:#A8D5B5;color:var(--ok)" type="button" data-a="yes">Đã thuộc</button></div><button class="btn primary" type="button" data-a="next">Sau →</button></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px"><button class="btn" type="button" data-a="only">${only ? 'Ôn tất cả các thẻ' : 'Chỉ ôn thẻ chưa thuộc'}</button><button class="btn" type="button" data-a="mix">Trộn thẻ</button><button class="btn" type="button" data-a="reset" style="border-color:#D5DCEA;color:var(--mute)">Học lại từ đầu</button></div>
     <div class="list"><div class="row"><b style="color:var(--navy);font-size:18px">Các từ trong bộ thẻ</b></div>${all.map(w => `<div class="row"><b style="flex:0 0 140px;color:var(--navy)">${esc(w.w)}</b><span class="muted" style="flex:0 0 150px">${esc(w.ipa)}</span><span style="flex:1 1 160px">${esc(w.vi)}</span><span class="tag ${known[w.k] === true ? 'ok' : known[w.k] === false ? 'red' : ''}">${known[w.k] === true ? 'Đã thuộc' : known[w.k] === false ? 'Chưa thuộc' : 'Chưa học'}</span></div>`).join('')}</div>`;
   }
