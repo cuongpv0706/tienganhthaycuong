@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="google" content="notranslate">
+<script src="assets/theme.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI chấm Speaking – Tiếng Anh Thầy Cường</title>
+<meta name="description" content="Website dạy và học tiếng Anh miễn phí của Thầy Cường: luyện đề theo lớp, flashcards, học liệu, ôn thi vào 10, tốt nghiệp THPT, IELTS và công cụ cho giáo viên.">
+<link rel="canonical" href="https://tienganhthaycuong.vn/ai-cham-noi.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tiếng Anh Thầy Cường"><meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="AI chấm Speaking – Tiếng Anh Thầy Cường"><meta property="og:description" content="Website dạy và học tiếng Anh miễn phí của Thầy Cường: luyện đề theo lớp, flashcards, học liệu, ôn thi vào 10, tốt nghiệp THPT, IELTS và công cụ cho giáo viên."><meta property="og:url" content="https://tienganhthaycuong.vn/ai-cham-noi.html">
+<meta property="og:image" content="https://tienganhthaycuong.vn/assets/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12357F">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/icons.css">
+</head>
+<body>
+<main id="main">
+<div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><b>AI chấm Speaking</b></nav>
+<div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">AI chấm Speaking</h1></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Ghi âm câu trả lời bằng tiếng Anh, AI nghe và chấm theo 4 tiêu chí IELTS Speaking. Điểm chỉ để tham khảo.</p></div>
+<div class="wrap" style="padding-bottom:72px"><div id="box"><div class="card"><p class="muted">Đang tải…</p></div></div></div>
+</main>
+<script type="module">
+import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL, ask, askText, tell, showCopy } from './assets/app.js';
+import * as D from './assets/data.js';
+const S = init('ai');
+
+import { api } from './assets/app.js';
+const box = document.getElementById('box');
+const KINDS = [['part1', 'IELTS Speaking Part 1 (trả lời ngắn)', 'Ví dụ: Do you work or study? What do you like about your studies?'], ['part2', 'IELTS Speaking Part 2 (nói 1–2 phút)', 'Dán cue card, ví dụ: Describe a book you enjoyed reading. You should say: what it was, who wrote it, what it was about, and explain why you liked it.'], ['part3', 'IELTS Speaking Part 3 (thảo luận)', 'Ví dụ: Why do some people prefer reading books to watching films?'], ['general', 'Bài nói ở trường (thang 10)', 'Dán đề bài nói, ví dụ: Talk about your favourite hobby for about one minute.']];
+const MAX = 180;
+const sc = n => (Math.round(n * 100) / 100).toString().replace('.', ',');
+const col = (v, max) => { const r = v / max; return r >= .7 ? 'var(--ok)' : r >= .5 ? '#B7791F' : 'var(--red)'; };
+let wav = null, rec = null, chunks = [], tick = null, t0 = 0, stream = null;
+
+async function toWav(blob) {
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+  let buf; try { buf = await ctx.decodeAudioData(await blob.arrayBuffer()); } catch (e) { throw new Error('Không đọc được file âm thanh này. Em thử ghi âm trực tiếp hoặc dùng file mp3, m4a, wav.'); } finally { ctx.close && ctx.close(); }
+  if (buf.duration > MAX + 60) throw new Error('Đoạn ghi âm dài quá ' + Math.round((MAX + 60) / 60) + ' phút. Em chọn đoạn ngắn hơn nhé.');
+  const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * 16000)), 16000), src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const d = (await off.startRendering()).getChannelData(0), out = new DataView(new ArrayBuffer(44 + d.length * 2)), w = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); out.setUint32(4, 36 + d.length * 2, true); w(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, 16000, true); out.setUint32(28, 32000, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, d.length * 2, true);
+  for (let i = 0; i < d.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
+  return { blob: new Blob([out], { type: 'audio/wav' }), sec: buf.duration };
+}
+const b64 = async blob => { const u = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+
+onUser(s => {
+  if (!s.user) { box.innerHTML = '<div class="card"><h3>Đăng nhập để dùng AI chấm Speaking</h3><p>Em đăng nhập bằng Google. Mỗi ngày em có vài lượt chấm miễn phí (giáo viên nhiều lượt hơn).</p><button class="btn primary" type="button" data-login style="align-self:flex-start">Đăng nhập với Google</button></div>'; return; }
+  box.innerHTML = `<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start" id="wg">
+   <form class="card" id="sf" style="gap:12px">
+     <label class="field">Dạng bài<select name="kind">${KINDS.map(k => `<option value="${k[0]}">${k[1]}</option>`).join('')}</select></label>
+     <label class="field">Câu hỏi / đề bài<textarea name="prompt" rows="4" maxlength="1500" placeholder="${KINDS[0][2]}"></textarea></label>
+     <div class="card" style="gap:10px;background:var(--bg);box-shadow:none;align-items:flex-start">
+       <b>Câu trả lời của em</b>
+       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn red" type="button" id="rb"><i class="ic i-headphones"></i>Bắt đầu ghi âm</button><span id="tm" class="muted">0:00 / ${Math.floor(MAX / 60)}:00</span></div>
+       <audio id="pl" controls class="hide" style="width:100%"></audio>
+       <label class="btn" style="cursor:pointer"><i class="ic i-upload"></i>Hoặc tải file ghi âm (mp3, m4a, wav)<input type="file" id="fi" accept="audio/*" hidden></label>
+       <small class="faint" id="st">Em nên ở nơi yên tĩnh. Nói tối đa ${MAX / 60} phút.</small>
+     </div>
+     <button class="btn red" type="submit" id="go" disabled><i class="ic i-sparkles"></i>Chấm bài nói</button>
+     <p class="faint" style="margin:0;font-size:13px">AI chấm tham khảo, có thể lệch so với giám khảo thật. Đoạn ghi âm được gửi tới dịch vụ AI của Google (Gemini) để chấm, không được lưu trên website. Phát âm được đánh giá từ file âm thanh nên chất lượng micro ảnh hưởng đến kết quả.</p>
+   </form>
+   <div id="out"><div class="card"><div class="empty-st"><i class="ic i-headphones"></i><b>Kết quả sẽ hiện ở đây</b><p>Bản chép lời, điểm 4 tiêu chí, lỗi cần sửa, từ phát âm chưa rõ và câu trả lời gợi ý.</p></div></div></div></div>
+   <style>@media(max-width:900px){#wg{grid-template-columns:1fr!important}}</style>`;
+  const f = document.getElementById('sf'), rb = document.getElementById('rb'), tm = document.getElementById('tm'), st = document.getElementById('st'), pl = document.getElementById('pl'), go = document.getElementById('go');
+  f.kind.onchange = () => { f.prompt.placeholder = KINDS.find(k => k[0] === f.kind.value)[2]; };
+  const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const setWav = (w, label) => { wav = w; pl.src = URL.createObjectURL(w.blob); pl.classList.remove('hide'); go.disabled = false; st.textContent = label + ' · ' + fmt(w.sec) + '. Em nghe lại rồi bấm Chấm bài nói.'; };
+  const stop = () => { if (rec && rec.state !== 'inactive') rec.stop(); clearInterval(tick); };
+  rb.onclick = async () => {
+    if (rec && rec.state === 'recording') return stop();
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return toast('Chưa dùng được micro. Em cho phép trang này dùng micro (biểu tượng ổ khóa trên thanh địa chỉ) hoặc tải file ghi âm lên.', true); }
+    chunks = []; rec = new MediaRecorder(stream); rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => { stream.getTracks().forEach(t => t.stop()); rb.innerHTML = '<i class="ic i-headphones"></i>Ghi âm lại'; try { setWav(await toWav(new Blob(chunks, { type: rec.mimeType })), 'Đã ghi âm'); } catch (e) { toast(e.message, true); } };
+    rec.start(); t0 = Date.now(); rb.innerHTML = '<i class="ic i-pause"></i>Dừng ghi âm'; go.disabled = true; pl.classList.add('hide');
+    tick = setInterval(() => { const s = (Date.now() - t0) / 1000; tm.textContent = fmt(s) + ' / ' + fmt(MAX); if (s >= MAX) stop(); }, 250);
+  };
+  document.getElementById('fi').onchange = async e => { const file = e.target.files[0]; if (!file) return; st.textContent = 'Đang đọc file…'; try { setWav(await toWav(file), file.name); tm.textContent = '0:00 / ' + fmt(MAX); } catch (er) { toast(er.message, true); st.textContent = ''; } e.target.value = ''; };
+  f.onsubmit = async e => {
+    e.preventDefault(); if (!wav) return; const out = document.getElementById('out'), old = go.innerHTML;
+    go.disabled = true; go.textContent = 'AI đang nghe… (khoảng 20–50 giây)'; out.innerHTML = '<div class="card"><p class="muted">AI đang nghe và chấm bài nói của em…</p></div>';
+    try { const r = await api('ai-speaking', { method: 'POST', body: { kind: f.kind.value, prompt: f.prompt.value, mime: 'audio/wav', audio: await b64(wav.blob) } }); show(r); }
+    catch (err) { out.innerHTML = `<div class="card" style="border-left:4px solid var(--red)"><h3>Chưa chấm được</h3><p>${esc(err.message)}</p></div>`; }
+    go.disabled = false; go.innerHTML = old;
+  };
+});
+function show(r) {
+  const max = r.scale === 'band' ? 9 : 10, unit = r.scale === 'band' ? 'Band' : '/10';
+  const crit = r.criteria.map(c => `<div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px"><b>${esc(c.name)}</b><b style="color:${col(c.score, max)}">${sc(c.score)}</b><div style="grid-column:1/-1;height:8px;border-radius:99px;background:var(--bg);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(c.score / max * 100)}%;background:${col(c.score, max)}"></i></div><p class="muted" style="grid-column:1/-1;margin:4px 0 8px">${esc(c.comment)}</p></div>`).join('');
+  const cor = r.corrections.length ? `<div class="table-wrap"><table><thead><tr><th>Em nói</th><th>Nên nói</th><th>Vì sao</th></tr></thead><tbody>${r.corrections.map(c => `<tr><td style="color:var(--red)">${esc(c.original)}</td><td style="color:var(--ok)"><b>${esc(c.fix)}</b></td><td>${esc(c.why)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Không có lỗi lớn cần sửa.</p>';
+  const pr = r.pron.length ? `<div class="card" style="margin-top:14px"><h3 style="margin:0">Phát âm cần luyện</h3><ul style="margin:0;padding-left:20px">${r.pron.map(p => `<li><b>${esc(p.word)}</b>${p.heard ? ' (nghe giống “' + esc(p.heard) + '”)' : ''}: ${esc(p.tip)}</li>`).join('')}</ul></div>` : '';
+  document.getElementById('out').innerHTML = `<div class="card" style="flex-direction:row;align-items:center;gap:18px"><div style="text-align:center;min-width:96px"><b style="font-size:48px;line-height:1;color:${col(r.overall, max)}">${sc(r.overall)}</b><br><span class="faint">${unit}</span></div><p style="margin:0">${esc(r.summary)}</p></div>
+   <div class="card" style="margin-top:14px"><h3 style="margin:0">Điểm theo tiêu chí</h3>${crit}</div>
+   <div class="card" style="margin-top:14px"><h3 style="margin:0">AI nghe được</h3><div style="white-space:pre-wrap;line-height:1.7;color:var(--mute)">${esc(r.transcript || '(không chép được)')}</div></div>
+   <div class="card" style="margin-top:14px"><h3 style="margin:0">Lỗi cần sửa</h3>${cor}</div>${pr}
+   <div class="card" style="margin-top:14px"><h3 style="margin:0">Câu trả lời gợi ý</h3><div style="white-space:pre-wrap;line-height:1.7">${esc(r.improved)}</div></div>
+   <div class="card" style="margin-top:14px"><h3 style="margin:0">3 việc nên luyện tiếp</h3><ol style="margin:0;padding-left:20px">${r.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>`;
+  document.getElementById('out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+</script>
+</body>
+</html>
