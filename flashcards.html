@@ -25,7 +25,7 @@
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Flashcards</h1></div>
 <p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub"></p></div>
 <div class="wrap layout"><div class="main"><div class="chips" id="decks" style="margin-bottom:16px"></div><div id="fc"><p class="muted">Đang tải…</p></div></div>
-<aside><div class="card"><h3>Cách học</h3><p>Đọc từ, đoán nghĩa rồi bấm vào thẻ để lật. Đánh dấu <b style="color:var(--ok)">Đã thuộc</b> hoặc <b style="color:var(--red)">Chưa thuộc</b>. Bấm "Chỉ ôn thẻ chưa thuộc" để ôn lại.</p></div>
+<aside><div class="card"><h3>Cách học</h3><p>Đọc từ, đoán nghĩa rồi bấm vào thẻ để lật. Đánh dấu <b style="color:var(--ok)">Đã thuộc</b> hoặc <b style="color:var(--red)">Chưa thuộc</b>. Bấm "Chỉ ôn thẻ chưa thuộc" để ôn lại.</p><p><b>Ôn theo lịch:</b> mỗi ngày hệ thống chọn các thẻ đến hạn và vài thẻ mới. Thẻ em nhớ chắc sẽ lâu mới gặp lại, thẻ chưa nhớ sẽ gặp lại sớm. Mỗi ngày học khoảng 10 thẻ mới là đủ.</p></div>
 <div class="card"><h3>Chọn bộ thẻ khác</h3><div class="chips" id="lv"></div></div></aside></div>
 </main>
 <script type="module">
@@ -40,6 +40,8 @@ const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
 const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 'Sự kiện': 'ok' };
 
+import * as SRS from './assets/srs.js';
+import { api as apiS } from './assets/app.js';
 const lop = param('lop') || '9';
 document.getElementById('crumbLv').textContent = D.LEVELS[lop] || '';
 document.getElementById('h1').textContent = 'Flashcards ' + (D.LEVELS[lop] || '');
@@ -66,15 +68,55 @@ else {
      ${flip ? `<b style="font-size:34px">${esc(c.vi)}</b>${c.ex ? `<i style="font-size:18px;color:#D6E0F5">“${esc(c.ex)}”</i>` : ''}` : `<b style="font-size:46px;color:var(--navy)">${esc(c.w)}</b><span class="muted" style="font-size:19px">${esc(c.ipa)}${c.pos ? ` · <i>${esc(c.pos)}</i>` : ''}</span>`}
      <small style="color:${flip ? '#D6E0F5' : 'var(--faint)'}">Bấm vào thẻ để lật</small></button>
     <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:16px 0 12px"><button class="btn" type="button" data-a="prev">← Trước</button><button class="btn" type="button" data-a="say"><i class="ic i-volume"></i> Nghe phát âm</button><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" style="background:var(--pink);border-color:#F5B8BB;color:var(--red-d)" type="button" data-a="no">Chưa thuộc</button><button class="btn" style="background:var(--okbg);border-color:#A8D5B5;color:var(--ok)" type="button" data-a="yes">Đã thuộc</button></div><button class="btn primary" type="button" data-a="next">Sau →</button></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px"><button class="btn" type="button" data-a="only">${only ? 'Ôn tất cả các thẻ' : 'Chỉ ôn thẻ chưa thuộc'}</button><button class="btn" type="button" data-a="mix">Trộn thẻ</button><button class="btn" type="button" data-a="reset" style="border-color:#D5DCEA;color:var(--mute)">Học lại từ đầu</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px"><button class="btn primary" type="button" data-a="srs"><i class="ic i-refresh"></i>Ôn theo lịch${(() => { const q = SRS.queue(deck.id, all); const n = q.due.length + q.fresh.length; return n ? ' (' + n + ' thẻ hôm nay)' : ''; })()}</button><button class="btn" type="button" data-a="only">${only ? 'Ôn tất cả các thẻ' : 'Chỉ ôn thẻ chưa thuộc'}</button><button class="btn" type="button" data-a="mix">Trộn thẻ</button><button class="btn" type="button" data-a="reset" style="border-color:#D5DCEA;color:var(--mute)">Học lại từ đầu</button></div>
     <div class="list"><div class="row"><b style="color:var(--navy);font-size:18px">Các từ trong bộ thẻ</b></div>${all.map(w => `<div class="row"><b style="flex:0 0 140px;color:var(--navy)">${esc(w.w)}</b><span class="muted" style="flex:0 0 150px">${esc(w.ipa)}</span><span style="flex:1 1 160px">${esc(w.vi)}</span><span class="tag ${known[w.k] === true ? 'ok' : known[w.k] === false ? 'red' : ''}">${known[w.k] === true ? 'Đã thuộc' : known[w.k] === false ? 'Chưa thuộc' : 'Chưa học'}</span></div>`).join('')}</div>`;
   }
+
+  /* ---- Ôn theo lịch (ghi nhớ lặp lại) ---- */
+  let sq = [], sdone = 0, stotal = 0, sflip = false, sagain = 0;
+  let srsOn = false;
+  async function srsStart() {
+    const q = SRS.queue(deck.id, all); sq = [...q.due, ...q.fresh]; stotal = sq.length; sdone = 0; sagain = 0; sflip = false;
+    if (!sq.length) { srsOn = true; box.innerHTML = `<div class="card" style="text-align:center;align-items:center"><i class="ic i-check lg" style="color:var(--ok);width:44px;height:44px"></i><h3>Hôm nay em đã ôn xong bộ thẻ này</h3><p class="muted">${q.freshLeft ? 'Em đã học đủ ' + SRS.NEW_PER_DAY + ' thẻ mới hôm nay. Mai học tiếp nhé.' : 'Các thẻ sẽ tự đến hạn ôn lại theo lịch.'}</p><button class="btn primary" type="button" data-a="back">Về bộ thẻ</button></div>`; return; }
+    srsOn = true; srsDraw();
+  }
+  function srsDraw() {
+    if (!sq.length) {
+      const q = SRS.queue(deck.id, all), d = SRS.load(), tm = SRS.today(), tomorrow = all.filter(c => { const x = d[deck.id + '|' + c.w]; return x && x.d <= tm + 1; }).length;
+      box.innerHTML = `<div class="card" style="text-align:center;align-items:center;gap:10px"><i class="ic i-check lg" style="color:var(--ok);width:44px;height:44px"></i><h3 style="margin:0">Xong phiên ôn hôm nay!</h3><p class="muted" style="margin:0">Em đã ôn ${stotal} thẻ. Đã nhớ chắc: <b>${q.learned}/${all.length}</b> thẻ. Ngày mai có khoảng <b>${tomorrow}</b> thẻ đến hạn.</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn primary" type="button" data-a="back">Về bộ thẻ</button>${q.fresh.length ? '<button class="btn" type="button" data-a="srs">Học thêm thẻ mới</button>' : ''}</div></div>`; return;
+    }
+    const c = sq[0], st = SRS.load()[deck.id + '|' + c.w], bx = st ? st.b : 0;
+    const g = l => SRS.gapDays(bx, l), lab = n => n === 0 ? 'hôm nay' : n === 1 ? 'ngày mai' : n + ' ngày';
+    box.innerHTML = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-weight:700;margin-bottom:8px"><span style="color:var(--navy)">Ôn theo lịch · còn ${sq.length} thẻ</span><span class="muted">${st ? 'Hộp ' + bx + '/6' : 'Thẻ mới'}</span></div>
+    <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-bottom:16px"><div style="height:100%;width:${Math.round(100 * sdone / Math.max(1, stotal + sagain))}%;background:var(--red)"></div></div>
+    <button type="button" id="scard" aria-label="Lật thẻ" style="width:100%;min-height:300px;border-radius:20px;padding:36px 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;${sflip ? 'background:var(--navy);border:2px solid var(--navy);color:#fff' : 'background:#fff;border:2px solid var(--line);box-shadow:0 10px 30px rgba(18,53,127,.08)'}">
+     ${sflip ? `<b style="font-size:34px">${esc(c.vi)}</b>${c.ex ? `<i style="font-size:18px;color:#D6E0F5">“${esc(c.ex)}”</i>` : ''}` : `<b style="font-size:46px;color:var(--navy)">${esc(c.w)}</b><span class="muted" style="font-size:19px">${esc(c.ipa)}${c.pos ? ` · <i>${esc(c.pos)}</i>` : ''}</span>`}
+     <small style="color:${sflip ? '#D6E0F5' : 'var(--faint)'}">${sflip ? '' : 'Nhớ nghĩa trước, rồi bấm vào thẻ để lật'}</small></button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:16px 0"><button class="btn" type="button" data-a="say"><i class="ic i-volume"></i> Nghe</button>
+    ${sflip ? `<button class="btn" style="background:var(--pink);border-color:#F5B8BB;color:var(--red-d)" type="button" data-r="0">Chưa nhớ<br><small>gặp lại ngay</small></button><button class="btn" type="button" data-r="1">Nhớ lơ mơ<br><small>gặp lại sau ${lab(g(1))}</small></button><button class="btn" style="background:var(--okbg);border-color:#BFE3C9;color:var(--ok)" type="button" data-r="2">Nhớ rõ<br><small>gặp lại sau ${lab(g(2))}</small></button>` : '<button class="btn primary" type="button" data-a="flip">Lật thẻ</button>'}</div>
+    <p style="text-align:center"><button class="btn" type="button" data-a="back" style="border-color:transparent;color:var(--mute)">Thoát ôn tập</button></p>`;
+  }
+  box.addEventListener('click', e => {
+    if (!srsOn) return; e.stopPropagation();
+    const r = e.target.closest('[data-r]'), sc = e.target.closest('#scard');
+    if (sc) { sflip = !sflip; return srsDraw(); }
+    if (r && sq.length) {
+      const c = sq.shift(), lv = +r.dataset.r; SRS.rate(deck.id, c.w, lv); if (lv === 0) { sq.push(c); sagain++; } else sdone++;
+      sflip = false; apiSyncPush(); return srsDraw();
+    }
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'flip') { sflip = true; srsDraw(); } else if (a === 'say' && sq[0]) speak(sq[0].w); else if (a === 'srs') srsStart(); else if (a === 'back') { srsOn = false; pick(); draw(); }
+  }, true);
+  const apiSyncPush = () => { if (window.__srsUser) SRS.push(apiS); };
+  onUser(async s => { window.__srsUser = !!s.user; if (s.user) { await SRS.sync(apiS); } });
+
   box.addEventListener('click', e => {
     if (e.target.closest('#card')) { flip = !flip; return draw(); }
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     const n = cards.length;
     if (a === 'prev') { i = (i - 1 + n) % n; flip = false; }
     if (a === 'next') { i = (i + 1) % n; flip = false; }
+    if (a === 'srs') return srsStart();
     if (a === 'say') return speak(cards[i].w);
     if (a === 'yes' || a === 'no') { known[cards[i].k] = a === 'yes'; save(); if (only && a === 'yes') { pick(); } else i = (i + 1) % n; flip = false; }
     if (a === 'only') { only = !only; i = 0; pick(); flip = false; }

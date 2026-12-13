@@ -59,6 +59,9 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS classes_owner ON classes(owner)`,
   `CREATE TABLE IF NOT EXISTS class_members(class_id TEXT, uid TEXT, name TEXT, email TEXT, joined_at INTEGER, PRIMARY KEY(class_id, uid))`,
   `CREATE INDEX IF NOT EXISTS cm_uid ON class_members(uid)`,
+  `CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, src TEXT, ref TEXT, title TEXT, owner TEXT, n INTEGER, qtext TEXT, reason TEXT, note TEXT, uid TEXT, name TEXT, status TEXT DEFAULT 'open', created_at INTEGER, handled_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS reports_owner ON reports(owner, status)`,
+  `CREATE TABLE IF NOT EXISTS srs(uid TEXT PRIMARY KEY, data TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS ai_usage(uid TEXT, day TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(uid, day))`,
 ];
 let ready = false;

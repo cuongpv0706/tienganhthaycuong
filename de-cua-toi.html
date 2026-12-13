@@ -25,7 +25,7 @@
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Đề của tôi</h1><span class="tag navy" style="border-radius:99px;padding:4px 12px">Dành cho giáo viên</span></div>
 <p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Quản lý đề đã tạo, mở Chế độ giảng dạy và xem từ vựng đã lưu khi giảng.</p></div>
 <div class="wrap" style="padding-bottom:72px"><div class="card" id="gate"><p class="muted">Đang kiểm tra tài khoản…</p></div><div id="content" class="hide">
-<div class="chips" id="tabs" style="margin-bottom:18px"><button type="button" class="chip on" data-tab="exams">Đề của tôi</button><button type="button" class="chip" data-tab="assign">Bài đã giao</button><button type="button" class="chip" data-tab="words">Từ vựng đã lưu</button></div>
+<div class="chips" id="tabs" style="margin-bottom:18px"><button type="button" class="chip on" data-tab="exams">Đề của tôi</button><button type="button" class="chip" data-tab="assign">Bài đã giao</button><button type="button" class="chip" data-tab="reports" id="tabRep">Báo lỗi từ học sinh</button><button type="button" class="chip" data-tab="words">Từ vựng đã lưu</button></div>
 <div id="pane"></div></div></div>
 </main>
 <script type="module">
@@ -45,16 +45,30 @@ const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
 let started = false;
 onUser(s => { if (started || !(s.role === 'teacher' || s.role === 'admin')) return; started = true; start(s.user); });
 const LV = { ...D.LEVELS, khac: 'Khác' }, LOPS = ['6','7','8','9','10','11','12','vao10','thpt','ielts','khac'];
-let U, tab = ['exams', 'assign', 'words'].includes(param('tab')) ? param('tab') : 'exams', folder = '', q = '';
+let U, tab = ['exams', 'assign', 'words', 'reports'].includes(param('tab')) ? param('tab') : 'exams', folder = '', q = '';
 import { api } from './assets/app.js';
 async function start(u) {
   U = u;
   document.querySelectorAll('#tabs .chip').forEach(c => c.classList.toggle('on', c.dataset.tab === tab));
   document.getElementById('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; document.querySelectorAll('#tabs .chip').forEach(c => c.classList.toggle('on', c === b)); draw(); };
   draw();
+  api('reports').then(r => { if (r.open) document.getElementById('tabRep').textContent = 'Báo lỗi từ học sinh (' + r.open + ')'; }).catch(() => {});
 }
 const pane = () => document.getElementById('pane');
-function draw() { history.replaceState(null, '', '?tab=' + tab); tab === 'exams' ? exams() : tab === 'assign' ? assigns() : words(); }
+function draw() { history.replaceState(null, '', '?tab=' + tab); tab === 'exams' ? exams() : tab === 'assign' ? assigns() : tab === 'reports' ? reports() : words(); }
+
+async function reports() {
+  pane().innerHTML = '<p class="muted">Đang tải…</p>';
+  let d; try { d = await api('reports'); } catch (e) { pane().innerHTML = '<p class="empty">Chưa tải được: ' + esc(e.message) + '</p>'; return; }
+  const fmt = t => new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+  pane().innerHTML = d.items.length ? `<div class="list">${d.items.map(r => `<div class="row" style="flex-wrap:wrap;align-items:flex-start"><span class="t" style="flex:1 1 320px"><b>${esc(r.title || 'Đề')}</b> · Câu ${r.n} <span class="tag red">${esc(r.reason)}</span>
+    <small style="white-space:normal;display:block;margin-top:4px">“${esc(r.qtext)}”</small>${r.note ? `<small style="white-space:normal;display:block;margin-top:4px"><b>${esc(r.name || 'Học sinh')}:</b> ${esc(r.note)}</small>` : `<small>${esc(r.name || 'Học sinh')}</small>`}<small>${fmt(r.created_at)}</small></span>
+    ${r.src === 'assign' ? (r.exam_id ? `<a class="btn" href="tao-de.html?id=${r.exam_id}">Mở đề gốc</a>` : '') + `<a class="btn" href="ket-qua.html?giao=${r.ref}">Xem bài giao</a>` : '<a class="btn" href="quan-tri.html">Mở Quản trị</a>'}
+    <button class="btn primary" type="button" data-rs="${r.id}" data-st="fixed">Đã xử lý</button><button class="btn" type="button" data-rs="${r.id}" data-st="dismissed">Bỏ qua</button></div>`).join('')}</div>
+    <p class="faint" style="margin-top:10px">Lưu ý: bài đã giao là bản sao của đề tại thời điểm giao. Sửa đề gốc không đổi bài đã giao, thầy cô cần giao lại nếu muốn học sinh thấy bản đã sửa.</p>`
+    : '<div class="card"><div class="empty-st"><i class="ic i-check"></i><b>Chưa có báo lỗi nào</b><p>Khi học sinh báo câu có vấn đề trong lúc xem lời giải, báo lỗi sẽ hiện ở đây.</p></div></div>';
+  pane().onclick = async e => { const b = e.target.closest('[data-rs]'); if (!b) return; try { await api('reports/' + b.dataset.rs, { method: 'PUT', body: { status: b.dataset.st } }); toast(b.dataset.st === 'fixed' ? 'Đã đánh dấu đã xử lý.' : 'Đã bỏ qua.'); reports(); } catch (er) { toast(er.message, true); } };
+}
 
 async function exams() {
   const col = `users/${U.uid}/exams`;

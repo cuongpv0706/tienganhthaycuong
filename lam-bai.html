@@ -157,6 +157,8 @@ html[data-theme=dark] *{scrollbar-color:#2E3B5A transparent}html[data-theme=dark
 .opt>i{font-style:normal;font-weight:700;font-family:'Be Vietnam Pro',sans-serif;color:var(--navyT)}
 .opt.sel{border-color:var(--navy);background:var(--soft)}
 .opt.ok{border-color:#1E6B34;background:var(--ok)}.opt.no{border-color:var(--badT);background:var(--bad)}
+.repw{margin-top:8px}.rep{border:0;background:none;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px 0;min-height:32px}.rep:hover{color:var(--red)}body.norep .repw{display:none}
+#repm{position:fixed;inset:0;z-index:300;background:rgba(15,27,60,.55);display:grid;place-items:center;padding:16px}#repm .box{background:#fff;color:#1B2540;border-radius:16px;padding:20px;width:min(460px,100%);display:flex;flex-direction:column;gap:10px;box-shadow:0 24px 60px rgba(0,0,0,.3)}#repm select,#repm textarea{font:inherit;border:1.5px solid #D5DCEA;border-radius:10px;padding:10px;width:100%}#repm .q{font-size:14px;color:#4A5878;background:#F4F7FC;border-radius:10px;padding:8px 10px;max-height:90px;overflow:auto}#repm .acts{display:flex;gap:10px;justify-content:flex-end}#repm button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid #12357F;background:#fff;color:#12357F;cursor:pointer}#repm button.go{background:#D3141C;border-color:#D3141C;color:#fff}
 .exp{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--soft);font-family:'Be Vietnam Pro',sans-serif;font-size:14px;line-height:1.55}
 .teachbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .teach .q{font-size:22px}
@@ -347,7 +349,7 @@ function qHtml(q){if(q.k==='multi'&&q.pair>0)return '';const day=S.mode==='day',
  const o=q.opts.map((t,i)=>{let c='';if(reveal){if(i===q.ans)c=' ok';else if(i===sel||i===tried)c=' no'}else if(day&&tried===i){c=i===q.ans?' ok':' no'}else if(i===sel)c=' sel';
   return `<div role="button" tabindex="0" class="opt${c}" data-q="${q.n}" data-o="${i}" aria-disabled="${S.review}">${F3(q)?'':`<i>${LT(i)}.</i>`}<span data-hk="o${q.n}-${i}">${t}</span></div>`}).join('');
  const showExp=q.k!=='essay'&&(reveal||(day&&tried===q.ans&&q.k!=='multi'));
- return `<div class="q${day&&S.cur===q.n-1?' cur':''}" id="q${q.n}">${q.k==='multi'?Array.from({length:(q.mk||2)-1},(_,j)=>`<span id="q${q.n+1+j}"></span>`).join(''):''}<div class="qh"><b>Câu ${q.n}${q.k==='multi'?'–'+(q.n+(q.mk||2)-1):''}</b>${S.review?(q.k==='essay'?'<span style="font-size:13px;font-weight:700;color:var(--mute)">Bài viết</span>':q.k==='multi'?`<span style="font-size:13px;font-weight:700;color:var(--mute)">Đúng ${Q.slice(q.n-1,q.n-1+(q.mk||2)).filter(OK).length}/${q.mk||2}</span>`:`<span style="font-size:13px;font-weight:700;color:${OK(q)?'var(--okT)':'var(--badT)'}">${BL(q)?'Bỏ trống':OK(q)?'Đúng':'Sai'}</span>`):''}${S.mode==='thi'&&!S.review?`<button type="button" class="flag${S.f[q.n]?' on':''}" data-flag="${q.n}">${S.f[q.n]?'Đã đánh dấu':'Xem lại'}</button>`:''}</div>${(()=>{const tx=(S.arrPart&&ARR(q))||(S.essPart&&q.k==='essay')||/^\s*\(\d+\)\s*$/.test(String(q.text).replace(/<[^>]+>|&nbsp;/g,''))?'':q.text;return tx.trim()?`<div data-hk="t${q.n}">${tx}</div>`:''})()}${q.k==='essay'?essayHtml(q,reveal):q.k==='multi'?multiHtml(q,day,reveal):q.k==='sel'?selHtml(q,day,reveal):q.w?wHtml(q,day,reveal):`<div class="opts${F3(q)?' row3':''}">${o}</div>`}${day&&!showExp&&q.k!=='essay'?`<div class="teachbar"><button class="sm" type="button" data-show="${q.n}">Hiện đáp án và lời giải</button></div>`:''}${showExp?`<div class="exp"><b>${ANS(q)}</b> ${q.exp}</div>`:''}</div>`}
+ return `<div class="q${day&&S.cur===q.n-1?' cur':''}" id="q${q.n}">${q.k==='multi'?Array.from({length:(q.mk||2)-1},(_,j)=>`<span id="q${q.n+1+j}"></span>`).join(''):''}<div class="qh"><b>Câu ${q.n}${q.k==='multi'?'–'+(q.n+(q.mk||2)-1):''}</b>${S.review?(q.k==='essay'?'<span style="font-size:13px;font-weight:700;color:var(--mute)">Bài viết</span>':q.k==='multi'?`<span style="font-size:13px;font-weight:700;color:var(--mute)">Đúng ${Q.slice(q.n-1,q.n-1+(q.mk||2)).filter(OK).length}/${q.mk||2}</span>`:`<span style="font-size:13px;font-weight:700;color:${OK(q)?'var(--okT)':'var(--badT)'}">${BL(q)?'Bỏ trống':OK(q)?'Đúng':'Sai'}</span>`):''}${S.mode==='thi'&&!S.review?`<button type="button" class="flag${S.f[q.n]?' on':''}" data-flag="${q.n}">${S.f[q.n]?'Đã đánh dấu':'Xem lại'}</button>`:''}</div>${(()=>{const tx=(S.arrPart&&ARR(q))||(S.essPart&&q.k==='essay')||/^\s*\(\d+\)\s*$/.test(String(q.text).replace(/<[^>]+>|&nbsp;/g,''))?'':q.text;return tx.trim()?`<div data-hk="t${q.n}">${tx}</div>`:''})()}${q.k==='essay'?essayHtml(q,reveal):q.k==='multi'?multiHtml(q,day,reveal):q.k==='sel'?selHtml(q,day,reveal):q.w?wHtml(q,day,reveal):`<div class="opts${F3(q)?' row3':''}">${o}</div>`}${day&&!showExp&&q.k!=='essay'?`<div class="teachbar"><button class="sm" type="button" data-show="${q.n}">Hiện đáp án và lời giải</button></div>`:''}${showExp?`<div class="exp"><b>${ANS(q)}</b> ${q.exp}${S.mode==='day'?'':`<div class="repw"><button type="button" class="rep" data-rep="${q.n}">Báo câu này có vấn đề</button></div>`}</div>`:''}</div>`}
 function cells(){const rv=S.review,day=S.mode==='day';
  $('legend').innerHTML=rv?'<span style="--c:#1E6B34">Đúng</span><span style="--c:#D3141C">Sai, bỏ trống</span>':day?'<span style="--c:#12357F">Đang giảng</span>':'<span style="--c:#12357F">Đã làm</span><span style="--c:#C9D3E6">Chưa làm</span><span style="--c:#D3141C">Xem lại</span>';
  $('cells').innerHTML=Q.map(q=>{let c='';if(rv)c=q.k==='essay'?(BL(q)?'':' a'):OK(q)?' ok':' no';else if(day)c=S.cur===q.n-1?' a':'';else if(S.f[q.n])c=' f';else if(!BL(q))c=' a';
@@ -624,6 +626,28 @@ window.__onWord = async w => {
   if (!user || prev) return;
   try { await save(`users/${user.uid}/words`, null, { term: w.term, ipa: w.ipa || '', mean: w.mean || '', from: exam ? exam.title : 'Đề mẫu' }); } catch (e) { console.warn('Chưa lưu được từ', e); }
 };
+
+/* ---- Báo câu có vấn đề ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rep]'); if (!b) return;
+  if (!user) return alert('Em đăng nhập Google để báo câu có vấn đề nhé.');
+  const n = +b.dataset.rep, qe = document.getElementById('q' + n); if (!qe) return;
+  const qt = (qe.querySelector('[data-hk]') || qe).innerText.replace(/\s+/g, ' ').trim().slice(0, 300);
+  const m = document.createElement('div'); m.id = 'repm';
+  m.innerHTML = `<form class="box"><b style="font-size:18px;color:#12357F">Báo câu ${n} có vấn đề</b><div class="q">${esc(qt)}</div>
+    <label>Vấn đề là gì?<select name="reason">${['Đáp án sai', 'Có hơn một đáp án đúng', 'Đề khó hiểu hoặc thiếu dữ kiện', 'Lời giải sai', 'Lỗi chính tả', 'Khác'].map(r => `<option>${r}</option>`).join('')}</select></label>
+    <label>Ghi chú thêm (không bắt buộc)<textarea name="note" rows="3" maxlength="500" placeholder="Ví dụ: Theo em đáp án đúng là B vì…"></textarea></label>
+    <div class="acts"><button type="button" data-x>Huỷ</button><button class="go" type="submit">Gửi cho thầy cô</button></div></form>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-x]')) m.remove(); });
+  m.querySelector('form').onsubmit = async ev => {
+    ev.preventDefault(); const f = ev.target, go = f.querySelector('.go'); go.disabled = true; go.textContent = 'Đang gửi…';
+    try { await api('reports', { method: 'POST', body: { src: giao ? 'assign' : 'exam', ref: giao || id, title: exam && exam.title, n, text: qt, reason: f.reason.value, note: f.note.value } }); m.remove(); b.textContent = 'Đã gửi báo lỗi. Cảm ơn em!'; b.disabled = true; }
+    catch (er) { go.disabled = false; go.textContent = 'Gửi cho thầy cô'; alert(er.message); }
+  };
+});
+const noRep = () => document.body.classList.toggle('norep', !!(prev || mine || (assign && assign.isOwner)));
+setInterval(noRep, 1500); noRep();
 </script>
 </body>
 </html>

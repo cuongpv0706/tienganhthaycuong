@@ -73,7 +73,7 @@ export async function onRequest(ctx) {
         return json({ ok: true, profile: await profile() });
       }
       if (M === 'DELETE') {   // xóa tài khoản và toàn bộ dữ liệu cá nhân
-        await D.batch(['DELETE FROM results WHERE uid=?', 'DELETE FROM words WHERE owner=?', 'DELETE FROM my_exams WHERE owner=?', 'DELETE FROM class_members WHERE uid=?', 'DELETE FROM class_members WHERE class_id IN (SELECT id FROM classes WHERE owner=?)', 'DELETE FROM classes WHERE owner=?', 'DELETE FROM users WHERE uid=?'].map(q => D.prepare(q).bind(me.uid)));
+        await D.batch(['DELETE FROM results WHERE uid=?', 'DELETE FROM words WHERE owner=?', 'DELETE FROM my_exams WHERE owner=?', 'DELETE FROM class_members WHERE uid=?', 'DELETE FROM srs WHERE uid=?', 'DELETE FROM class_members WHERE class_id IN (SELECT id FROM classes WHERE owner=?)', 'DELETE FROM classes WHERE owner=?', 'DELETE FROM users WHERE uid=?'].map(q => D.prepare(q).bind(me.uid)));
         return json({ ok: true });
       }
     }
@@ -225,6 +225,50 @@ export async function onRequest(ctx) {
     }
 
 
+
+    /* ================= Báo câu sai ================= */
+    if (a === 'reports') {
+      need();
+      const REASONS = ['Đáp án sai', 'Có hơn một đáp án đúng', 'Đề khó hiểu hoặc thiếu dữ kiện', 'Lời giải sai', 'Lỗi chính tả', 'Khác'];
+      if (M === 'POST' && !b) {
+        const src = body.src === 'assign' ? 'assign' : 'exam', ref = clip(body.ref, 60), qtext = clip(String(body.text || '').replace(/\s+/g, ' ').trim(), 400), reason = REASONS.includes(body.reason) ? body.reason : 'Khác';
+        if (!ref || !qtext) return err(400, 'Thiếu thông tin câu hỏi');
+        let owner = 'admin', title = clip(body.title, 200);
+        if (src === 'assign') { const as = await D.prepare('SELECT owner,title FROM assignments WHERE id=?').bind(ref).first(); if (!as) return err(404, 'Không tìm thấy bài'); owner = as.owner; title = as.title; if (as.owner === me.uid) return err(400, 'Thầy cô là người giao bài này'); }
+        const day = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), key = me.uid + ':rp';
+        await D.prepare('INSERT OR IGNORE INTO ai_usage(uid,day,n) VALUES(?,?,0)').bind(key, day).run();
+        const up = await D.prepare('UPDATE ai_usage SET n=n+1 WHERE uid=? AND day=? AND n<20').bind(key, day).run(); if (!(up.meta?.changes ?? up.changes)) return err(429, 'Hôm nay em đã gửi nhiều báo lỗi rồi. Mai em gửi tiếp nhé.');
+        if (await D.prepare("SELECT 1 x FROM reports WHERE uid=? AND src=? AND ref=? AND qtext=? AND status='open'").bind(me.uid, src, ref, qtext).first()) return err(409, 'Em đã báo câu này rồi, thầy cô sẽ xem sớm.');
+        const p = await profile();
+        await D.prepare('INSERT INTO reports(id,src,ref,title,owner,n,qtext,reason,note,uid,name,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind('r' + uid8(), src, ref, title, owner, +body.n || 0, qtext, reason, clip(body.note, 600), me.uid, clip((p && p.name) || me.name || me.email, 80), 'open', now()).run();
+        return json({ ok: true });
+      }
+      await teacher();
+      const mineQ = me.isAdmin ? '1=1' : 'r.owner=?', bind = me.isAdmin ? [] : [me.uid];
+      if (M === 'GET' && !b) {
+        const st = url.searchParams.get('status') === 'done' ? "r.status<>'open'" : "r.status='open'";
+        const { results } = await D.prepare(`SELECT r.*, (SELECT exam_id FROM assignments x WHERE x.id=r.ref AND r.src='assign') AS exam_id FROM reports r WHERE ${mineQ} AND ${st} ORDER BY r.created_at DESC LIMIT 200`).bind(...bind).all();
+        const open = (await D.prepare(`SELECT COUNT(*) n FROM reports r WHERE ${mineQ} AND r.status='open'`).bind(...bind).first()).n;
+        return json({ items: results, open });
+      }
+      if (M === 'PUT' && b) {
+        const st = ['open', 'fixed', 'dismissed'].includes(body.status) ? body.status : null; if (!st) return err(400, 'Trạng thái không hợp lệ');
+        await D.prepare(`UPDATE reports SET status=?, handled_at=? WHERE id=? AND ${me.isAdmin ? '1=1' : 'owner=?'}`).bind(st, now(), b, ...bind).run(); return json({ ok: true });
+      }
+      return err(405, 'Không hỗ trợ');
+    }
+
+    /* ================= Flashcards ôn lặp lại: đồng bộ tiến độ ================= */
+    if (a === 'srs') {
+      need();
+      if (M === 'GET') { const r = await D.prepare('SELECT data,updated_at FROM srs WHERE uid=?').bind(me.uid).first(); return json({ data: r ? parse(r.data, {}) : {}, updatedAt: r ? r.updated_at : 0 }); }
+      if (M === 'PUT') {
+        const txt = JSON.stringify(body.data && typeof body.data === 'object' ? body.data : {}); if (txt.length > 400_000) return err(413, 'Dữ liệu ôn tập quá lớn');
+        await D.prepare('INSERT INTO srs(uid,data,updated_at) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at').bind(me.uid, txt, now()).run(); return json({ ok: true });
+      }
+      return err(405, 'Không hỗ trợ');
+    }
+
     /* ================= Lớp học ================= */
     if (a === 'classes') {
       need();
@@ -285,7 +329,7 @@ export async function onRequest(ctx) {
     if (a === 'admin' && b === 'backup' && M === 'GET') {
       admin();
       const out = { app: 'tienganhthaycuong', at: new Date().toISOString(), tables: {} };
-      for (const t of ['users', 'content', 'my_exams', 'words', 'assignments', 'results', 'classes', 'class_members']) {
+      for (const t of ['users', 'content', 'my_exams', 'words', 'assignments', 'results', 'classes', 'class_members', 'reports']) {
         const rows = []; let off = 0;
         for (;;) { const { results } = await D.prepare('SELECT * FROM ' + t + ' LIMIT 500 OFFSET ?').bind(off).all(); rows.push(...results); if (results.length < 500) break; off += 500; }
         out.tables[t] = rows;
