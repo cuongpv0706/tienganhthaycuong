@@ -110,13 +110,14 @@ function shareBox(id, title, head) {
    <p class="tip">Gửi link vào nhóm Zalo của lớp, hoặc chiếu mã QR để học sinh quét bằng điện thoại.</p></div>`;
 }
 document.addEventListener('click', async e => { const b = e.target.closest('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); toast('Đã sao chép link. Dán vào nhóm Zalo của lớp.'); } catch (err) { showCopy('Sao chép link giao bài', b.dataset.copy); } });
-function give(x) {
+async function give(x) {
+  let CL = []; try { CL = (await api('classes')).mine; } catch (e) {}
   const m = document.createElement('div'); m.className = 'modal';
   const t0 = Date.now();
   m.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" style="max-width:560px"><h2 style="margin:0">Giao bài: ${esc(x.title)}</h2>
    <form id="gf" style="display:flex;flex-direction:column;gap:12px">
     <label class="field">Tên bài giao<input name="title" value="${esc(x.title)}" required maxlength="200"></label>
-    <label class="field">Lớp<input name="className" placeholder="Ví dụ: 9A1" maxlength="80"></label>
+    <label class="field">Giao cho lớp<select name="classId"><option value="">Không gắn lớp (chỉ gửi link)</option>${CL.map(c => `<option value="${c.id}">${esc(c.name)} (${c.members} học sinh)</option>`).join('')}</select>${CL.length ? '' : '<small class="faint">Chưa có lớp. Tạo lớp ở <a href="lop-hoc.html">Lớp học</a> để theo dõi điểm theo lớp.</small>'}</label>
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><label class="field">Mở từ<input type="datetime-local" name="opensAt" value="${dt(t0)}"></label><label class="field">Hạn nộp<input type="datetime-local" name="closesAt" value="${dt(t0 + 7 * 864e5)}"></label></div>
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><label class="field">Thời gian làm (phút)<input type="number" name="minutes" min="5" max="240" value="${x.minutes || 45}"></label><label class="field">Số lần được làm<input type="number" name="attempts" min="1" max="20" value="1"></label></div>
     <label class="check"><input type="checkbox" name="showAnswers" checked> Cho học sinh xem đáp án và lời giải sau khi nộp</label>
@@ -130,7 +131,7 @@ function give(x) {
     const op = d.opensAt ? new Date(d.opensAt).getTime() : Date.now(), cl = d.closesAt ? new Date(d.closesAt).getTime() : null;
     if (cl && cl <= op) return toast('Hạn nộp phải sau thời gian mở bài.', true);
     try {
-      const r = await api('assign', { method: 'POST', body: { examId: x.id, title: d.title.trim(), className: d.className.trim(), opensAt: op, closesAt: cl, minutes: +d.minutes, attempts: +d.attempts, showAnswers: !!d.showAnswers, shuffle: !!d.shuffle } });
+      const r = await api('assign', { method: 'POST', body: { examId: x.id, title: d.title.trim(), classId: d.classId || null, opensAt: op, closesAt: cl, minutes: +d.minutes, attempts: +d.attempts, showAnswers: !!d.showAnswers, shuffle: !!d.shuffle } });
       const dg = m.querySelector('.dialog'); dg.style.position = 'relative'; dg.style.maxWidth = '500px'; dg.innerHTML = shareBox(r.id, d.title, true);
     } catch (err) { toast('Chưa tạo được: ' + err.message, true); }
   };

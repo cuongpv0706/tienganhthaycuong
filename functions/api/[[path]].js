@@ -73,7 +73,7 @@ export async function onRequest(ctx) {
         return json({ ok: true, profile: await profile() });
       }
       if (M === 'DELETE') {   // xóa tài khoản và toàn bộ dữ liệu cá nhân
-        await D.batch(['DELETE FROM results WHERE uid=?', 'DELETE FROM words WHERE owner=?', 'DELETE FROM my_exams WHERE owner=?', 'DELETE FROM users WHERE uid=?'].map(q => D.prepare(q).bind(me.uid)));
+        await D.batch(['DELETE FROM results WHERE uid=?', 'DELETE FROM words WHERE owner=?', 'DELETE FROM my_exams WHERE owner=?', 'DELETE FROM class_members WHERE uid=?', 'DELETE FROM class_members WHERE class_id IN (SELECT id FROM classes WHERE owner=?)', 'DELETE FROM classes WHERE owner=?', 'DELETE FROM users WHERE uid=?'].map(q => D.prepare(q).bind(me.uid)));
         return json({ ok: true });
       }
     }
@@ -187,9 +187,12 @@ export async function onRequest(ctx) {
         if (ex && !parse(ex.data, []).some(p => p.qs && p.qs.length)) return err(400, 'Đề chưa có câu hỏi nào');
         if (!ex) return err(404, 'Không tìm thấy đề');
         const p = await profile(), id = uid8(6), t = now();
+        let cls = null; if (body.classId) { cls = await D.prepare('SELECT id,name FROM classes WHERE id=? AND owner=?').bind(body.classId, me.uid).first(); if (!cls) return err(404, 'Không tìm thấy lớp'); }
+        if (cls) body.className = cls.name;
         await D.prepare('INSERT INTO assignments(id,owner,owner_name,exam_id,title,class_name,opens_at,closes_at,attempts,show_answers,minutes,count,data,closed,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?)')
           .bind(id, me.uid, clip((p && p.name) || me.name || me.email, 80), ex.id, clip(body.title || ex.title), clip(body.className, 80), body.opensAt || t, body.closesAt || null, Math.max(1, Math.min(20, +body.attempts || 1)), body.showAnswers ? 1 : 0, +body.minutes || ex.minutes || 45, ex.count, ex.data, t).run();
         if (body.shuffle) await D.prepare('UPDATE assignments SET shuffle=1 WHERE id=?').bind(id).run();
+        if (cls) await D.prepare('UPDATE assignments SET class_id=? WHERE id=?').bind(cls.id, id).run();
         return json({ id });
       }
       if (b) {
@@ -221,11 +224,68 @@ export async function onRequest(ctx) {
       }
     }
 
+
+    /* ================= Lớp học ================= */
+    if (a === 'classes') {
+      need();
+      const CODE = () => uid8(6).toUpperCase();
+      const own = async id => { const k = await D.prepare('SELECT * FROM classes WHERE id=?').bind(id).first(); return k && (k.owner === me.uid || me.isAdmin) ? k : null; };
+      if (M === 'GET' && !b) {
+        const mine = (await isTeacher()) ? (await D.prepare('SELECT c.id,c.name,c.code,c.created_at,(SELECT COUNT(*) FROM class_members m WHERE m.class_id=c.id) AS members,(SELECT COUNT(*) FROM assignments x WHERE x.class_id=c.id) AS assignments FROM classes c WHERE c.owner=? ORDER BY c.created_at DESC LIMIT 100').bind(me.uid).all()).results : [];
+        const joined = (await D.prepare('SELECT c.id,c.name,c.owner_name AS teacher,m.joined_at,(SELECT COUNT(*) FROM assignments x WHERE x.class_id=c.id) AS assignments FROM class_members m JOIN classes c ON c.id=m.class_id WHERE m.uid=? ORDER BY m.joined_at DESC LIMIT 100').bind(me.uid).all()).results;
+        return json({ mine, joined });
+      }
+      if (M === 'POST' && !b) {
+        await teacher();
+        const name = clip(body.name, 60); if (!name || !name.trim()) return err(400, 'Nhập tên lớp');
+        if ((await D.prepare('SELECT COUNT(*) n FROM classes WHERE owner=?').bind(me.uid).first()).n >= 50) return err(400, 'Mỗi giáo viên tạo tối đa 50 lớp');
+        const p = await profile(), id = 'c' + uid8(8), t = now();
+        for (let i = 0; i < 6; i++) { try { const code = CODE(); await D.prepare('INSERT INTO classes(id,owner,owner_name,name,code,created_at) VALUES(?,?,?,?,?,?)').bind(id, me.uid, clip((p && p.name) || me.name || me.email, 80), name.trim(), code, t).run(); return json({ id, code }); } catch (e) { if (i === 5) throw e; } }
+      }
+      if (M === 'POST' && b === 'join') {
+        const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length < 4) return err(400, 'Nhập mã lớp do thầy cô cung cấp');
+        const k = await D.prepare('SELECT id,name,owner FROM classes WHERE code=?').bind(code).first();
+        if (!k) return err(404, 'Không tìm thấy lớp với mã này. Kiểm tra lại mã nhé.');
+        if (k.owner === me.uid) return err(400, 'Đây là lớp của chính thầy cô');
+        const p = await profile();
+        await D.prepare('INSERT OR IGNORE INTO class_members(class_id,uid,name,email,joined_at) VALUES(?,?,?,?,?)').bind(k.id, me.uid, clip((p && p.name) || me.name || me.email, 80), me.email || '', now()).run();
+        return json({ id: k.id, name: k.name });
+      }
+      if (b && b !== 'join') {
+        const k = await D.prepare('SELECT * FROM classes WHERE id=?').bind(b).first();
+        if (!k) return err(404, 'Không tìm thấy lớp');
+        const owner = k.owner === me.uid || me.isAdmin;
+        const member = owner || !!(await D.prepare('SELECT 1 x FROM class_members WHERE class_id=? AND uid=?').bind(b, me.uid).first());
+        if (!member) return err(403, 'Em chưa tham gia lớp này');
+        if (M === 'GET' && !c) {
+          const as = (await D.prepare('SELECT id,title,opens_at,closes_at,attempts,minutes,count,closed,created_at FROM assignments WHERE class_id=? ORDER BY created_at DESC LIMIT 200').bind(b).all()).results;
+          const ids = as.map(x => x.id), ph = ids.map(() => '?').join(',');
+          const rs = ids.length ? (await D.prepare(`SELECT uid,ref,MAX(score) AS best,COUNT(*) AS n,MAX(created_at) AS last FROM results WHERE src='assign' AND ref IN (${ph}) ${owner ? '' : 'AND uid=?'} GROUP BY uid,ref`).bind(...ids, ...(owner ? [] : [me.uid])).all()).results : [];
+          const o = { id: k.id, name: k.name, teacher: k.owner_name, isOwner: !!owner, assignments: as, results: rs };
+          if (owner) { o.code = k.code; o.members = (await D.prepare('SELECT uid,name,email,joined_at FROM class_members WHERE class_id=? ORDER BY name').bind(b).all()).results; }
+          return json(o);
+        }
+        if (M === 'PUT' && !c) { if (!owner) return err(403, 'Chỉ giáo viên của lớp'); let code = k.code; if (body.newCode) { for (let i = 0; i < 6; i++) { try { code = CODE(); await D.prepare('UPDATE classes SET code=? WHERE id=?').bind(code, b).run(); break; } catch (e) { if (i === 5) throw e; } } } if (body.name && body.name.trim()) await D.prepare('UPDATE classes SET name=? WHERE id=?').bind(clip(body.name, 60).trim(), b).run(); return json({ ok: true, code }); }
+        if (M === 'DELETE' && !c) {
+          if (!owner) return err(403, 'Chỉ giáo viên của lớp');
+          await D.batch([D.prepare('UPDATE assignments SET class_id=NULL WHERE class_id=?').bind(b), D.prepare('DELETE FROM class_members WHERE class_id=?').bind(b), D.prepare('DELETE FROM classes WHERE id=?').bind(b)]);
+          return json({ ok: true });
+        }
+        if (M === 'DELETE' && c === 'members' && seg[3]) {
+          if (!owner && seg[3] !== me.uid) return err(403, 'Không có quyền');
+          await D.prepare('DELETE FROM class_members WHERE class_id=? AND uid=?').bind(b, seg[3]).run(); return json({ ok: true });
+        }
+        if (M === 'DELETE' && c === 'members') { await D.prepare('DELETE FROM class_members WHERE class_id=? AND uid=?').bind(b, me.uid).run(); return json({ ok: true }); }
+      }
+      return err(405, 'Không hỗ trợ');
+    }
+
     /* ================= Sao lưu toàn bộ dữ liệu (chỉ quản trị) ================= */
     if (a === 'admin' && b === 'backup' && M === 'GET') {
       admin();
       const out = { app: 'tienganhthaycuong', at: new Date().toISOString(), tables: {} };
-      for (const t of ['users', 'content', 'my_exams', 'words', 'assignments', 'results']) {
+      for (const t of ['users', 'content', 'my_exams', 'words', 'assignments', 'results', 'classes', 'class_members']) {
         const rows = []; let off = 0;
         for (;;) { const { results } = await D.prepare('SELECT * FROM ' + t + ' LIMIT 500 OFFSET ?').bind(off).all(); rows.push(...results); if (results.length < 500) break; off += 500; }
         out.tables[t] = rows;

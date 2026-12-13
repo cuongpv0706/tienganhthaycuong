@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="google" content="notranslate">
+<script src="assets/theme.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lớp học – Tiếng Anh Thầy Cường</title>
+<meta name="description" content="Website dạy và học tiếng Anh miễn phí của Thầy Cường: luyện đề theo lớp, flashcards, học liệu, ôn thi vào 10, tốt nghiệp THPT, IELTS và công cụ cho giáo viên.">
+<link rel="canonical" href="https://tienganhthaycuong.vn/lop-hoc.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tiếng Anh Thầy Cường"><meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Lớp học – Tiếng Anh Thầy Cường"><meta property="og:description" content="Website dạy và học tiếng Anh miễn phí của Thầy Cường: luyện đề theo lớp, flashcards, học liệu, ôn thi vào 10, tốt nghiệp THPT, IELTS và công cụ cho giáo viên."><meta property="og:url" content="https://tienganhthaycuong.vn/lop-hoc.html">
+<meta property="og:image" content="https://tienganhthaycuong.vn/assets/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12357F">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/icons.css">
+</head>
+<body>
+<main id="main">
+<div class="wrap page-top"><nav class="crumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><b>Lớp học</b></nav>
+<div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Lớp học</h1></div>
+<p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Giáo viên tạo lớp và giao bài theo lớp. Học sinh nhập mã lớp để vào và xem bài được giao.</p></div>
+<div class="wrap" style="padding-bottom:72px"><div id="box"><div class="card"><p class="muted">Đang tải…</p></div></div></div>
+</main>
+<script type="module">
+import { init, onUser, esc, param, toast, getDB, logout, askLogin, ADMIN_EMAIL, ask, askText, tell, showCopy } from './assets/app.js';
+import * as D from './assets/data.js';
+const S = init('lop');
+
+import { api } from './assets/app.js';
+const box = document.getElementById('box');
+let ME = null, cur = null;
+const fmt = t => t ? new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : 'không giới hạn';
+const sc = n => n == null ? '–' : (Math.round(n * 10) / 10).toString().replace('.', ',');
+const left = t => { const d = t - Date.now(); if (d <= 0) return 'Đã hết hạn'; const h = Math.floor(d / 36e5); return h < 24 ? 'Còn ' + Math.max(1, h) + ' giờ' : 'Còn ' + Math.floor(h / 24) + ' ngày'; };
+const isT = () => ME && (ME.role === 'teacher' || ME.role === 'admin');
+const joinLink = c => location.origin + '/lop-hoc.html?ma=' + c;
+
+onUser(async s => {
+  ME = s;
+  if (!s.user) { box.innerHTML = '<div class="card"><h3>Đăng nhập để xem lớp học</h3><p>Em đăng nhập bằng Google rồi nhập mã lớp do thầy cô cung cấp để vào lớp.</p><button class="btn primary" type="button" data-login style="align-self:flex-start">Đăng nhập với Google</button></div>'; return; }
+  const id = param('id'), ma = param('ma');
+  if (id) return detail(id);
+  if (ma) { try { const r = await api('classes/join', { method: 'POST', body: { code: ma } }); toast('Đã vào lớp ' + r.name + '.'); history.replaceState(null, '', 'lop-hoc.html?id=' + r.id); return detail(r.id); } catch (e) { toast(e.message, true); history.replaceState(null, '', 'lop-hoc.html'); } }
+  home();
+});
+
+async function home() {
+  cur = null; history.replaceState(null, '', 'lop-hoc.html');
+  box.innerHTML = '<p class="muted">Đang tải…</p>';
+  let d; try { d = await api('classes'); } catch (e) { box.innerHTML = '<div class="card"><p>Chưa tải được: ' + esc(e.message) + '</p></div>'; return; }
+  const mine = isT() ? `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><h2 class="h2" style="font-size:24px;margin:0">Lớp của tôi</h2><button class="btn red" type="button" id="newC" style="margin-left:auto"><i class="ic i-users"></i>Tạo lớp mới</button></div>
+    ${d.mine.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${d.mine.map(c => `<a class="card" href="lop-hoc.html?id=${c.id}"><h3 style="margin:0">${esc(c.name)}</h3><p class="muted" style="margin:0">${c.members} học sinh · ${c.assignments} bài đã giao</p><span class="faint" style="font-size:13px">Mã lớp</span><b style="font-size:26px;letter-spacing:.18em;color:var(--red);font-family:ui-monospace,Consolas,monospace">${c.code}</b></a>`).join('')}</div>`
+      : '<div class="card"><div class="empty-st"><i class="ic i-users"></i><b>Chưa có lớp nào</b><p>Tạo lớp, gửi mã cho học sinh, rồi giao bài theo lớp để theo dõi điểm từng em.</p></div></div>'}` : '';
+  const joined = `<div style="display:flex;align-items:center;gap:12px;margin:${isT() ? '34px' : '0'} 0 12px;flex-wrap:wrap"><h2 class="h2" style="font-size:24px;margin:0">Lớp em đang học</h2>
+    <form id="jf" style="display:flex;gap:8px;margin-left:auto"><input name="code" placeholder="Nhập mã lớp" maxlength="12" autocomplete="off" style="min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;text-transform:uppercase;width:170px"><button class="btn primary" type="submit">Vào lớp</button></form></div>
+    ${d.joined.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${d.joined.map(c => `<a class="card" href="lop-hoc.html?id=${c.id}"><h3 style="margin:0">${esc(c.name)}</h3><p class="muted" style="margin:0">Giáo viên: ${esc(c.teacher || '')}</p><span class="faint">${c.assignments} bài được giao</span></a>`).join('')}</div>`
+      : '<div class="card"><div class="empty-st"><i class="ic i-book-open"></i><b>Em chưa vào lớp nào</b><p>Nhập mã lớp 6 ký tự do thầy cô cung cấp vào ô phía trên.</p></div></div>'}`;
+  box.innerHTML = mine + joined;
+  document.getElementById('newC')?.addEventListener('click', async () => {
+    const name = await askText('Tạo lớp mới', { label: 'Tên lớp', placeholder: 'Ví dụ: 9A1 – Tiếng Anh', ok: 'Tạo lớp' }); if (!name || !name.trim()) return;
+    try { const r = await api('classes', { method: 'POST', body: { name } }); toast('Đã tạo lớp. Mã lớp: ' + r.code); location.href = 'lop-hoc.html?id=' + r.id; } catch (e) { toast(e.message, true); }
+  });
+  document.getElementById('jf').onsubmit = async e => { e.preventDefault(); const code = e.target.code.value.trim(); if (!code) return; try { const r = await api('classes/join', { method: 'POST', body: { code } }); toast('Đã vào lớp ' + r.name + '.'); location.href = 'lop-hoc.html?id=' + r.id; } catch (err) { toast(err.message, true); } };
+}
+
+async function detail(id) {
+  box.innerHTML = '<p class="muted">Đang tải…</p>';
+  let k; try { k = await api('classes/' + id); } catch (e) { box.innerHTML = `<div class="card"><h3>Không mở được lớp</h3><p>${esc(e.message)}</p><a class="btn" href="lop-hoc.html" style="align-self:flex-start">Về danh sách lớp</a></div>`; return; }
+  cur = k; history.replaceState(null, '', 'lop-hoc.html?id=' + id);
+  document.getElementById('h1').textContent = k.name;
+  document.getElementById('sub').textContent = k.isOwner ? 'Quản lý học sinh, bài giao và điểm của lớp.' : 'Giáo viên: ' + (k.teacher || '');
+  const back = '<a class="btn" href="lop-hoc.html" style="align-self:flex-start;margin-bottom:14px">← Tất cả lớp</a>';
+  const best = {}; k.results.forEach(r => { (best[r.uid] ||= {})[r.ref] = r; });
+  if (!k.isOwner) {
+    const mine = best[ME.user.uid] || {};
+    box.innerHTML = back + (k.assignments.length ? `<div class="list">${k.assignments.map(a => {
+      const r = mine[a.id], late = a.closes_at && Date.now() > a.closes_at, closed = a.closed || late, notYet = Date.now() < a.opens_at, can = !closed && !notYet && (!r || r.n < a.attempts);
+      const tag = r ? `<span class="tag ok">Đã làm · ${sc(r.best)} điểm</span>` : closed ? '<span class="tag">Quá hạn</span>' : notYet ? '<span class="tag sun">Chưa mở</span>' : '<span class="tag sun">Chưa làm</span>';
+      return `<div class="row" style="flex-wrap:wrap"><span class="t"><b>${esc(a.title)}</b> ${tag}<small>${a.count} câu · ${a.minutes} phút · Hạn ${fmt(a.closes_at)}${a.closes_at && !closed ? ' · <b style="color:var(--red)">' + left(a.closes_at) + '</b>' : ''}</small></span>${can ? `<a class="btn red" href="lam-bai.html?giao=${a.id}">${r ? 'Làm lại' : 'Làm bài'}</a>` : ''}</div>`;
+    }).join('')}</div>` : '<div class="card"><div class="empty-st"><i class="ic i-inbox"></i><b>Chưa có bài nào được giao</b><p>Khi thầy cô giao bài cho lớp, bài sẽ hiện ở đây.</p></div></div>') +
+      '<p style="margin-top:18px"><button class="btn" type="button" id="leave" style="color:var(--red)">Rời lớp</button></p>';
+    document.getElementById('leave').onclick = async () => { if (!(await ask('Rời lớp ' + k.name + '?', { message: 'Điểm đã làm vẫn được giữ trong Trang cá nhân.', danger: true, ok: 'Rời lớp' }))) return; try { await api('classes/' + id + '/members', { method: 'DELETE' }); home(); } catch (e) { toast(e.message, true); } };
+    return;
+  }
+  const as = [...k.assignments].reverse();
+  const row = m => { const b = best[m.uid] || {}, got = as.map(a => b[a.id]).filter(Boolean), avg = got.length ? got.reduce((s, r) => s + r.best, 0) / got.length : null; return { m, b, avg, n: got.length }; };
+  const rows = k.members.map(row);
+  const th = as.map(a => `<th title="${esc(a.title)}" style="min-width:84px"><a href="ket-qua.html?giao=${a.id}" style="color:inherit">${esc(a.title.length > 16 ? a.title.slice(0, 15) + '…' : a.title)}</a></th>`).join('');
+  box.innerHTML = back + `<div class="card" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:14px 24px">
+     <div><span class="faint" style="font-size:13px">Mã lớp (gửi cho học sinh)</span><br><b style="font-size:32px;letter-spacing:.2em;color:var(--red);font-family:ui-monospace,Consolas,monospace">${k.code}</b></div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto"><button class="btn primary" type="button" id="cpl">Sao chép link vào lớp</button><button class="btn" type="button" id="cpc">Sao chép mã</button><details class="kebab"><summary aria-label="Thêm"><i class="ic i-more"></i></summary><div class="kmenu"><button class="btn" type="button" id="ren"><i class="ic i-pencil"></i>Đổi tên lớp</button><button class="btn" type="button" id="nc"><i class="ic i-refresh"></i>Đổi mã lớp</button><button class="btn" type="button" id="dl" style="color:var(--red)"><i class="ic i-trash"></i>Xóa lớp</button></div></details></div></div>
+   <div style="display:flex;align-items:center;gap:12px;margin:26px 0 12px;flex-wrap:wrap"><h2 class="h2" style="font-size:22px;margin:0">Học sinh và điểm (${k.members.length})</h2><a class="btn red" href="de-cua-toi.html" style="margin-left:auto">Giao bài cho lớp</a><button class="btn" type="button" id="csv"><i class="ic i-download"></i>Xuất Excel (CSV)</button></div>
+   ${k.members.length ? `<div class="card"><div class="table-wrap"><table><thead><tr><th>Học sinh</th>${th}<th>TB</th><th></th></tr></thead><tbody>${rows.map(({ m, b, avg, n }) => `<tr><td><b>${esc(m.name || '')}</b><br><small class="faint">${esc(m.email || '')}</small></td>${as.map(a => { const r = b[a.id]; return r ? `<td><b>${sc(r.best)}</b></td>` : `<td style="color:${a.closed || (a.closes_at && Date.now() > a.closes_at) ? 'var(--red)' : 'var(--mute)'}">${a.closed || (a.closes_at && Date.now() > a.closes_at) ? 'Chưa nộp' : '–'}</td>`; }).join('')}<td><b>${sc(avg)}</b></td><td><button class="btn" type="button" data-rm="${m.uid}" title="Xóa khỏi lớp" aria-label="Xóa ${esc(m.name || '')} khỏi lớp" style="min-height:36px;padding:0 10px"><i class="ic i-x"></i></button></td></tr>`).join('')}</tbody></table></div></div>`
+      : '<div class="card"><div class="empty-st"><i class="ic i-users"></i><b>Chưa có học sinh</b><p>Gửi mã lớp hoặc link vào nhóm Zalo. Học sinh đăng nhập Google, nhập mã là vào lớp.</p></div></div>'}
+   <h2 class="h2" style="font-size:22px;margin:30px 0 12px">Bài đã giao cho lớp (${k.assignments.length})</h2>
+   ${k.assignments.length ? `<div class="list">${k.assignments.map(a => { const sub = rows.filter(r => r.b[a.id]).length; return `<div class="row" style="flex-wrap:wrap"><span class="t"><b>${esc(a.title)}</b> ${a.closed ? '<span class="tag">Đã đóng</span>' : a.closes_at && Date.now() > a.closes_at ? '<span class="tag">Hết hạn</span>' : '<span class="tag ok">Đang mở</span>'}<small>Hạn ${fmt(a.closes_at)} · Đã nộp ${sub}/${k.members.length}</small></span><a class="btn red" href="ket-qua.html?giao=${a.id}">Kết quả chi tiết</a></div>`; }).join('')}</div>` : '<div class="card"><div class="empty-st"><i class="ic i-inbox"></i><b>Chưa giao bài nào</b><p>Vào Đề của tôi, bấm Giao bài, rồi chọn lớp này.</p></div></div>'}`;
+  const copy = async (t, m) => { try { await navigator.clipboard.writeText(t); toast(m); } catch (e) { showCopy('Sao chép', t); } };
+  document.getElementById('cpl').onclick = () => copy(joinLink(k.code), 'Đã sao chép link. Dán vào nhóm Zalo của lớp.');
+  document.getElementById('cpc').onclick = () => copy(k.code, 'Đã sao chép mã lớp.');
+  document.getElementById('ren').onclick = async () => { const n = await askText('Đổi tên lớp', { label: 'Tên lớp', value: k.name, ok: 'Lưu' }); if (!n || !n.trim()) return; try { await api('classes/' + id, { method: 'PUT', body: { name: n } }); detail(id); } catch (e) { toast(e.message, true); } };
+  document.getElementById('nc').onclick = async () => { if (!(await ask('Đổi mã lớp?', { message: 'Mã cũ sẽ không dùng được nữa. Học sinh đã vào lớp vẫn giữ nguyên.', ok: 'Đổi mã' }))) return; try { await api('classes/' + id, { method: 'PUT', body: { newCode: true } }); detail(id); } catch (e) { toast(e.message, true); } };
+  document.getElementById('dl').onclick = async () => { if (!(await ask('Xóa lớp ' + k.name + '?', { message: 'Học sinh bị gỡ khỏi lớp. Các bài đã giao và điểm vẫn được giữ.', danger: true, ok: 'Xóa lớp' }))) return; try { await api('classes/' + id, { method: 'DELETE' }); home(); } catch (e) { toast(e.message, true); } };
+  document.getElementById('csv').onclick = () => {
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const lines = [['Học sinh', 'Email', ...as.map(a => a.title), 'Điểm TB'].map(q).join(',')].concat(rows.map(({ m, b, avg }) => [m.name, m.email, ...as.map(a => b[a.id] ? sc(b[a.id].best) : ''), avg == null ? '' : sc(avg)].map(q).join(',')));
+    const u = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a'); a.href = u; a.download = 'diem-lop-' + k.name.replace(/[^\w]+/g, '-') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+  };
+  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { const m = k.members.find(x => x.uid === b.dataset.rm); if (!(await ask('Xóa ' + (m?.name || 'học sinh') + ' khỏi lớp?', { danger: true, ok: 'Xóa khỏi lớp' }))) return; try { await api('classes/' + id + '/members/' + b.dataset.rm, { method: 'DELETE' }); detail(id); } catch (e) { toast(e.message, true); } });
+}
+document.addEventListener('click', ev => document.querySelectorAll('.kebab[open]').forEach(k => { if (!k.contains(ev.target) || ev.target.closest('.kmenu')) k.removeAttribute('open'); }));
+
+</script>
+</body>
+</html>

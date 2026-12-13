@@ -54,11 +54,16 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS results(id TEXT PRIMARY KEY, uid TEXT, name TEXT, email TEXT, school TEXT, grade TEXT, src TEXT, ref TEXT, title TEXT, lop TEXT, mode TEXT, right_n INTEGER, total INTEGER, score REAL, used INTEGER, leaves INTEGER, answers TEXT, created_at INTEGER)`,
   `CREATE INDEX IF NOT EXISTS results_uid ON results(uid, created_at)`,
   `CREATE INDEX IF NOT EXISTS results_ref ON results(src, ref)`,
+  `CREATE TABLE IF NOT EXISTS classes(id TEXT PRIMARY KEY, owner TEXT, owner_name TEXT, name TEXT, code TEXT, created_at INTEGER)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS classes_code ON classes(code)`,
+  `CREATE INDEX IF NOT EXISTS classes_owner ON classes(owner)`,
+  `CREATE TABLE IF NOT EXISTS class_members(class_id TEXT, uid TEXT, name TEXT, email TEXT, joined_at INTEGER, PRIMARY KEY(class_id, uid))`,
+  `CREATE INDEX IF NOT EXISTS cm_uid ON class_members(uid)`,
 ];
 let ready = false;
 export async function db(env) {
   if (!env.DB) throw Object.assign(new Error('no-db'), { status: 503 });
-  if (!ready) { await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))); try { await env.DB.prepare('ALTER TABLE results ADD COLUMN review TEXT').run(); } catch (e) { /* cột đã có */ } try { await env.DB.prepare('ALTER TABLE assignments ADD COLUMN shuffle INTEGER DEFAULT 0').run(); } catch (e) { /* cột đã có */ } ready = true; }
+  if (!ready) { await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))); try { await env.DB.prepare('ALTER TABLE results ADD COLUMN review TEXT').run(); } catch (e) { /* cột đã có */ } try { await env.DB.prepare('ALTER TABLE assignments ADD COLUMN shuffle INTEGER DEFAULT 0').run(); } catch (e) { /* cột đã có */ } try { await env.DB.prepare('ALTER TABLE assignments ADD COLUMN class_id TEXT').run(); } catch (e) { /* cột đã có */ } ready = true; }
   return env.DB;
 }
 export const parse = (s, d = null) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
