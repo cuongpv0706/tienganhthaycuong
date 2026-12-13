@@ -21,7 +21,7 @@
 1. **Dán quy tắc bảo mật:** Firebase → Firestore Database → tab **Rules** → xóa hết, dán nội dung file `firestore.rules` → **Publish**.
 2. **GitHub:** tạo kho mới tên `tienganhthaycuong` (Public) → **Add file → Upload files** → kéo thả **toàn bộ file trong thư mục này** (giữ nguyên thư mục `assets`) → **Commit changes**.
 3. **Cloudflare Pages:** Cloudflare → **Compute (Workers & Pages)** → **Create** → tab **Pages** → **Connect to Git** → chọn kho `tienganhthaycuong` → Framework preset: **None**, Build command: để trống, Build output directory: `/` → **Save and Deploy**. Website có địa chỉ dạng `tienganhthaycuong.pages.dev`.
-4. **Cho phép đăng nhập Google trên địa chỉ mới:** Firebase → Authentication → **Settings** → **Authorized domains** → **Add domain** → thêm `tienganhthaycuong.pages.dev` (sau này thêm cả `tienganhthaycuong.vn`).
+4. **Cho phép đăng nhập Google trên địa chỉ mới:** Firebase → Authentication → **Settings** → **Authorized domains** → **Add domain** → thêm `tienganhthaycuong.pages.dev` và cả `tienganhthaycuong.vn`, `www.tienganhthaycuong.vn`. Từ 13/12/2026 web dùng tên miền chính **tienganhthaycuong.vn** (mua ở iNET, DNS ở Cloudflare); địa chỉ `.pages.dev` và `www` tự chuyển về tên miền chính (xem `functions/_middleware.js`).
 
 ## Cập nhật về sau
 Sửa file trên GitHub (hoặc tải file mới lên đè) → Cloudflare tự cập nhật website sau 1–2 phút.
