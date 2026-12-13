@@ -189,6 +189,7 @@ export async function onRequest(ctx) {
         const p = await profile(), id = uid8(6), t = now();
         await D.prepare('INSERT INTO assignments(id,owner,owner_name,exam_id,title,class_name,opens_at,closes_at,attempts,show_answers,minutes,count,data,closed,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?)')
           .bind(id, me.uid, clip((p && p.name) || me.name || me.email, 80), ex.id, clip(body.title || ex.title), clip(body.className, 80), body.opensAt || t, body.closesAt || null, Math.max(1, Math.min(20, +body.attempts || 1)), body.showAnswers ? 1 : 0, +body.minutes || ex.minutes || 45, ex.count, ex.data, t).run();
+        if (body.shuffle) await D.prepare('UPDATE assignments SET shuffle=1 WHERE id=?').bind(id).run();
         return json({ id });
       }
       if (b) {
@@ -211,7 +212,7 @@ export async function onRequest(ctx) {
         if (M === 'GET') {
           const t = now(), state = as.closed ? 'closed' : t < as.opens_at ? 'early' : as.closes_at && t > as.closes_at ? 'late' : 'open';
           let used = 0; if (me) used = (await D.prepare('SELECT COUNT(*) n FROM results WHERE src=\'assign\' AND ref=? AND uid=?').bind(b, me.uid).first()).n;
-          const o = { id: as.id, title: as.title, teacher: as.owner_name, className: as.class_name, opensAt: as.opens_at, closesAt: as.closes_at, attempts: as.attempts, used, showAnswers: !!as.show_answers, minutes: as.minutes, count: as.count, state, isOwner: !!owner };
+          const o = { id: as.id, title: as.title, teacher: as.owner_name, className: as.class_name, opensAt: as.opens_at, closesAt: as.closes_at, attempts: as.attempts, used, showAnswers: !!as.show_answers, shuffle: !!as.shuffle, minutes: as.minutes, count: as.count, state, isOwner: !!owner };
           if (owner || (me && state === 'open' && used < as.attempts)) o.data = owner ? parse(as.data, []) : strip(parse(as.data, []));
           return json(o);
         }

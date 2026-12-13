@@ -62,6 +62,7 @@ html[data-theme=dark] *{scrollbar-color:#2E3B5A transparent}html[data-theme=dark
 .eprompt{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}.eprompt>b{color:var(--navyT)}.eprompt img{max-width:100%;height:auto;border-radius:8px;margin:8px 0}
 .essay .etx{min-height:calc(100vh - 330px)}
 .qgrp{margin-bottom:22px}.qgh{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:8px;background:var(--navy);color:#fff;font-weight:800;font-size:.85em}
+.opt img{display:block;max-height:170px;width:auto;max-width:100%;margin:4px 0;border-radius:8px}.q img{max-height:360px;width:auto}
 .opts.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.opts.row3 .opt{justify-content:center;text-align:center;font-weight:700}
 </style>
 </head>
@@ -354,10 +355,10 @@ function submit(){
   window.__serverGrade({mode:S.mode,answers:ans,used:DUR-Math.max(0,S.left),leaves:S.leave||0}).then(r=>{S.graded=true;S.okMap={};Object.entries(r.detail||{}).forEach(([n,d])=>{S.okMap[n]=d.ok;if(d.ans!==undefined&&Q[n-1]){Q[n-1].ans=d.ans;Q[n-1].exp=d.exp||''}});S.noReview=!r.showAnswers;submit()})
    .catch(e=>{S.grading=false;toast('Chưa nộp được bài: '+(e.message||'lỗi mạng')+'. Kiểm tra mạng rồi bấm Nộp bài lại.')});return}
  clearInterval(tm);S.done=true;S.review=false;audReset();document.body.classList.remove('teach');$('guard')&&$('guard').classList.add('hide');try{fsOn()&&document.exitFullscreen()}catch(e){}
- const G=GR(),NG=G.length||1,right=G.filter(OK).length,blank=G.filter(BL).length,wrong=G.length-right-blank,sc=(right/NG*10).toFixed(2),used=DUR-S.left,ESS=Q.filter(q=>q.k==='essay'),onlyEss=!G.length;
+ const G=GR(),NG=G.length||1,right=G.filter(OK).length,blank=G.filter(BL).length,wrong=G.length-right-blank,WT=q=>+P[q.pi].pts>0?+P[q.pi].pts:1,PMAX=G.reduce((a,q)=>a+WT(q),0)||1,PGOT=G.filter(OK).reduce((a,q)=>a+WT(q),0),HASW=P.some(p=>+p.pts>0),sc=(PGOT/PMAX*10).toFixed(2),used=DUR-S.left,ESS=Q.filter(q=>q.k==='essay'),onlyEss=!G.length;
  const BL_=P.every(p=>/^il-/.test(p.type||'')),band=(()=>{if(G.length!==40||!(BL_||P.every(p=>/^ie-/.test(p.type||'')&&!/^ie-w/.test(p.type))))return null;const t=BL_?[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]]:[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]];return (t.find(x=>right>=x[0])||[0,0])[1]})();
  const rows=P.map((p,pi)=>{const qs=G.filter(q=>q.pi===pi);if(!qs.length)return `<div class="row"><span>${p.name}</span><span style="color:var(--mute);font-size:14px">Bài viết · giáo viên chấm</span><b></b></div>`;const r=qs.filter(OK).length,pc=Math.round(100*r/qs.length);return `<div class="row"><span>${p.name}</span><span class="meter"><i style="width:${pc}%"></i></span><b style="text-align:right">${r}/${qs.length}</b></div>`}).join('');
- $('result').innerHTML=`<div class="rhead"><div><small>PHIẾU BÁO ĐIỂM · TIẾNG ANH THẦY CƯỜNG</small><div style="font-size:20px;font-weight:700;margin-top:6px">${esc(TITLE)}</div><div style="color:#D6E0F5;font-size:14px">${S.mode==='thi'?'Thi thật · Thời gian làm: '+Math.floor(used/60)+' phút '+used%60+' giây · Rời tab: '+S.leave+' lần':'Luyện tập'}</div></div><div style="text-align:right"><small>ĐIỂM SỐ</small><div class="big">${sc}</div><small>thang điểm 10</small></div></div>
+ $('result').innerHTML=`<div class="rhead"><div><small>PHIẾU BÁO ĐIỂM · TIẾNG ANH THẦY CƯỜNG</small><div style="font-size:20px;font-weight:700;margin-top:6px">${esc(TITLE)}</div><div style="color:#D6E0F5;font-size:14px">${S.mode==='thi'?'Thi thật · Thời gian làm: '+Math.floor(used/60)+' phút '+used%60+' giây · Rời tab: '+S.leave+' lần':'Luyện tập'}</div></div><div style="text-align:right"><small>ĐIỂM SỐ</small><div class="big">${sc}</div><small>${HASW?(Math.round(PGOT*100)/100)+' / '+(Math.round(PMAX*100)/100)+' điểm · quy về thang 10':'thang điểm 10'}</small></div></div>
  ${band!=null?`<div class="card" style="text-align:center"><small style="color:var(--mute)">IELTS ${BL_?'LISTENING':'READING'} · BAND ƯỚC TÍNH</small><div style="font-size:42px;font-weight:800;color:var(--navyT)">${band}</div><small style="color:var(--mute)">${right}/40 câu đúng (bảng quy đổi ${BL_?'Listening':'Academic Reading'})</small></div>`:''}${ESS.length?`<div class="card" style="text-align:center;color:var(--mute)">Bài viết (${ESS.map(q=>'Câu '+q.n+': '+WC(S.a[q.n])+' từ').join(' · ')}) do <b>giáo viên chấm</b>${onlyEss?'':', không tính vào điểm trắc nghiệm ở trên'}.</div>`:''}<div class="stats" ${onlyEss?'style="display:none"':''}><div class="st"><b>${right}/${G.length}</b><span>Câu đúng</span></div><div class="st"><b>${wrong}</b><span>Câu sai</span></div><div class="st"><b>${blank}</b><span>Bỏ trống</span></div><div class="st"><b>${Math.round(100*right/NG)}%</b><span>Tỉ lệ chính xác</span></div></div>
  <div class="card"><h2 style="margin:0 0 6px;font-size:18px;color:var(--navyT)">Phân tích theo từng phần</h2>${rows}</div>
  <div class="acts"><button class="btn p" type="button" id="rRev">Xem lời giải song song đề bài</button><button class="btn r" type="button" id="rAgain">Làm lại đề</button><button class="btn" type="button" id="rHome">Chọn chế độ khác</button></div>`;
@@ -519,6 +520,35 @@ if (prev) {
   if (!x) fail('Không có đề để xem trước. Quay lại trang Tạo đề và bấm Xem trước.');
   else { exam = { title: x.title, lop: '' }; window.__boot({ title: x.title, minutes: x.minutes, parts: x.parts }); $('hdTitle').textContent = x.title + ' (xem trước)'; $('stN').innerHTML = '<b>Bản xem trước</b>: thử làm như học sinh, không lưu điểm. Đóng tab này để quay lại soạn đề.'; }
 } else if (giao) {
+  /* đảo câu và đáp án riêng cho từng học sinh (cố định theo học sinh + bài giao); khi nộp đổi ngược về đề gốc để máy chủ chấm */
+  var perStudent = (parts, seed) => {
+    let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    const rnd = () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const txt = x => String(x || '').replace(/<[^>]+>/g, '').trim();
+    const FIX = /\b(all|none|both|neither)\b.*\b(above|of them|and|nor)\b|\b[A-D]\s*(and|&|or|và|hoặc)\s*[A-D]\b|cả\s+[A-D]|tất cả/i;
+    const map = []; let n = 0;
+    const out = parts.map(p => {
+      const special = /^(ie|il|pl)-/.test(p.type || '') || p.audio || p.same || p.box;
+      const keep = special || p.passage || p.qs.some(q => /^\(\d+\)$/.test(txt(q[0])) || (q[4] && (q[4].multi || q[4].sel)));
+      const order = keep ? p.qs.map((_, i) => i) : shuf(p.qs.map((_, i) => i));
+      const base = n; n += p.qs.length;
+      const qs = order.map((oi, k) => {
+        const q = p.qs[oi], meta = q[4] || {};
+        const mix = !special && !meta.w && !meta.essay && !meta.multi && !meta.sel && p.type !== 'error' && p.type !== 'tf' && q[1].length >= 2 && !q[1].some(o => FIX.test(txt(o)));
+        const perm = mix ? shuf(q[1].map((_, i) => i)) : null;
+        map[base + k + 1] = { o: base + oi + 1, perm };
+        return perm ? [q[0], perm.map(i => q[1][i]), q[2] == null ? null : perm.indexOf(q[2]), q[3], q[4]] : q;
+      });
+      return { ...p, qs };
+    });
+    const back = {}; map.forEach((m, i) => { if (m) back[m.o] = i; });
+    return {
+      parts: out,
+      toOrig: a => { const r = {}; Object.entries(a || {}).forEach(([k, v]) => { const m = map[k]; if (!m) return; r[m.o] = m.perm && v !== '' && v != null && !Array.isArray(v) ? m.perm[+v] : v; }); return r; },
+      fromOrig: r => { if (!r || !r.detail) return r; const d = {}; Object.entries(r.detail).forEach(([o, x]) => { const i = back[o], m = map[i]; if (!i) return; d[i] = { ...x }; if (m.perm && typeof x.ans === 'number') d[i].ans = m.perm.indexOf(x.ans); }); return { ...r, detail: d }; }
+    };
+  };
   /* ---- Bài giáo viên giao qua link ---- */
   $('stT').textContent = 'Đang mở bài được giao…';
   const u = await firstUser;
@@ -537,11 +567,12 @@ if (prev) {
       $('stT').textContent = assign.title; $('stL').innerHTML = info; $('stN').innerHTML = '<b style="color:#D3141C">' + why + '</b> <a href="ca-nhan.html">Xem điểm của em →</a>'; modes()?.classList.add('hide');
     } else {
       exam = { title: assign.title, lop: '' };
-      window.__boot({ title: assign.title, minutes: assign.minutes, parts: assign.data });
+      const sh = assign.shuffle ? perStudent(assign.data, (u.uid || '') + ':' + giao) : null;
+      window.__boot({ title: assign.title, minutes: assign.minutes, parts: sh ? sh.parts : assign.data });
       $('stT').textContent = assign.title; $('stL').innerHTML = info;
       $('stN').innerHTML = 'Bài làm ở chế độ <b>Thi thật</b>: toàn màn hình, rời bài quá 3 lần sẽ tự nộp. Nộp xong, giáo viên nhận được kết quả.';
       onlyModes(['thi']);
-      window.__serverGrade = p => api('submit', { method: 'POST', body: { src: 'assign', ref: giao, ...p } });
+      window.__serverGrade = p => api('submit', { method: 'POST', body: { src: 'assign', ref: giao, ...p, ...(sh ? { answers: sh.toOrig(p.answers) } : {}) } }).then(r => sh ? sh.fromOrig(r) : r);
     }
   }
 } else if (P.get('xem')) {

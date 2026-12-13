@@ -280,3 +280,5 @@ html[data-theme=dark] .smp-pass{background:#2A2614;border-color:#4A4220}
 .bd-aud select{width:auto;font-weight:600;color:var(--navy)}
 .bd-aud details{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}.bd-aud .rt.passage{min-height:160px}
 .linkbtn{border:0;background:transparent;color:var(--red);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;padding:0}
+.bd-opt .rt img{max-height:120px;width:auto;display:inline-block}.bd-q .rt img{max-height:260px;width:auto}
+.td-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.td-tools .btn{min-height:40px;padding:0 14px;font-size:14px}

@@ -113,6 +113,7 @@ function give(x) {
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><label class="field">Mở từ<input type="datetime-local" name="opensAt" value="${dt(t0)}"></label><label class="field">Hạn nộp<input type="datetime-local" name="closesAt" value="${dt(t0 + 7 * 864e5)}"></label></div>
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><label class="field">Thời gian làm (phút)<input type="number" name="minutes" min="5" max="240" value="${x.minutes || 45}"></label><label class="field">Số lần được làm<input type="number" name="attempts" min="1" max="20" value="1"></label></div>
     <label class="check"><input type="checkbox" name="showAnswers" checked> Cho học sinh xem đáp án và lời giải sau khi nộp</label>
+    <label class="check"><input type="checkbox" name="shuffle" checked> Đảo thứ tự câu và đáp án cho mỗi học sinh <span class="faint" style="font-size:13px">(chống nhìn bài; phần nghe, bài đọc, IELTS giữ nguyên thứ tự)</span></label>
     <p class="faint" style="margin:0;font-size:13px">Học sinh đăng nhập Google để làm. Bài làm ở chế độ Thi thật: toàn màn hình, rời bài quá 3 lần tự nộp, máy chủ chấm điểm (học sinh không xem được đáp án khi đang làm).</p>
     <div style="display:flex;gap:10px"><button class="btn red" type="submit">Tạo link giao bài</button><button class="btn" type="button" data-x>Huỷ</button></div></form></div>`;
   document.body.appendChild(m);
@@ -122,7 +123,7 @@ function give(x) {
     const op = d.opensAt ? new Date(d.opensAt).getTime() : Date.now(), cl = d.closesAt ? new Date(d.closesAt).getTime() : null;
     if (cl && cl <= op) return toast('Hạn nộp phải sau thời gian mở bài.', true);
     try {
-      const r = await api('assign', { method: 'POST', body: { examId: x.id, title: d.title.trim(), className: d.className.trim(), opensAt: op, closesAt: cl, minutes: +d.minutes, attempts: +d.attempts, showAnswers: !!d.showAnswers } });
+      const r = await api('assign', { method: 'POST', body: { examId: x.id, title: d.title.trim(), className: d.className.trim(), opensAt: op, closesAt: cl, minutes: +d.minutes, attempts: +d.attempts, showAnswers: !!d.showAnswers, shuffle: !!d.shuffle } });
       const dg = m.querySelector('.dialog'); dg.style.position = 'relative'; dg.style.maxWidth = '500px'; dg.innerHTML = shareBox(r.id, d.title, true);
     } catch (err) { toast('Chưa tạo được: ' + err.message, true); }
   };

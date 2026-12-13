@@ -50,7 +50,7 @@
    <li>Đáp án có thể để ở bảng <b>ĐÁP ÁN: 1B 2C…</b> cuối file. Nếu không có, sau khi tải lên thầy cô bấm chọn đáp án cho từng câu.</li>
   </ul></div>
 </div>
-<div id="mBuild"><div id="review" class="hide" style="background:#EEF3FC;border:1px solid #C9D6F0;border-radius:12px;padding:12px 14px;margin-bottom:14px"></div><div id="builder"></div></div>
+<div id="mBuild"><div class="td-tools" id="tdTools"><button type="button" class="btn" data-t="ai-exp" title="AI viết lời giải tiếng Việt cho các câu chưa có lời giải">✨ AI viết lời giải</button><button type="button" class="btn" data-t="ai-check" title="AI tự làm lại đề và báo câu có thể sai đáp án">🔎 AI soát đáp án</button><button type="button" class="btn" data-t="copy" title="Chèn bài đọc, Part nghe hoặc phần bất kỳ từ đề đã soạn">📋 Chép phần từ đề khác</button><button type="button" class="btn" data-t="word" title="Tải đề và đáp án về máy dạng Word">⬇ Tải Word</button><button type="button" class="btn" data-t="mobile" title="Xem đề hiển thị trên màn hình điện thoại">📱 Xem trên điện thoại</button></div><div id="review" class="hide" style="background:#EEF3FC;border:1px solid #C9D6F0;border-radius:12px;padding:12px 14px;margin-bottom:14px"></div><div id="builder"></div></div>
 <div id="mText" class="hide"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
  <label class="field">Nội dung đề (cách viết xem ở khung bên phải)<textarea id="src" rows="26" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px"></textarea></label>
  <div class="card" style="background:var(--bg)" id="pv"></div></div></div>
@@ -79,7 +79,10 @@ import { parseExam } from './assets/exam-parse.js';
 import { isIELTS, parseIELTS } from './assets/ielts-parse.js';
 import { bindPreview } from './assets/exam-editor.js';
 import { importFiles } from './assets/file-import.js';
-import { uploadAudio } from './assets/app.js';
+import { uploadAudio, api } from './assets/app.js';
+import { aiBatches } from './assets/builder.js';
+import { docxExam } from './assets/exam-docx.js';
+import { download } from './assets/docx-write.js';
 const $ = id => document.getElementById(id), M = $('meta');
 const P = new URLSearchParams(location.search);
 let pub = P.get('pub'), id = P.get('id'), mode = 'build', B = null, dirty = false, col = '', isAdmin = false, status = 'draft', saving = false;
@@ -98,7 +101,7 @@ function currentParts() {
 function check() {
   const st = mode === 'text' ? fromParts(parseExam($('src').value).parts) : (B ? B.get() : []);
   const v = validate(st), parts = st.length;
-  $('sum').innerHTML = parts ? `${v.total} câu · ${parts} phần · ${v.errs.length ? `<span style="color:var(--red)">${v.errs.length} chỗ cần kiểm tra</span>` : '<span style="color:var(--ok)">✓ Sẵn sàng xuất bản</span>'}` : 'Chưa có phần nào';
+  $('sum').innerHTML = parts ? `${v.total} câu · ${parts} phần · ${v.pts != null ? `<span title="Điểm được quy về thang 10 khi chấm">tổng ${String(v.pts).replace('.', ',')} điểm${Math.abs(v.pts - 10) > 0.001 ? ' (quy về thang 10)' : ''}</span> · ` : ''}${v.errs.length ? `<span style="color:var(--red)">${v.errs.length} chỗ cần kiểm tra</span>` : '<span style="color:var(--ok)">✓ Sẵn sàng xuất bản</span>'}` : 'Chưa có phần nào';
   $('showIssues').classList.toggle('hide', !v.errs.length);
   if (!$('issues').classList.contains('hide')) showIssues(v);
   return v;
@@ -191,6 +194,68 @@ $('bPrev').onclick = () => {
   window.open('lam-bai.html?preview=1', '_blank');
 };
 $('showIssues').onclick = () => showIssues();
+
+/* ---- công cụ: AI, chép phần, Word, điện thoại ---- */
+const modal = (inner, w = 760) => { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" style="width:min(${w}px,100%);max-width:${w}px;max-height:88vh;overflow:auto;text-align:left">${inner}</div>`; document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-x]')) m.remove(); }); return m; };
+async function aiRun(task, btn) {
+  if (mode !== 'build') setMode('build');
+  const st = B.get(), batches = aiBatches(st).map(b => task === 'explain' ? { ...b, items: b.items.filter(i => !String(i.exp || '').trim()) } : b).filter(b => b.items.length);
+  if (!batches.length) return toast(task === 'explain' ? 'Các câu đã có lời giải, hoặc chưa có câu nào có đáp án.' : 'Chưa có câu nào có đáp án để soát.', true);
+  const total = batches.reduce((a, b) => a + b.items.length, 0), old = btn.textContent; btn.disabled = true;
+  const got = [], fail = [];
+  for (let i = 0; i < batches.length; i++) {
+    btn.textContent = `Đang xử lý ${Math.round(100 * i / batches.length)}%…`;
+    const b = batches[i];
+    try { const r = await api('ai-exam', { method: 'POST', body: { task, instr: b.instr, context: b.context, listening: b.listening, items: b.items.map(({ qi, exp, ...x }) => x) } }); (r.items || []).forEach(x => { const it = b.items.find(y => y.n === +x.n); if (it) got.push({ ...x, pi: b.pi, qi: it.qi, key: it.key, text: it.text }); }); }
+    catch (e) { fail.push(`Phần ${b.part}: ${e.message}`); if (e.status === 401 || e.status === 403 || e.status === 501) break; }
+  }
+  btn.disabled = false; btn.textContent = old;
+  if (task === 'explain') {
+    let k = 0; got.forEach(x => { const q = st[x.pi] && st[x.pi].qs[x.qi]; if (q && !String(q.exp || '').trim() && x.exp) { q.exp = String(x.exp).trim(); k++; } });
+    B.set(st, true); changed();
+    toast(k ? `AI đã viết lời giải cho ${k}/${total} câu. Thầy cô mở mục "Lời giải" dưới mỗi câu để xem và sửa.` : 'AI chưa viết được lời giải. ' + (fail[0] || ''), !k);
+    if (fail.length && k) toast('Một số phần chưa xong: ' + fail.join('; '), true);
+    return;
+  }
+  const bad = got.filter(x => x.ok === false || (x.extra && String(x.extra).trim()));
+  const m = modal(`<h2 style="margin:0">🔎 Kết quả AI soát đáp án</h2><p class="muted" style="margin:4px 0 12px">AI đã làm lại ${got.length}/${total} câu. ${bad.length ? `Có <b style="color:var(--red)">${bad.length} câu</b> nên xem lại:` : '<b style="color:var(--ok)">Không thấy câu nào đáng ngờ.</b>'} AI có thể nhầm: thầy cô là người quyết định cuối cùng.</p>
+    ${fail.length ? `<p style="color:var(--red);margin:0 0 10px">${fail.map(esc).join('<br>')}</p>` : ''}
+    <div style="display:flex;flex-direction:column;gap:10px">${bad.map(x => `<div class="card" style="padding:12px 14px;gap:4px;border-left:4px solid ${x.ok === false ? 'var(--red)' : 'var(--sun, #E0A800)'}"><b>Câu ${x.n}${x.ok === false ? ' · đáp án đang là <span style="color:var(--red)">' + esc(x.key) + '</span>, AI chọn <span style="color:var(--ok)">' + esc(x.ai || '?') + '</span>' : ''}</b><span class="faint" style="font-size:13.5px">${esc(String(x.text || '').slice(0, 160))}</span>${x.note_vi ? `<span>${esc(x.note_vi)}</span>` : ''}${x.extra && String(x.extra).trim() ? `<span>Cách viết đúng khác có thể thêm: <b>${esc(x.extra)}</b></span>` : ''}<button type="button" class="btn" data-go="${x.pi}:${x.qi}" style="align-self:flex-start;min-height:34px">Mở câu ${x.n}</button></div>`).join('')}</div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-x>Đóng</button></div>`);
+  m.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; const [pi, qi] = g.dataset.go.split(':').map(Number); m.remove(); B.focusQ(pi, qi); });
+}
+async function copyParts() {
+  if (mode !== 'build') setMode('build');
+  let exams = []; try { exams = (await list(col, {}, { fresh: true })).filter(e => e.id !== id && e.id !== pub); } catch (e) {}
+  if (!exams.length) return toast('Thầy cô chưa có đề nào khác để chép.', true);
+  const m = modal(`<h2 style="margin:0">📋 Chép phần từ đề khác</h2><p class="muted" style="margin:4px 0 10px">Chọn đề, tích các phần cần chép. Các phần được thêm vào cuối đề đang soạn.</p>
+    <select id="cpEx" style="min-height:44px;border:1px solid #D5DCEA;border-radius:10px;padding:0 10px;font:inherit;width:100%"><option value="">— Chọn đề —</option>${exams.map(e => `<option value="${e.id}">${esc(e.title)} · ${e.count || 0} câu</option>`).join('')}</select>
+    <div id="cpParts" style="display:flex;flex-direction:column;gap:6px;margin:12px 0"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" data-x>Huỷ</button><button type="button" class="btn red" id="cpGo" disabled>Chép vào đề</button></div>`, 640);
+  let src = [];
+  m.querySelector('#cpEx').onchange = async e => {
+    const box = m.querySelector('#cpParts'); box.innerHTML = '<p class="faint">Đang tải…</p>'; m.querySelector('#cpGo').disabled = true;
+    let x = null; try { x = await getOne(col, e.target.value); } catch (er) {}
+    let parts = []; try { parts = JSON.parse((x && x.data) || '[]'); } catch (er) {}
+    src = fromParts(parts);
+    box.innerHTML = src.length ? src.map((p, i) => `<label class="check" style="align-items:flex-start"><input type="checkbox" value="${i}"> <span><b>Phần ${i + 1}</b>${p.same ? ' ↳' : ''} · ${esc((parts[i] && parts[i].topic) || p.type)} <small class="faint">(${p.qs.length} câu)${p.same ? ' · dùng chung bài đọc/bài nghe với phần trước' : ''}</small></span></label>`).join('') : '<p class="faint">Đề này chưa có phần nào.</p>';
+  };
+  m.addEventListener('change', e => { if (e.target.closest('#cpParts')) m.querySelector('#cpGo').disabled = !m.querySelectorAll('#cpParts input:checked').length; });
+  m.querySelector('#cpGo').onclick = () => {
+    const pick = [...m.querySelectorAll('#cpParts input:checked')].map(i => +i.value), st = B.get(), before = st.length;
+    pick.forEach((i, k) => { const p = JSON.parse(JSON.stringify(src[i])); if (p.same && !(k > 0 && pick[k - 1] === i - 1)) { let j = i; while (j > 0 && src[j].same) j--; p.same = false; p.passage = src[j].passage || ''; p.audio = src[j].audio || ''; p.script = src[j].script || ''; p.plays = src[j].plays; } if (k === 0 && p.same) p.same = false; st.push(p); });
+    B.set(st, true); B.focusPart(before); changed(); m.remove(); toast(`Đã chép ${pick.length} phần vào cuối đề.`);
+  };
+}
+$('tdTools').onclick = e => {
+  const b = e.target.closest('[data-t]'); if (!b) return; const t = b.dataset.t;
+  if (t === 'ai-exp') return aiRun('explain', b);
+  if (t === 'ai-check') return aiRun('check', b);
+  if (t === 'copy') return copyParts();
+  const parts = currentParts(); if (!parts.length) return toast('Đề chưa có câu hỏi.', true);
+  if (t === 'word') { const title = M.title.value.trim() || 'Đề kiểm tra'; download(docxExam(parts, { title, minutes: +M.minutes.value || 45 }), title.replace(/[^\p{L}\p{N} _.-]+/gu, ' ').trim() + '.docx'); toast(/<img/.test(JSON.stringify(parts)) ? 'Đã tải file Word. Chỗ có ảnh ghi [Hình ảnh]: thầy cô dán ảnh vào file.' : 'Đã tải file Word (đề + đáp án).'); return; }
+  if (t === 'mobile') { try { localStorage.setItem('tatc:preview', JSON.stringify({ title: M.title.value || 'Xem trước', minutes: +M.minutes.value || 45, parts })); } catch (er) {} const m = modal(`<div style="display:flex;align-items:center;gap:10px"><b style="flex:1">📱 Xem trên điện thoại (390 × 780)</b><button type="button" class="btn" data-x>Đóng</button></div><div style="display:flex;justify-content:center;margin-top:10px"><iframe src="lam-bai.html?preview=1" style="width:390px;height:min(780px,74vh);border:10px solid #1B2540;border-radius:28px;background:#fff"></iframe></div>`, 460); return; }
+};
 addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 M.addEventListener('input', changed);
 

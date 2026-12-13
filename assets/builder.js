@@ -202,7 +202,7 @@ export function fromParts(parts) {
     const opt2 = IEX(type) ? (p.opt || (type === 'ie-complete' ? 'notes' : type === 'il-complete' ? 'notes' : type === 'il-boxlist' ? 'flow-chart' : type === 'il-map' ? 'map' : '')) : opt;
     const auto2 = IEX(type) ? (p.auto !== undefined ? p.auto : !ins || ins === stdInstr({ type, opt: opt2, ...ex, qs: p.qs })) : auto;
     return {
-      type, opt: opt2, auto: auto2, same: !!p.same, lead: p.lead || '', lt: p.lt || '', it: p.it || '', audio: p.audio || '', plays: p.plays ?? (t.group === 'il' ? 1 : t.listen ? 2 : ''), script: p.script || '', mapimg: p.type === 'il-map' ? p.box || '' : '', ...ex, box: BOXKIND(t.kind) ? unbox(p.box) : '', instr: ins || stdInstr({ type, opt }), passage: t.passage ? (BOXKIND(t.kind) || t.kind === 'match' || t.kind === 'multi' || t.kind === 'fixed3' ? p.passage || '' : blankify(p.passage)) : '',
+      type, opt: opt2, auto: auto2, same: !!p.same, pts: +p.pts > 0 ? +p.pts : '', lead: p.lead || '', lt: p.lt || '', it: p.it || '', audio: p.audio || '', plays: p.plays ?? (t.group === 'il' ? 1 : t.listen ? 2 : ''), script: p.script || '', mapimg: p.type === 'il-map' ? p.box || '' : '', ...ex, box: BOXKIND(t.kind) ? unbox(p.box) : '', instr: ins || stdInstr({ type, opt }), passage: t.passage ? (BOXKIND(t.kind) || t.kind === 'match' || t.kind === 'multi' || t.kind === 'fixed3' ? p.passage || '' : blankify(p.passage)) : '',
       pick: t.kind === 'multi' ? (+((p.qs.find(q => q[4] && q[4].multi) || [])[4] || {}).multi || +p.pick || 2) : '',
       qs: p.qs.filter(q => !(q[4] && q[4].multi && q[4].pair > 0)).map(q => {
         const meta = q[4] || {}, x = { text: q[0] || '', opts: [...(q[1] || [])], ans: Array.isArray(q[2]) ? null : q[2], exp: plain(q[3] || ''), answers: Array.isArray(q[2]) ? [...q[2]] : [], stem: meta.stem || '', kw: meta.kw || '' };
@@ -236,7 +236,7 @@ export function toParts(state) {
     const lb = labels(p), listBox = (t.kind === 'match' || t.kind === 'boxmatch') && !NUMLAB(p.type) ? `<div class="mlist"><b>${p.type === 'ie-head' ? 'List of Headings' : p.type === 'ie-feat' ? 'List of People' : /^il-/.test(p.type) ? esc(p.lt || '') : p.type === 'ie-sumlist' ? '' : ''}</b>${(p.list || []).map((x, i) => `<div><b>${lb[i]}</b><span>${esc(x)}</span></div>`).join('')}</div>` : '';
     let kb = 0; const box = BOXKIND(t.kind) ? (p.box || '').replace(/<span class="blk"><\/span>/g, () => `<b class="gap">(${start + kb++})</b> ________`) : '';
     return {
-      name: `Phần ${pi + 1}`, topic: t.name, type: p.type, same: p.same ? 1 : undefined, opt: p.opt || '', list: p.list || [], nlist: p.nlist || '', limit: p.limit || '', min: p.min || '', lead: p.lead || undefined, lt: p.lt || undefined, it: p.it || undefined, box: (p.type === 'il-map' ? p.mapimg || '' : t.kind === 'boxmatch' ? box + listBox : t.kind === 'match' ? listBox + (p.it ? `<p class="ith"><b>${esc(p.it)}</b></p>` : '') : box) || undefined, audio: t.listen && !p.same && p.audio ? p.audio : undefined, plays: t.listen && !p.same && p.audio ? +p.plays || 0 : undefined, script: t.listen && !p.same && plain(p.script).trim() ? p.script : undefined, instr: esc(p.auto !== false ? stdInstr(p, start, start + QN(p) - 1) : p.instr), passage,
+      name: `Phần ${pi + 1}`, topic: t.name, type: p.type, same: p.same ? 1 : undefined, pts: +p.pts > 0 ? +p.pts : undefined, opt: p.opt || '', list: p.list || [], nlist: p.nlist || '', limit: p.limit || '', min: p.min || '', lead: p.lead || undefined, lt: p.lt || undefined, it: p.it || undefined, box: (p.type === 'il-map' ? p.mapimg || '' : t.kind === 'boxmatch' ? box + listBox : t.kind === 'match' ? listBox + (p.it ? `<p class="ith"><b>${esc(p.it)}</b></p>` : '') : box) || undefined, audio: t.listen && !p.same && p.audio ? p.audio : undefined, plays: t.listen && !p.same && p.audio ? +p.plays || 0 : undefined, script: t.listen && !p.same && plain(p.script).trim() ? p.script : undefined, instr: esc(p.auto !== false ? stdInstr(p, start, start + QN(p) - 1) : p.instr), passage,
       qs: p.qs.map((q, qi) => {
         const num = start + qi * W2(p), exp = esc(q.exp || '');
         if (t.kind === 'blank') return [`(${num})`, q.opts.map(o => o || ''), q.ans ?? null, exp];
@@ -257,9 +257,9 @@ export function toParts(state) {
 
 /* ---------- kiểm tra ---------- */
 export function validate(state) {
-  const errs = []; let n = 0, total = 0, missing = 0;
+  const errs = []; let n = 0, total = 0, missing = 0, pts = 0, anyPts = false;
   state.forEach((p, pi) => {
-    const t = T[p.type], start = n + 1; n += QN(p); total += QN(p);
+    const t = T[p.type], start = n + 1; n += QN(p); total += QN(p); if (t.kind !== 'essay') pts += QN(p) * (+p.pts > 0 ? +p.pts : 1); if (+p.pts > 0) anyPts = true;
     if (!p.qs.length) errs.push({ pi, msg: `Phần ${pi + 1}: chưa có câu hỏi.` });
     if (t.passage && !p.same && !plain(p.passage).trim()) errs.push({ pi, msg: `Phần ${pi + 1}: chưa có đoạn văn (ngữ liệu).` });
     if (t.kind.startsWith('blank') || BOXKIND(t.kind)) { const b = ((p[SRC(t)] || '').match(/class="blk"/g) || []).length; if (b !== p.qs.length) errs.push({ pi, msg: `Phần ${pi + 1}: ${BOXKIND(t.kind) ? 'khung tóm tắt / ghi chú' : 'đoạn văn'} có ${b} chỗ trống nhưng có ${p.qs.length} câu.` }); }
@@ -280,7 +280,7 @@ export function validate(state) {
       if (q.ans == null) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: chưa chọn đáp án đúng.` }); }
     });
   });
-  return { errs, total, missing };
+  return { errs, total, missing, pts: anyPts ? Math.round(pts * 100) / 100 : null };
 }
 
 /* ---------- dữ liệu đề → văn bản (chế độ soạn bằng văn bản) ---------- */
@@ -377,7 +377,7 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
   }
   function partView() {
     const p = state[cur], t = T[p.type];
-    const head = `<div class="bd-ph"><b style="font-size:18px;color:var(--navy)">Phần ${cur + 1}</b><select data-settype title="Đổi dạng bài">${[...GROUPS, ['old', 'Dạng cũ']].map(([g, gn]) => { const xs = TYPES.filter(x => x.group === g && (x.no || x.key === p.type)); return xs.length ? `<optgroup label="${gn}">${xs.map(x => `<option value="${x.key}" ${x.key === p.type ? 'selected' : ''}>${x.no ? x.code + '. ' : ''}${esc(x.en)}${x.vi ? ' – ' + esc(x.vi) : ''}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>${p.type === 'cloze' ? `<select data-setopt title="Loại văn bản">${[...new Set([...TEXT_KINDS, p.opt || 'advertisement'])].map(k => `<option ${k === (p.opt || 'advertisement') ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>` : ''}${p.type === 'syn' ? `<select data-setopt title="Đồng nghĩa hay trái nghĩa"><option value="CLOSEST" ${p.opt !== 'OPPOSITE' ? 'selected' : ''}>Đồng nghĩa (CLOSEST)</option><option value="OPPOSITE" ${p.opt === 'OPPOSITE' ? 'selected' : ''}>Trái nghĩa (OPPOSITE)</option></select>` : ''}${T[p.type].kind === 'multi' ? `<select data-setpick title="Số đáp án đúng"><option value="2" ${(+p.pick || 2) === 2 ? 'selected' : ''}>2 đáp án đúng (TWO)</option><option value="3" ${+p.pick === 3 ? 'selected' : ''}>3 đáp án đúng (THREE)</option></select>` : ''}${OPTS[p.type] ? `<select data-setopt title="Loại">${OPTS[p.type].map(k => `<option ${k === (p.opt || OPTS[p.type][0]) ? 'selected' : ''}>${k}</option>`).join('')}</select>` : ''}${p.type === 'ie-short' || p.type === 'il-short' ? `<select data-setopt title="Loại"><option value="questions" ${p.opt !== 'sentences' ? 'selected' : ''}>Trả lời câu hỏi</option><option value="sentences" ${p.opt === 'sentences' ? 'selected' : ''}>Hoàn thành câu</option></select>` : ''}${p.limit !== undefined && LIM(T[p.type]) && ['boxwrite', 'write'].includes(T[p.type].kind) ? `<select data-setlimit title="Giới hạn số từ">${LIMITS.map(k => `<option ${k === (p.limit || 'ONE WORD ONLY') ? 'selected' : ''}>${k}</option>`).join('')}</select>` : ''}${NUMLAB(p.type) ? `<label style="display:inline-flex;align-items:center;gap:6px;font-size:14px">${p.type === 'il-map' ? 'Số chữ cái trên ảnh' : 'Số đoạn'}<input type="number" min="2" max="12" data-setn value="${+p.nlist || 6}" style="width:64px;min-height:38px"></label>` : ''}${T[p.type].kind === 'essay' ? `<label style="display:inline-flex;align-items:center;gap:6px;font-size:14px">Tối thiểu<input type="number" min="50" max="600" step="10" data-setmin value="${+p.min || 150}" style="width:80px;min-height:38px"> từ</label>` : ''}${SAMPLES[p.type] ? '<button type="button" class="btn" data-sample style="min-height:38px;padding:0 12px;font-size:13.5px">👁 Xem đề mẫu</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-pup ${cur === 0 ? 'disabled' : ''}>↑ Lên</button><button type="button" class="btn" data-pdown ${cur === state.length - 1 ? 'disabled' : ''}>↓ Xuống</button><button type="button" class="btn" data-pdel style="border-color:var(--red);color:var(--red)">Xóa phần</button></div>
+    const head = `<div class="bd-ph"><b style="font-size:18px;color:var(--navy)">Phần ${cur + 1}</b><select data-settype title="Đổi dạng bài">${[...GROUPS, ['old', 'Dạng cũ']].map(([g, gn]) => { const xs = TYPES.filter(x => x.group === g && (x.no || x.key === p.type)); return xs.length ? `<optgroup label="${gn}">${xs.map(x => `<option value="${x.key}" ${x.key === p.type ? 'selected' : ''}>${x.no ? x.code + '. ' : ''}${esc(x.en)}${x.vi ? ' – ' + esc(x.vi) : ''}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>${p.type === 'cloze' ? `<select data-setopt title="Loại văn bản">${[...new Set([...TEXT_KINDS, p.opt || 'advertisement'])].map(k => `<option ${k === (p.opt || 'advertisement') ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>` : ''}${p.type === 'syn' ? `<select data-setopt title="Đồng nghĩa hay trái nghĩa"><option value="CLOSEST" ${p.opt !== 'OPPOSITE' ? 'selected' : ''}>Đồng nghĩa (CLOSEST)</option><option value="OPPOSITE" ${p.opt === 'OPPOSITE' ? 'selected' : ''}>Trái nghĩa (OPPOSITE)</option></select>` : ''}${T[p.type].kind === 'multi' ? `<select data-setpick title="Số đáp án đúng"><option value="2" ${(+p.pick || 2) === 2 ? 'selected' : ''}>2 đáp án đúng (TWO)</option><option value="3" ${+p.pick === 3 ? 'selected' : ''}>3 đáp án đúng (THREE)</option></select>` : ''}${OPTS[p.type] ? `<select data-setopt title="Loại">${OPTS[p.type].map(k => `<option ${k === (p.opt || OPTS[p.type][0]) ? 'selected' : ''}>${k}</option>`).join('')}</select>` : ''}${p.type === 'ie-short' || p.type === 'il-short' ? `<select data-setopt title="Loại"><option value="questions" ${p.opt !== 'sentences' ? 'selected' : ''}>Trả lời câu hỏi</option><option value="sentences" ${p.opt === 'sentences' ? 'selected' : ''}>Hoàn thành câu</option></select>` : ''}${p.limit !== undefined && LIM(T[p.type]) && ['boxwrite', 'write'].includes(T[p.type].kind) ? `<select data-setlimit title="Giới hạn số từ">${LIMITS.map(k => `<option ${k === (p.limit || 'ONE WORD ONLY') ? 'selected' : ''}>${k}</option>`).join('')}</select>` : ''}${NUMLAB(p.type) ? `<label style="display:inline-flex;align-items:center;gap:6px;font-size:14px">${p.type === 'il-map' ? 'Số chữ cái trên ảnh' : 'Số đoạn'}<input type="number" min="2" max="12" data-setn value="${+p.nlist || 6}" style="width:64px;min-height:38px"></label>` : ''}${T[p.type].kind === 'essay' ? `<label style="display:inline-flex;align-items:center;gap:6px;font-size:14px">Tối thiểu<input type="number" min="50" max="600" step="10" data-setmin value="${+p.min || 150}" style="width:80px;min-height:38px"> từ</label>` : ''}${T[p.type].kind !== 'essay' ? `<label style="display:inline-flex;align-items:center;gap:6px;font-size:14px" title="Để trống: các câu trong đề bằng điểm nhau">Điểm/câu<input type="number" min="0" max="10" step="0.05" data-setpts value="${+p.pts > 0 ? p.pts : ''}" placeholder="tự động" style="width:92px;min-height:38px"></label>` : ''}${SAMPLES[p.type] ? '<button type="button" class="btn" data-sample style="min-height:38px;padding:0 12px;font-size:13.5px">👁 Xem đề mẫu</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-pup ${cur === 0 ? 'disabled' : ''}>↑ Lên</button><button type="button" class="btn" data-pdown ${cur === state.length - 1 ? 'disabled' : ''}>↓ Xuống</button><button type="button" class="btn" data-pdel style="border-color:var(--red);color:var(--red)">Xóa phần</button></div>
       <label class="field"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">Câu yêu cầu ${p.auto !== false ? '<span class="tag ok" style="font-size:11.5px">Chuẩn · tự điền số câu</span>' : '<span class="tag sun" style="font-size:11.5px">Đã sửa tay</span><button type="button" class="btn" data-stdinstr style="min-height:30px;padding:0 10px;font-size:13px">↺ Dùng câu yêu cầu chuẩn</button>'}</span><textarea data-f="instr" rows="2">${esc(curInstr(p))}</textarea></label>`;
     const qcol = `<div class="bd-qcol"><div class="bd-colh">CÂU HỎI</div>${questions()}</div>`;
     if (p.type === 'arrange') return head + `<div class="bd-split"><div class="bd-pcol bd-arrcol"><div class="bd-colh">NGỮ LIỆU · CÁC Ý CẦN SẮP XẾP</div>${arrItems()}</div>${qcol}</div>`;
@@ -484,6 +484,7 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
     const sl = e.target.closest('[data-setlimit]'); if (sl) { state[cur].limit = sl.value; refreshInstr(); fire(); return; }
     const sn = e.target.closest('[data-setn]'); if (sn) { state[cur].nlist = Math.max(2, Math.min(12, +sn.value || 6)); rerenderQs(); refreshInstr(); fire(); return; }
     const sa = e.target.closest('[data-same]'); if (sa) { state[cur].same = sa.checked; if (!sa.checked) state[cur].passage = state[cur].passage || ''; render(); fire(); return; }
+    const spt = e.target.closest('[data-setpts]'); if (spt) { const v = Math.round((+spt.value || 0) * 100) / 100; state[cur].pts = v > 0 ? v : ''; fire(); return; }
     const sm = e.target.closest('[data-setmin]'); if (sm) { state[cur].min = +sm.value || 150; rerenderQs(); fire(); return; }
     const s = e.target.closest('[data-settype]'); if (!s) return;
     const p = state[cur], from = T[p.type], to = T[s.value];
@@ -520,7 +521,7 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
     const el = e.target.closest('.rt'); if (!el) return;
     e.preventDefault();
     const img = [...(e.clipboardData.files || [])].find(f => /^image\//.test(f.type));
-    if (img && (el.classList.contains('boxed') || el.hasAttribute('data-essay'))) { shrink(img).then(u => { document.execCommand('insertHTML', false, `<img src="${u}" alt="">`); el.dispatchEvent(new Event('input', { bubbles: true })); }, er => toast2('Chưa dán được ảnh: ' + er.message)); return; }
+    if (img && !el.classList.contains('passage')) { shrink(img, el.classList.contains('boxed') || el.hasAttribute('data-essay') ? 1400 : 900).then(u => { document.execCommand('insertHTML', false, `<img src="${u}" alt="">`); el.dispatchEvent(new Event('input', { bubbles: true })); }, er => toast2('Chưa dán được ảnh: ' + er.message)); return; }
     const html = e.clipboardData.getData('text/html'), txt = e.clipboardData.getData('text/plain');
     const block = el.classList.contains('passage') || el.classList.contains('boxed') || el.hasAttribute('data-essay');
     let ins = html ? clean(html, block) : block ? txt.split(/\r?\n/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('') : esc(txt).replace(/\r?\n/g, el.hasAttribute('data-one') ? ' ' : '<br>');
@@ -531,16 +532,16 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
   });
   let listT = null, audT = null;
   // thu nhỏ ảnh (tối đa 1400px, JPEG/WebP) để lưu gọn trong đề
-  const shrink = f => new Promise((ok, no) => { if (!/^image\//.test(f.type)) return no(new Error('không phải file ảnh')); const im = new Image(); im.onload = () => { const k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); let u = c.toDataURL('image/webp', 0.82); if (!/^data:image\/webp/.test(u)) u = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(im.src); if (u.length > 900000) return no(new Error('ảnh quá lớn, hãy cắt nhỏ ảnh')); ok(u); }; im.onerror = () => no(new Error('không đọc được ảnh')); im.src = URL.createObjectURL(f); });
+  const shrink = (f, MX = 1400) => new Promise((ok, no) => { if (!/^image\//.test(f.type)) return no(new Error('không phải file ảnh')); const im = new Image(); im.onload = () => { const k = Math.min(1, MX / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); let u = c.toDataURL('image/webp', 0.82); if (!/^data:image\/webp/.test(u)) u = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(im.src); if (u.length > 900000) return no(new Error('ảnh quá lớn, hãy cắt nhỏ ảnh')); ok(u); }; im.onerror = () => no(new Error('không đọc được ảnh')); im.src = URL.createObjectURL(f); });
   const toast2 = m => { const t = document.getElementById('toast') || document.querySelector('.toast'); if (window.__toast) window.__toast(m); else if (t) { t.textContent = m; } };
 
   // thanh B I U nổi phía trên ô đang soạn (câu hỏi, phương án)
   const fl = document.createElement('div'); fl.className = 'bd-float hide';
-  fl.innerHTML = '<button type="button" data-fx="bold" title="In đậm (Ctrl+B)"><b>B</b></button><button type="button" data-fx="italic" title="In nghiêng (Ctrl+I)"><i>I</i></button><button type="button" data-fx="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button>';
+  fl.innerHTML = '<button type="button" data-fx="bold" title="In đậm (Ctrl+B)"><b>B</b></button><button type="button" data-fx="italic" title="In nghiêng (Ctrl+I)"><i>I</i></button><button type="button" data-fx="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button><button type="button" data-fx="img" title="Chèn ảnh (biển báo, hình minh hoạ…). Cũng có thể dán ảnh bằng Ctrl+V">🖼</button>';
   document.body.appendChild(fl);
   let flFor = null;
   fl.addEventListener('mousedown', e => e.preventDefault());
-  fl.addEventListener('click', e => { const b = e.target.closest('[data-fx]'); if (!b || !flFor) return; document.execCommand(b.dataset.fx); flFor.dispatchEvent(new Event('input', { bubbles: true })); });
+  fl.addEventListener('click', e => { const b = e.target.closest('[data-fx]'); if (!b || !flFor) return; if (b.dataset.fx === 'img') { const host = flFor, inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { const u = await shrink(f, 900); host.focus(); document.execCommand('insertHTML', false, `<img src="${u}" alt="">`); host.dispatchEvent(new Event('input', { bubbles: true })); } catch (er) { toast2('Chưa chèn được ảnh: ' + er.message); } }; inp.click(); return; } document.execCommand(b.dataset.fx); flFor.dispatchEvent(new Event('input', { bubbles: true })); });
   root.addEventListener('focusin', e => { const el = e.target.closest('.rt'); if (!el || el.classList.contains('passage')) return; flFor = el; const r = el.getBoundingClientRect(); fl.classList.remove('hide'); fl.style.top = (scrollY + r.top - 40) + 'px'; fl.style.left = (scrollX + r.right - 120) + 'px'; });
   root.addEventListener('focusout', e => { setTimeout(() => { if (!root.contains(document.activeElement) || !document.activeElement.closest('.rt') || document.activeElement.classList.contains('passage')) { fl.classList.add('hide'); flFor = null; } }, 100); });
 
@@ -551,4 +552,28 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
     focusPart: i => { cur = i; render(); },
     focusQ: (pi, qi) => { cur = pi; render(); root.querySelectorAll('.bd-q')[qi]?.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   };
+}
+
+/* ---------- gom câu hỏi gửi AI (viết lời giải / soát đáp án) ---------- */
+export function aiBatches(state) {
+  const out = []; let n = 0;
+  state.forEach((p, pi) => {
+    const t = T[p.type], start = n + 1; n += QN(p);
+    if (!t || t.kind === 'essay') return;
+    let base = p; if (p.same) { let j = pi; while (j > 0 && state[j].same) j--; base = state[j]; }
+    const lb = labels(p), ctx = [plain(base.passage || ''), plain(base.script || ''), plain(p.box || ''), (p.list || []).length ? 'Box: ' + p.list.map((x, i) => `${lb[i]} ${x}`).join('; ') : ''].filter(x => x.trim()).join('\n\n');
+    const items = [];
+    p.qs.forEach((q, qi) => {
+      const num = start + qi * W2(p), k = t.kind, txt = plain(q.text).trim() || `(${num})`;
+      let it = null;
+      if (k === 'multi') { if ((q.multi || []).length) it = { kind: 'choose ' + (+p.pick || 2), text: txt, opts: q.opts.map(plain), key: [...q.multi].sort().map(i => LETTERS[i]).join(', ') }; }
+      else if (k === 'match' || k === 'boxmatch') { if (q.ans != null) it = { kind: 'matching', text: txt, opts: NUMLAB(p.type) ? [] : (p.list || []).map(String), labels: lb, key: lb[q.ans] }; }
+      else if (k === 'write' || k === 'blank-write' || k === 'boxwrite') { if (q.answers.length) it = { kind: 'written answer', text: txt + (q.stem ? ` → ${q.stem} ___` : '') + (q.kw ? ` (keyword: ${q.kw})` : ''), opts: [], key: q.answers.join(' / ') }; }
+      else if (k === 'fixed3') { if (q.ans != null) it = { kind: 'statement', text: txt, opts: [], key: q.opts[q.ans] }; }
+      else if (q.ans != null) it = { kind: k === 'arrange' ? 'arrangement' : 'multiple choice', text: k === 'arrange' ? q.text : txt, opts: q.opts.map(plain), key: LETTERS[q.ans] };
+      if (it) items.push({ n: num, qi, exp: q.exp || '', ...it });
+    });
+    for (let i = 0; i < items.length; i += 25) out.push({ pi, part: pi + 1, instr: p.auto !== false ? stdInstr(p, start, start + QN(p) - 1) : plain(p.instr), context: ctx.slice(0, 9000), listening: !!t.listen, items: items.slice(i, i + 25) });
+  });
+  return out;
 }
