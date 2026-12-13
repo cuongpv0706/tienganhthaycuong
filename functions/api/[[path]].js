@@ -221,6 +221,24 @@ export async function onRequest(ctx) {
       }
     }
 
+    /* ================= Sao lưu toàn bộ dữ liệu (chỉ quản trị) ================= */
+    if (a === 'admin' && b === 'backup' && M === 'GET') {
+      admin();
+      const out = { app: 'tienganhthaycuong', at: new Date().toISOString(), tables: {} };
+      for (const t of ['users', 'content', 'my_exams', 'words', 'assignments', 'results']) {
+        const rows = []; let off = 0;
+        for (;;) { const { results } = await D.prepare('SELECT * FROM ' + t + ' LIMIT 500 OFFSET ?').bind(off).all(); rows.push(...results); if (results.length < 500) break; off += 500; }
+        out.tables[t] = rows;
+      }
+      return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="sao-luu-' + out.at.slice(0, 10) + '.json"', 'cache-control': 'no-store' } });
+    }
+
+    /* ================= Kiểm tra nhanh web còn chạy (công khai) ================= */
+    if (a === 'health' && M === 'GET') {
+      let dbOk = false; try { await D.prepare('SELECT 1').first(); dbOk = true; } catch (e) {}
+      return json({ ok: dbOk, db: dbOk, audio: !!env.AUDIO, ai: !!env.GEMINI_API_KEY, time: new Date().toISOString() });
+    }
+
     /* ================= Hạn mức miễn phí của Cloudflare (chỉ quản trị) ================= */
     if (a === 'admin' && b === 'usage' && M === 'GET') {
       admin();
