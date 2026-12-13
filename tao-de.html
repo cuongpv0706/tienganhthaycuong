@@ -50,7 +50,7 @@
    <li>Đáp án có thể để ở bảng <b>ĐÁP ÁN: 1B 2C…</b> cuối file. Nếu không có, sau khi tải lên thầy cô bấm chọn đáp án cho từng câu.</li>
   </ul></div>
 </div>
-<div id="mBuild"><div class="td-tools" id="tdTools"><button type="button" class="btn" data-t="ai-exp" title="AI viết lời giải tiếng Việt cho các câu chưa có lời giải">✨ AI viết lời giải</button><button type="button" class="btn" data-t="ai-check" title="AI tự làm lại đề và báo câu có thể sai đáp án">🔎 AI soát đáp án</button><button type="button" class="btn" data-t="copy" title="Chèn bài đọc, Part nghe hoặc phần bất kỳ từ đề đã soạn">📋 Chép phần từ đề khác</button><button type="button" class="btn" data-t="word" title="Tải đề và đáp án về máy dạng Word">⬇ Tải Word</button><button type="button" class="btn" data-t="mobile" title="Xem đề hiển thị trên màn hình điện thoại">📱 Xem trên điện thoại</button></div><div id="review" class="hide" style="background:#EEF3FC;border:1px solid #C9D6F0;border-radius:12px;padding:12px 14px;margin-bottom:14px"></div><div id="builder"></div></div>
+<div id="mBuild"><div class="td-tools" id="tdTools"><button type="button" class="btn red" data-t="ai-gen" title="AI soạn đề theo khuôn đề thi: chọn lớp, chủ đề, số câu">✨ AI soạn đề</button><button type="button" class="btn" data-t="ai-exp" title="AI viết lời giải tiếng Việt cho các câu chưa có lời giải">✨ AI viết lời giải</button><button type="button" class="btn" data-t="ai-check" title="AI tự làm lại đề và báo câu có thể sai đáp án">🔎 AI soát đáp án</button><button type="button" class="btn" data-t="copy" title="Chèn bài đọc, Part nghe hoặc phần bất kỳ từ đề đã soạn">📋 Chép phần từ đề khác</button><button type="button" class="btn" data-t="word" title="Tải đề và đáp án về máy dạng Word">⬇ Tải Word</button><button type="button" class="btn" data-t="mobile" title="Xem đề hiển thị trên màn hình điện thoại">📱 Xem trên điện thoại</button></div><div id="review" class="hide" style="background:#EEF3FC;border:1px solid #C9D6F0;border-radius:12px;padding:12px 14px;margin-bottom:14px"></div><div id="builder"></div></div>
 <div id="mText" class="hide"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
  <label class="field">Nội dung đề (cách viết xem ở khung bên phải)<textarea id="src" rows="26" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px"></textarea></label>
  <div class="card" style="background:var(--bg)" id="pv"></div></div></div>
@@ -82,6 +82,7 @@ import { importFiles } from './assets/file-import.js';
 import { uploadAudio, api } from './assets/app.js';
 import { aiBatches } from './assets/builder.js';
 import { docxExam } from './assets/exam-docx.js';
+import { openAiGen } from './assets/ai-gen.js';
 import { download } from './assets/docx-write.js';
 const $ = id => document.getElementById(id), M = $('meta');
 const P = new URLSearchParams(location.search);
@@ -249,6 +250,7 @@ async function copyParts() {
 }
 $('tdTools').onclick = e => {
   const b = e.target.closest('[data-t]'); if (!b) return; const t = b.dataset.t;
+  if (t === 'ai-gen') { if (mode !== 'build') setMode('build'); return openAiGen({ modal, toast, api, B, changed, lop: M.lop.value, setMeta: o => { if (o.minutes && !(+M.minutes.value)) M.minutes.value = o.minutes; } }); }
   if (t === 'ai-exp') return aiRun('explain', b);
   if (t === 'ai-check') return aiRun('check', b);
   if (t === 'copy') return copyParts();
@@ -284,6 +286,12 @@ async function start(u) {
     let parts = []; try { parts = JSON.parse(x.data || '[]'); } catch (e) {}
     if (!parts.length && x.src) parts = parseExam(x.src).parts;
     B.set(fromParts(parts));
+  } else if (param('review') && localStorage.getItem('tatc:aireview')) {
+    try {
+      const r = JSON.parse(localStorage.getItem('tatc:aireview')); localStorage.removeItem('tatc:aireview');
+      Object.entries(r.meta || {}).forEach(([k, v]) => { if (M[k]) M[k].value = v; }); B.set(fromParts(r.parts || []), true); changed();
+      toast('AI đã soạn bài ôn từ các câu cả lớp làm sai. Thầy cô xem lại rồi lưu hoặc giao.');
+    } catch (e) { toast('Không mở được bài ôn tập.', true); }
   } else {
     try {
       const a = JSON.parse(localStorage.getItem(AKEY()) || 'null');

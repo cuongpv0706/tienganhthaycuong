@@ -272,7 +272,7 @@ export function validate(state) {
       if (t.kind === 'multi') { if (q.opts.some(o => !plain(o).trim())) errs.push({ pi, qi, msg: `Câu ${num}: còn phương án để trống.` }); if ((q.multi || []).length !== (+p.pick || 2)) { missing += +p.pick || 2; errs.push({ pi, qi, msg: `Câu ${num}: cần tích đúng ${+p.pick || 2} đáp án.` }); } if (!plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` }); return; }
       if (t.kind === 'match' || t.kind === 'boxmatch') { if (t.kind === 'match' && !plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` }); if (q.ans == null) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: chưa chọn đáp án đúng.` }); } return; }
       if (t.kind === 'fixed3') { if (!plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có câu nhận định.` }); if (q.ans == null) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: chưa chọn đáp án đúng.` }); } return; }
-      if ((t.kind === 'mcq' || t.kind === 'tf' || t.kind === 'write') && !plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` });
+      if ((t.kind === 'mcq' || t.kind === 'tf' || t.kind === 'write') && !plain(q.text).trim() && p.type !== 'pron' && p.type !== 'stress') errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` });
       if (t.kind === 'arrange' && !q.text.trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có các ý cần sắp xếp.` });
       if (t.kind === 'write' || t.kind === 'blank-write' || t.kind === 'boxwrite') { if (!q.answers.filter(Boolean).length) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: chưa có đáp án.` }); } return; }
       const filled = q.opts.filter(o => plain(o).trim()).length;
