@@ -16,12 +16,12 @@ export const NAV = [
   { key: 'luyen', label: 'Luyện đề', href: 'luyen-de.html', cols: [
     ['THEO LỚP', GRADES.map(([l, g]) => [l, 'luyen-de.html?lop=' + g])],
     ['ÔN THI', [['Ôn thi vào 10', 'on-thi.html?ky=vao10'], ['Ôn thi TN THPT', 'on-thi.html?ky=thpt'], ['IELTS', 'ielts.html']]],
-    ['LỚP HỌC', [['Lớp của em', 'lop-hoc.html']]]] },
+    ['LỚP HỌC VÀ AI', [['Lớp của em', 'lop-hoc.html'], ['AI chấm Writing', 'ai-cham-bai.html']]]] },
   { key: 'flash', label: 'Flashcards', href: 'flashcards.html', cols: [
     ['THEO LỚP', GRADES.map(([l, g]) => [l, 'flashcards.html?lop=' + g])],
     ['CHỦ ĐỀ', [['Từ vựng ôn thi vào 10', 'flashcards.html?lop=vao10'], ['Từ vựng ôn thi TN THPT', 'flashcards.html?lop=thpt'], ['Từ vựng IELTS', 'flashcards.html?lop=ielts'], ['Động từ bất quy tắc', 'flashcards.html?lop=bqt'], ['Cụm động từ', 'flashcards.html?lop=cdt']]]] },
   { key: 'gv', label: 'Góc giáo viên', href: 'goc-giao-vien.html', right: true, cols: [
-    ['CÔNG CỤ', [['Tạo đề', 'tao-de.html'], ['Đề của tôi', 'de-cua-toi.html'], ['Lớp học', 'lop-hoc.html'], ['Chế độ giảng dạy', 'de-cua-toi.html'], ['Giao bài và kết quả', 'de-cua-toi.html?tab=assign'], ['Trộn đề trắc nghiệm', 'tron-de.html'], ['Tiện ích giảng dạy', 'tien-ich.html'], ['Tài liệu giáo viên', 'tai-lieu-giao-vien.html']]]] }
+    ['CÔNG CỤ', [['Tạo đề', 'tao-de.html'], ['Đề của tôi', 'de-cua-toi.html'], ['Lớp học', 'lop-hoc.html'], ['AI chấm Writing', 'ai-cham-bai.html'], ['Chế độ giảng dạy', 'de-cua-toi.html'], ['Giao bài và kết quả', 'de-cua-toi.html?tab=assign'], ['Trộn đề trắc nghiệm', 'tron-de.html'], ['Tiện ích giảng dạy', 'tien-ich.html'], ['Tài liệu giáo viên', 'tai-lieu-giao-vien.html']]]] }
 ];
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

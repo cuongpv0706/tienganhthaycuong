@@ -131,9 +131,20 @@ function draw() {
        <details><summary style="cursor:pointer;color:var(--navy);font-weight:700">Xem đề bài</summary><div style="margin-top:6px">${q.prompt}</div></details>
        <div style="white-space:pre-wrap;text-align:left;line-height:1.7;padding:12px 14px;border-radius:10px;background:var(--bg);user-select:text;max-height:46vh;overflow:auto">${v ? esc(v) : '<i class="faint">(học sinh chưa viết)</i>'}</div>
        <div class="grid" style="grid-template-columns:140px 1fr;gap:10px;align-items:start"><label class="field">Band / điểm<input data-band="${q.n}" value="${esc(rv.band || '')}" placeholder="6.5" maxlength="10"></label><label class="field">Nhận xét cho học sinh<textarea data-cmt="${q.n}" rows="4" placeholder="Task Achievement, Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy…">${esc(rv.comment || '')}</textarea></label></div>
-       <button class="btn red" type="button" data-savecmt="${q.n}" style="align-self:flex-start">Lưu chấm bài</button></div>`; }).join('')}
+       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" data-savecmt="${q.n}">Lưu chấm bài</button><button class="btn" type="button" data-aig="${q.n}"${v ? '' : ' disabled'}><i class="ic i-sparkles"></i>AI gợi ý điểm</button></div></div>`; }).join('')}
      <button class="btn" type="button" data-x style="align-self:flex-end">Đóng</button></div>`;
     document.body.appendChild(m); m.addEventListener('click', async ev => { if (ev.target === m || ev.target.closest('[data-x]')) return m.remove();
+      const ag = ev.target.closest('[data-aig]');
+      if (ag) {
+        const n = ag.dataset.aig, q = Qs.find(x => String(x.n) === String(n)), old = ag.innerHTML; ag.disabled = true; ag.textContent = 'AI đang chấm…';
+        try {
+          const j = await api('ai-writing', { method: 'POST', body: { kind: q.min >= 250 ? 'ielts2' : q.min >= 150 ? 'ielts1' : 'general', prompt: q.prompt || '', text: r.answers[q.n] || '' } });
+          m.querySelector(`[data-band="${n}"]`).value = String(j.overall).replace(',', '.');
+          m.querySelector(`[data-cmt="${n}"]`).value = j.criteria.map(c => c.name + ': ' + c.score + '. ' + c.comment).join('\n') + '\n\nNhận xét chung: ' + j.summary + (j.corrections.length ? '\n\nMột số lỗi cần sửa:\n' + j.corrections.slice(0, 5).map(c => '- ' + c.original + ' → ' + c.fix + ' (' + c.why + ')').join('\n') : '');
+          toast('AI đã điền gợi ý. Thầy cô đọc, sửa nếu cần rồi bấm Lưu chấm bài.');
+        } catch (er) { toast('AI chưa chấm được: ' + er.message, true); }
+        ag.disabled = false; ag.innerHTML = old; return;
+      }
       const sv = ev.target.closest('[data-savecmt]'); if (!sv) return; const n = sv.dataset.savecmt;
       try { const j = await api('assign/' + encodeURIComponent(code) + '/review', { method: 'PUT', body: { resultId: r.id, n, band: m.querySelector(`[data-band="${n}"]`).value.trim(), comment: m.querySelector(`[data-cmt="${n}"]`).value.trim() } }); r.review = j.review; toast('Đã lưu chấm bài. Học sinh xem được trong Trang cá nhân → Xem bài.'); } catch (er) { toast('Chưa lưu được: ' + er.message, true); }
     });

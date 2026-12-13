@@ -59,6 +59,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS classes_owner ON classes(owner)`,
   `CREATE TABLE IF NOT EXISTS class_members(class_id TEXT, uid TEXT, name TEXT, email TEXT, joined_at INTEGER, PRIMARY KEY(class_id, uid))`,
   `CREATE INDEX IF NOT EXISTS cm_uid ON class_members(uid)`,
+  `CREATE TABLE IF NOT EXISTS ai_usage(uid TEXT, day TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(uid, day))`,
 ];
 let ready = false;
 export async function db(env) {
