@@ -80,17 +80,20 @@ export async function onRequestPost({ request, env }) {
     if (!Array.isArray(b.items) || !b.items.length) return json({ items: [] });
     b.items = b.items.slice(0, 30);
   }
-  const models = env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...MODELS] : MODELS;
+  const models = (env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...MODELS] : MODELS).slice(0, task === 'generate' ? 3 : 4);
   let lastErr = '';
   for (const model of models) {
     const call = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+      method: 'POST', signal: AbortSignal.timeout(task === 'generate' ? 24000 : 40000), headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: task === 'generate' ? GEN_PROMPT(b) : PROMPT(task, b) }] }], generationConfig: { temperature: task === 'generate' ? 0.8 : 0.2, responseMimeType: 'application/json', maxOutputTokens: task === 'generate' ? 9000 : 6000 } })
     });
-    let r = await call();
-    if (r.status === 503) { await new Promise(ok => setTimeout(ok, 800)); r = await call(); }
-    if (!r.ok) { lastErr = model + ': ' + r.status; continue; }
-    const j = await r.json();
+    let r, j;
+    try {
+      r = await call();
+      if (r.status === 503) { await new Promise(ok => setTimeout(ok, 800)); r = await call(); }
+      if (!r.ok) { let t = ''; try { t = (await r.text()).slice(0, 160).replace(/\s+/g, ' '); } catch (e) {} lastErr = model + ': ' + r.status + (t ? ' ' + t : ''); continue; }
+      j = await r.json();
+    } catch (e) { lastErr = model + ': ' + (e && e.name === 'TimeoutError' ? 'quá thời gian' : String(e && e.message || e).slice(0, 80)); continue; }
     const out = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
     const m = out.match(/\{[\s\S]*\}/);
     let data; try { data = JSON.parse(m ? m[0] : out); } catch (e) { lastErr = model + ': parse'; continue; }
@@ -102,5 +105,5 @@ export async function onRequestPost({ request, env }) {
     }
     return json({ items: data.items, model });
   }
-  return json({ error: 'AI đang bận hoặc hết lượt miễn phí hôm nay. Thầy cô thử lại sau ít phút.', detail: lastErr }, 502);
+  return json({ error: 'AI chưa trả lời được (có thể đang bận hoặc hết lượt miễn phí hôm nay). Thầy cô thử lại sau ít phút. Chi tiết: ' + lastErr, detail: lastErr }, 502);
 }
