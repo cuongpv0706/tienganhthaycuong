@@ -49,7 +49,7 @@ export function docxExam(parts, head = {}) {
     if (p.box) B.push(...blocksOf(p.box, { indent: 284 }));
     p.qs.forEach(q => {
       n++;
-      const [text, opts, ans, , meta = {}] = q, txt = plain(text).trim(), gap = /^\(\d+\)$/.test(txt), F3 = opts.length === 3 && /^(TRUE|YES)$/.test(String(opts[0]).trim());
+      const [text, opts, ans, , meta0] = q, meta = meta0 || {}, txt = plain(text).trim(), gap = /^\(\d+\)$/.test(txt), F3 = opts.length === 3 && /^(TRUE|YES)$/.test(String(opts[0]).trim());
       const label = ie ? `${n}  ` : `Question ${n}. `;
       if (meta.multi) {
         if (meta.pair) return;
