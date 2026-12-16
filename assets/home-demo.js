@@ -6,7 +6,7 @@
   var DWELL = 4200, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   slides.forEach(function (s, i) {
     var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab');
-    b.setAttribute('aria-label', s.dataset.t); b.innerHTML = '<span>' + s.dataset.t.split(' · ')[0] + '</span>';
+    b.setAttribute('aria-label', s.dataset.t); b.innerHTML = '<span>' + s.dataset.t.split(" · ")[1] + '</span>';
     b.addEventListener('click', function () { go(i); restart(); }); dots.appendChild(b);
   });
   function go(i) {
@@ -19,4 +19,14 @@
   root.addEventListener('mouseenter', function () { hold = true; }); root.addEventListener('mouseleave', function () { hold = false; });
   root.addEventListener('focusin', function () { hold = true; }); root.addEventListener('focusout', function () { hold = false; });
   go(0); restart();
+})();
+/* Bấm vào ảnh để xem phóng to */
+(function () {
+  var win = document.querySelector('#hmDemo .hm-win'); if (!win) return;
+  win.addEventListener('click', function (e) {
+    var img = e.target.closest('.hm-s img'); if (!img || !img.closest('.hm-s.on')) return;
+    var z = document.createElement('div'); z.className = 'hm-zoom'; z.innerHTML = '<img alt="">'; z.firstChild.src = img.src; z.firstChild.alt = img.alt;
+    z.addEventListener('click', function () { z.remove(); }); document.addEventListener('keydown', function k(ev) { if (ev.key === 'Escape') { z.remove(); document.removeEventListener('keydown', k); } });
+    document.body.appendChild(z);
+  });
 })();

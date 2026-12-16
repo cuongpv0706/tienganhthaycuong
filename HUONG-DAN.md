@@ -82,3 +82,5 @@ Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết q
 
 ## Trang chủ thiết kế lại (12/2026)
 - Nội dung nằm trong `tools/gen_pages.py` (biến `index`, phần hero và hai khối `#hoc-sinh`, `#giao-vien`); kiểu dáng ở cuối `assets/style.css` (các lớp `.hm-*`). Sửa xong chạy lại bộ tạo trang rồi `tools/csp.py`.
+
+- Khung minh họa trang chủ dùng ảnh chụp thật của web (`assets/img/home-*.webp`, chụp từ một đề mẫu 40 câu). Khi giao diện đổi nhiều, chụp lại và thay ảnh, tăng số `?v=` trong `tools/gen_pages.py`. Bấm vào ảnh để xem phóng to.
