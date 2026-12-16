@@ -449,3 +449,5 @@ html[data-theme=dark] .smp-pass{background:#2A2614;border-color:#4A4220}
 @media(max-width:600px){.hm-stage{aspect-ratio:4/5}.hm-s img{object-fit:cover;object-position:left top}}
 .hm-zoom{position:fixed;inset:0;z-index:200;background:rgba(10,20,45,.88);display:flex;align-items:center;justify-content:center;padding:3vw;cursor:zoom-out}
 .hm-zoom img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 20px 70px rgba(0,0,0,.5)}
+.hm-perm{display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);border-left:4px solid var(--red);border-radius:12px;padding:16px 18px;margin:0 0 22px;color:#fff}
+.hm-perm svg{flex:none;margin-top:2px}.hm-perm p{margin:0;font-size:15.5px;line-height:1.6;color:#E3EAFB}.hm-perm b{color:#fff}.hm-perm a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
