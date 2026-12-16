@@ -97,7 +97,9 @@ export function parseExam(text) {
       if (!(INSTR.test(l) && /\b(letter|answer sheet|following|passage)\b/i.test(l) && l.length > 50 && part && part.qs.length)) { q.exp += (q.exp ? '\n' : '') + l; continue; }
     }
     if (/^D[ẠA]NG\s+\d+\b/i.test(l)) { if (!part || part.qs.length || part.instr || part.passage) newPart(''); q = null; inPass = false; continue; }   // tiêu đề "DẠNG 1: …" → phần mới, không đưa vào đề
-    if (INSTR.test(l) && part && part.qs.length) { newPart(''); part.instr = l; continue; }   // hướng dẫn mới → phần mới
+    // dòng ngắn như "Write back soon." / "Yours faithfully" nằm trong thân thư của câu sắp xếp: không phải hướng dẫn phần mới
+    const inStem = q && !q.opts.length && !q.inExp && !q.exp && l.length < 50 && !/\b(?:following|sentences?|passage|texts?|questions?|letter|each|correct|best|words?|blanks?|gaps?|answers?|forms?|verbs?|brackets|exchange|dialogues?|conversations?|advertisement|leaflet|notice|paragraphs?|rewrite|rearrange|reorder|combine|complete|match|đọc|chọn|khoanh|hoàn thành|sắp xếp)\b/i.test(l);
+    if (INSTR.test(l) && !inStem && part && part.qs.length) { newPart(''); part.instr = l; continue; }   // hướng dẫn mới → phần mới
     // phương án: có thể nhiều phương án trên một dòng
     if (q && OPT.test(l)) { optLine(l, i); continue; }
     if (q && !q.opts.length) { q.text += '\n' + l; continue; }              // câu hỏi nhiều dòng (vd. câu sắp xếp a–e)
