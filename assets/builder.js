@@ -166,6 +166,8 @@ export function clean(html, block = false) {
 }
 const plain = h => new DOMParser().parseFromString('<div>' + (h || '') + '</div>', 'text/html').body.textContent;
 // Lời giải: ô nhập là văn bản thường, xuống dòng = <br>, **chữ** = in đậm (giữ nguyên cách trình bày khi lưu và mở lại)
+/** HTML → chữ thường, giải mã &#39; &amp; &quot;… (cả bản đã bị mã hóa nhiều lần), để khi lưu lại không bị mã hóa chồng thêm */
+const unesc = h => { let v = plain(h), k = 0; while (k++ < 6 && /&(?:amp|#39|quot|lt|gt|nbsp);|&#\d+;/.test(v)) { const w = plain(v); if (w === v) break; v = w; } return v; };
 const expIn = h => plain(String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>\s*<p[^>]*>/gi, '\n\n').replace(/<\/?(?:b|strong)>/gi, '**'));
 const rtText = el => { let o = ''; const w = (n, top) => { for (const c of n.childNodes) { if (c.nodeType === 3) o += c.textContent; else if (c.nodeType === 1) { const t = c.tagName; if (t === 'BR') o += '\n'; else if (t === 'B' || t === 'STRONG' || /bold|[7-9]00/.test(c.style && c.style.fontWeight)) { o += '**'; w(c); o += '**'; } else if (t === 'DIV' || t === 'P') { if (o && !o.endsWith('\n')) o += '\n'; w(c); } else w(c); } } }; w(el); return o.replace(/\u00a0/g, ' ').replace(/\*\*\*\*/g, '').replace(/\n+$/, ''); };
 const expOut = t => esc(t || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\r?\n/g, '<br>');
@@ -214,7 +216,7 @@ export function fromParts(parts) {
         if (t.kind === 'write' && !IEX(type)) {}
         if (t.kind === 'multi') { x.ans = null; x.multi = Array.isArray(q[2]) ? q[2].map(Number) : []; x.answers = []; }
         if (t.kind === 'match' || t.kind === 'boxmatch') x.opts = [];
-        if (t.kind === 'arrange') x.text = q[0].replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
+        if (t.kind === 'arrange') x.text = unesc(q[0].replace(/<br\s*\/?>/gi, '\n'));
         if (t.kind === 'write' && !x.kw) { const m = x.text.match(/(?:\s|<br>)*(?:<b>)?\(\s*([A-Za-z](?:[A-Za-z ]|&#39;|[’']){0,20})\s*\)(?:<\/b>)?\s*$/); if (m) { x.kw = plain(m[1]).trim().toUpperCase(); x.text = x.text.slice(0, m.index).replace(/(\s|<br>)+$/, ''); } }
         if (t.kind === 'tf') { x.opts = ['True', 'False']; }
         if (t.kind === 'fixed3') x.opts = FIXED[type];
