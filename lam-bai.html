@@ -539,7 +539,7 @@ document.addEventListener('click', async e => {
   const x = window.__examData; if (!x || !x.parts || !x.parts.length) return window.__protectToast && window.__protectToast('Chưa có đề để tải.');
   const old = b.textContent; b.disabled = true; b.textContent = 'Đang tạo file Word…';
   try {
-    const { docxExam } = await import('./assets/exam-docx.js?v=20261216d'), withKey = b.dataset.dl === 'key', title = String(x.title || 'De thi').trim();
+    const { docxExam } = await import('./assets/exam-docx.js?v=20261216e'), withKey = b.dataset.dl === 'key', title = String(x.title || 'De thi').trim();
     let parts = x.parts;
     if (withKey && window.__needKey) { const full = await window.__needKey(); parts = window.cleanDeep(JSON.parse(full.data)); }
     const blob = docxExam(parts, { title, minutes: x.minutes, key: withKey });
@@ -610,7 +610,6 @@ if (prev) {
       $('stT').textContent = assign.title; $('stL').innerHTML = info;
       $('stN').innerHTML = 'Bài làm ở chế độ <b>Thi thật</b>: toàn màn hình, rời bài quá 3 lần sẽ tự nộp. Nộp xong, giáo viên nhận được kết quả.';
       onlyModes(['thi']);
-      window.__needKey = () => getOne('exams', id, { mode: 'luyen' });   // đề công khai: bản giáo viên tải về Word cần đáp án và lời giải
       window.__serverGrade = p => api('submit', { method: 'POST', body: { src: 'assign', ref: giao, ...p, ...(sh ? { answers: sh.toOrig(p.answers) } : {}) } }).then(r => sh ? sh.fromOrig(r) : r);
     }
   }
@@ -645,6 +644,7 @@ if (prev) {
       // đề công khai: khi thi, máy chủ chấm; khi luyện tập / giảng dạy mới tải đáp án
       let full = false;
       window.__beforeStart = async m => { if (m === 'thi' || full) return; const x = await getOne('exams', id, { mode: m }); window.__fillAnswers(JSON.parse(x.data)); full = true; };
+      window.__needKey = () => getOne('exams', id, { mode: 'luyen' });   // đề công khai: bản giáo viên tải về Word cần đáp án và lời giải
       window.__serverGrade = p => api('submit', { method: 'POST', body: { src: 'pub', ref: id, ...p } });
     }
     if (P.get('mode') === 'day') { const s = await new Promise(r => onUser(r)); if (s.role === 'teacher' || s.role === 'admin') document.querySelector('[data-start=day]')?.click(); }
