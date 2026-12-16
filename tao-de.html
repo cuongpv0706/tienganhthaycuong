@@ -172,7 +172,7 @@ async function doSave(st, go) {
   const total = parts.reduce((a, p) => a + p.qs.length, 0);
   if (!d.title.trim()) { M.title.focus(); toast('Nhập tên đề trước khi lưu.', true); return null; }
   if (!total) { toast('Đề chưa có câu hỏi nào.', true); return null; }
-  if (st === 'published') { const v = check(); if (v.errs.length && !(await ask(`Đề còn ${v.errs.length} chỗ cần kiểm tra`, { message: 'Bấm "Xem lỗi" để xem chi tiết. Thầy cô vẫn muốn xuất bản?', icon: 'warn', ok: 'Vẫn xuất bản', cancel: 'Xem lỗi' }))) { showIssues(v); return null; } }
+  if (st === 'published') { const v = check(); if (v.errs.length && !(await ask(`Đề còn ${v.errs.length} chỗ cần kiểm tra`, { message: (v.errs.some(e => e.weird) ? 'Trong đó có chỗ chứa ký tự lạ (mã hiện nguyên chữ, thẻ [u], chữ lỗi font…). ' : '') + 'Bấm "Xem lỗi" để xem chi tiết. Thầy cô vẫn muốn xuất bản?', icon: 'warn', ok: 'Vẫn xuất bản', cancel: 'Xem lỗi' }))) { showIssues(v); return null; } }
   const data = { title: d.title.trim(), lop: d.lop, minutes: +d.minutes || 45, status: st, src: partsToText(parts), data: JSON.stringify(parts), count: total };
   if (pub) Object.assign(data, { topic: (d.topic || '').trim(), order: d.order === '' || d.order == null ? null : +d.order }); else data.folder = (d.folder || '').trim();
   saving = true;

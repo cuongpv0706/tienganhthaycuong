@@ -262,10 +262,39 @@ export function toParts(state) {
 }
 
 /* ---------- kiểm tra ---------- */
+/* ---------- dò ký tự lạ trước khi xuất bản ---------- */
+const BAD = [
+  [/&amp;(?:amp|lt|gt|quot|apos|nbsp|#\d+|#x[0-9a-f]+);/i, 'mã ký tự bị mã hóa chồng', 'html'],
+  [/&(?:amp|lt|gt|quot|apos|nbsp|#\d+|#x[0-9a-f]+);/i, 'mã ký tự hiện nguyên chữ', 'text'],
+  [/\[\/?[uib]\]/, 'thẻ định dạng [u] [b] [i] còn sót'],
+  [/[\uFFFD]/, 'ký tự lỗi �'],
+  [/[ÃÂ][\u0080-\u00BF]|â€|áº|á»|Ä[\u2018\u0090\u0091]/, 'chữ bị lỗi font (ví dụ Ã¡, á»)'],
+  [/[\u200B-\u200F\u2028\u2029\u202A-\u202E\u2060\uFEFF\u00AD]/, 'ký tự ẩn (không nhìn thấy)'],
+  [/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/, 'ký tự điều khiển'],
+  [/[\uE000-\uF8FF]/, 'ký hiệu đặc biệt của Word (ô vuông)'],
+  [/\*\*/, 'dấu ** còn sót', 'noexp'],
+  [/[A-Za-zÀ-ỹ]\?[A-Za-zÀ-ỹ]/, 'dấu ? chen giữa chữ (có thể mất dấu tiếng Việt)', 'nourl'],
+];
+/** Trả về mô tả lỗi đầu tiên của một đoạn nội dung (null nếu sạch). kind: 'html' | 'text' | 'exp' */
+function weird(v, kind = 'html') {
+  let t = String(v ?? ''); if (!t) return null;
+  t = t.replace(/<img[^>]*>/gi, ' ');
+  for (const [re, what, only] of BAD) {
+    if (only === 'html' && kind !== 'html') continue;
+    if (only === 'text' && kind === 'html') continue;
+    if (only === 'noexp' && kind === 'exp') continue;
+    if (only === 'nourl' && /https?:\/\/|www\.|@/.test(t)) continue;
+    const m = t.match(re); if (!m) continue;
+    const a = Math.max(0, m.index - 14), ex = t.slice(a, m.index + m[0].length + 14).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    return { what, ex: (a ? '…' : '') + ex };
+  }
+  return null;
+}
 export function validate(state) {
   const errs = []; let n = 0, total = 0, missing = 0, pts = 0, anyPts = false;
   state.forEach((p, pi) => {
     const t = T[p.type], start = n + 1; n += QN(p); total += QN(p); if (t.kind !== 'essay') pts += QN(p) * (+p.pts > 0 ? +p.pts : 1); if (+p.pts > 0) anyPts = true;
+    [['câu yêu cầu', p.instr, 'html'], ['đoạn văn', p.passage, 'html'], ['khung ghi chú', p.box, 'html'], ['lời thoại', p.script, 'html'], ['danh sách lựa chọn', (p.list || []).join(' | '), 'text']].forEach(([nm, val, kd]) => { const w = weird(val, kd); if (w) errs.push({ pi, weird: 1, msg: `Phần ${pi + 1}: ${nm} có ${w.what}: “${w.ex}”` }); });
     if (!p.qs.length) errs.push({ pi, msg: `Phần ${pi + 1}: chưa có câu hỏi.` });
     if (t.passage && !p.same && !plain(p.passage).trim()) errs.push({ pi, msg: `Phần ${pi + 1}: chưa có đoạn văn (ngữ liệu).` });
     if (t.kind.startsWith('blank') || BOXKIND(t.kind)) { const b = ((p[SRC(t)] || '').match(/class="blk"/g) || []).length; if (b !== p.qs.length) errs.push({ pi, msg: `Phần ${pi + 1}: ${BOXKIND(t.kind) ? 'khung tóm tắt / ghi chú' : 'đoạn văn'} có ${b} chỗ trống nhưng có ${p.qs.length} câu.` }); }
@@ -274,6 +303,9 @@ export function validate(state) {
     if ((t.kind === 'match' || t.kind === 'boxmatch') && !NUMLAB(p.type) && (p.list || []).filter(x => x.trim()).length < 2) errs.push({ pi, msg: `Phần ${pi + 1}: danh sách lựa chọn cần ít nhất 2 mục.` });
     p.qs.forEach((q, qi) => {
       const num = start + qi * W2(p);
+      { const arr = t.kind === 'arrange', fl = [[arr ? 'các ý cần sắp xếp' : 'câu hỏi', q.text, arr ? 'text' : 'html'], ...(q.opts || []).map((o, k) => [`phương án ${'ABCDEFGHIJ'[k]}`, o, 'html']), ['lời giải', q.exp, 'exp'], ['từ gợi ý', q.stem, 'text'], ['đáp án điền', (q.answers || []).join(' | '), 'text']];
+        for (const [nm, val, kd] of fl) { const w = weird(val, kd); if (w) errs.push({ pi, qi, weird: 1, msg: `Câu ${num}: ${nm} có ${w.what}: “${w.ex}”` }); }
+        (q.opts || []).forEach((o, k) => { if (/^\s*(?:<[^>]+>)*\s*[A-D]\s*[.)]\s+\S/.test(String(o || ''))) errs.push({ pi, qi, weird: 1, msg: `Câu ${num}: phương án ${'ABCDEFGHIJ'[k]} còn nhãn “${plain(o).slice(0, 6)}…” ở đầu, có thể đọc nhầm dòng.` }); }); }
       if (t.kind === 'essay') { if (!plain(q.text).trim() && !/<img/.test(q.text)) errs.push({ pi, qi, msg: `Câu ${num}: chưa có đề bài viết.` }); return; }
       if (t.kind === 'multi') { if (q.opts.some(o => !plain(o).trim())) errs.push({ pi, qi, msg: `Câu ${num}: còn phương án để trống.` }); if ((q.multi || []).length !== (+p.pick || 2)) { missing += +p.pick || 2; errs.push({ pi, qi, msg: `Câu ${num}: cần tích đúng ${+p.pick || 2} đáp án.` }); } if (!plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` }); return; }
       if (t.kind === 'match' || t.kind === 'boxmatch') { if (t.kind === 'match' && !plain(q.text).trim()) errs.push({ pi, qi, msg: `Câu ${num}: chưa có nội dung câu hỏi.` }); if (q.ans == null) { missing++; errs.push({ pi, qi, msg: `Câu ${num}: chưa chọn đáp án đúng.` }); } return; }
