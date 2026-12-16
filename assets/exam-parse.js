@@ -79,7 +79,7 @@ export function parseExam(text) {
       continue;
     }
     if ((m = l.match(/^#\s*(.+)$/))) { newPart(m[1].trim()); continue; }
-    if ((m = l.match(/^(?:câu|question|q)?\s*(\d+)\s*[.):]\s*(.*)$/i)) && !(q && q.inExp && !/^(?:câu|question)/i.test(l) && +m[1] !== q.no + 1)) {   // trong lời giải, "1. …" chỉ là ý nhỏ nếu không phải số câu kế tiếp
+    if ((m = l.match(/^(?:câu|question|q)?\s*(\d+)\s*[.):]\s*(.*)$/i)) && !(q && q.inExp && +m[1] !== q.no + 1)) {   // trong lời giải, "1. …" chỉ là ý nhỏ nếu không phải số câu kế tiếp
       back(); ensurePart(); q = { no: +m[1], text: m[2], opts: [], ans: null, exp: '', end: i }; part.qs.push(q);
       if (OPT.test(m[2])) { q.text = ''; optLine(m[2], i, l.length - m[2].length); }                       // "Question 6. A. … B. …" trên cùng dòng
       continue;
