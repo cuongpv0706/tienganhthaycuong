@@ -594,8 +594,8 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
   return {
     get: () => state,
     set: (s, keepTab) => { state = s; if (!keepTab) cur = 0; render(); },
-    focusPart: i => { cur = i; render(); },
-    focusQ: (pi, qi) => { cur = pi; render(); root.querySelectorAll('.bd-q')[qi]?.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+    focusPart: i => { cur = i; render(); const h = root.querySelector('.bd-qh, .bd-head, .bd-split, [data-f=instr]') || root; h.scrollIntoView({ behavior: 'smooth', block: 'center' }); (root.querySelector('[data-f=instr]') || h).classList.add('bd-flash'); setTimeout(() => root.querySelectorAll('.bd-flash').forEach(x => x.classList.remove('bd-flash')), 2200); },
+    focusQ: (pi, qi) => { cur = pi; render(); const el = root.querySelector(`.bd-q[data-qi="${qi}"], .bd-arr[data-qi="${qi}"]`) || root.querySelectorAll('.bd-q')[qi]; if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('bd-flash'); setTimeout(() => el.classList.remove('bd-flash'), 2200); } },
   };
 }
 

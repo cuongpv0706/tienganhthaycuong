@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261216e">
+<link rel="stylesheet" href="assets/style.css?v=20261216g">
 <link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
@@ -81,13 +81,13 @@ const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
 let started = false;
 onUser(s => { if (started || !(s.role === 'teacher' || s.role === 'admin')) return; started = true; start(s.user); });
 
-import { mount, fromParts, toParts, partsToText, validate, newPart } from './assets/builder.js';
+import { mount, fromParts, toParts, partsToText, validate, newPart } from './assets/builder.js?v=20261216g';
 import { parseExam } from './assets/exam-parse.js';
 import { isIELTS, parseIELTS } from './assets/ielts-parse.js';
 import { bindPreview } from './assets/exam-editor.js';
 import { importFiles } from './assets/file-import.js';
 import { uploadAudio, api } from './assets/app.js';
-import { aiBatches } from './assets/builder.js';
+import { aiBatches } from './assets/builder.js?v=20261216g';
 import { docxExam } from './assets/exam-docx.js';
 import { openAiGen } from './assets/ai-gen.js';
 import { download } from './assets/docx-write.js';
@@ -118,9 +118,10 @@ function check() {
 function showIssues(v = check()) {
   const box = $('issues'); if (!v.errs.length) { box.classList.add('hide'); return; }
   box.classList.remove('hide');
-  box.innerHTML = `<h3 style="margin:0">Cần kiểm tra (${v.errs.length})</h3><div style="display:flex;flex-direction:column;gap:4px">${v.errs.slice(0, 60).map(e => `<a href="#" data-pi="${e.pi}" data-qi="${e.qi ?? ''}">• ${esc(e.msg)}</a>`).join('')}</div>`;
+  box.innerHTML = `<h3 style="margin:0;display:flex;justify-content:space-between">Cần kiểm tra (${v.errs.length})<a href="#" id="issuesX" style="font-weight:600">Đóng</a></h3><div style="display:flex;flex-direction:column;gap:4px">${v.errs.slice(0, 60).map(e => `<a href="#" data-pi="${e.pi}" data-qi="${e.qi ?? ''}"${typeof issueIdx !== 'undefined' && v.errs.indexOf(e) === issueIdx ? ' style="font-weight:800"' : ''}>• ${esc(e.msg)}</a>`).join('')}</div>`;
 }
-$('issues').addEventListener('click', e => { const a = e.target.closest('[data-pi]'); if (!a) return; e.preventDefault(); if (mode !== 'build') setMode('build'); a.dataset.qi === '' ? B.focusPart(+a.dataset.pi) : B.focusQ(+a.dataset.pi, +a.dataset.qi); });
+$('issues').addEventListener('click', e => { if (e.target.id === 'issuesX') { e.preventDefault(); $('issues').classList.add('hide'); $('issues').classList.remove('fl'); return; } const a = e.target.closest('[data-pi]'); if (!a) return; e.preventDefault(); if (mode !== 'build') setMode('build'); a.dataset.qi === '' ? B.focusPart(+a.dataset.pi) : B.focusQ(+a.dataset.pi, +a.dataset.qi); });
+let issueIdx = -1;
 let ct; const changed = () => { dirty = true; clearTimeout(ct); ct = setTimeout(() => { check(); autosave(); }, 250); };
 const AKEY = () => 'tao-de:auto:' + (pub ? 'pub:' + (pub || 'new') : id || 'new');
 function autosave() { if (id || (pub && pub !== 'new')) return; try { localStorage.setItem(AKEY(), JSON.stringify({ t: Date.now(), meta: Object.fromEntries(new FormData(M)), parts: currentParts() })); } catch (e) {} }
@@ -202,7 +203,15 @@ $('bPrev').onclick = () => {
   try { localStorage.setItem('tatc:preview', JSON.stringify({ title: M.title.value || 'Xem trước', minutes: +M.minutes.value || 45, parts })); } catch (e) {}
   window.open('lam-bai.html?preview=1', '_blank');
 };
-$('showIssues').onclick = () => showIssues();
+$('showIssues').onclick = () => {
+  const v = check(); if (!v.errs.length) return;
+  issueIdx = (issueIdx + 1) % v.errs.length;   // mỗi lần bấm: nhảy tới lỗi kế tiếp
+  showIssues(v); $('issues').classList.add('fl');
+  const e = v.errs[issueIdx]; if (mode !== 'build') setMode('build');
+  e.qi == null ? B.focusPart(e.pi) : B.focusQ(e.pi, e.qi);
+  $('showIssues').textContent = `Xem lỗi (${issueIdx + 1}/${v.errs.length})`;
+  [...$('issues').querySelectorAll('a')].forEach((x, k) => x.style.fontWeight = k === issueIdx ? '800' : '');
+};
 
 /* ---- công cụ: AI, chép phần, Word, điện thoại ---- */
 const modal = (inner, w = 760) => { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" style="width:min(${w}px,100%);max-width:${w}px;max-height:88vh;overflow:auto;text-align:left">${inner}</div>`; document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-x]')) m.remove(); }); return m; };
