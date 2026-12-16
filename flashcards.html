@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261216n">
+<link rel="stylesheet" href="assets/style.css?v=20261216p">
 <link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
@@ -123,17 +123,37 @@ else {
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(known)); } catch (e) {} };
   const speak = w => { try { const u = new SpeechSynthesisUtterance(w); u.lang = 'en-GB'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} };
   const pick = () => { cards = only ? all.filter(c => known[c.k] !== true) : all; if (!cards.length) { cards = all; only = false; toast('Em đã thuộc hết bộ thẻ này!'); } i = Math.min(i, cards.length - 1); };
+  let editK = null, canEdit = false, auto = (() => { try { return localStorage.getItem('fc:auto') !== '0'; } catch (e) { return true; } })();
+  const autoBtn = () => `<button class="fcx-auto ${auto ? 'on' : ''}" type="button" data-a="auto" aria-pressed="${auto}">Tự đọc: ${auto ? 'Bật' : 'Tắt'}</button>`;
+  const setAuto = () => { auto = !auto; try { localStorage.setItem('fc:auto', auto ? '1' : '0'); } catch (e) {} if (auto) speak((srsOn ? sq[0] : cards[i])?.w || ''); };
+  onUser(st => { const a = !MINE && st.role === 'admin'; if (a !== canEdit) { canEdit = a; if (!srsOn && box.querySelector('.fcx-list')) draw(); } });
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-e]'); if (!b || !canEdit) return; e.stopImmediatePropagation();
+    const act = b.dataset.e;
+    if (act === 'edit') { editK = +b.dataset.k; return draw(); }
+    if (act === 'cancel') { editK = null; return draw(); }
+    if (act === 'save') {
+      const row = b.closest('.fcx-r'), v = {}; row.querySelectorAll('[data-f]').forEach(x => { v[x.dataset.f] = x.value.trim(); });
+      if (!v.w || !v.vi) return toast('Cần có từ và nghĩa tiếng Việt.', true);
+      const k = editK, old = deck.cards[k]; b.disabled = true;
+      deck.cards[k] = { ...old, w: v.w, ipa: v.ipa, pos: v.pos, vi: v.vi, ex: v.ex };
+      try {
+        await dbSave('decks', deck.id, { name: deck.name || deck.title, lop: deck.lop, topic: deck.topic, order: deck.order, status: deck.status || 'published', cards: deck.cards.map(({ k: _k, ...c }) => c) });
+        const t = all.find(x => x.k === k); Object.assign(t, v); editK = null; toast('Đã lưu từ.'); draw();
+      } catch (er) { deck.cards[k] = old; b.disabled = false; toast('Chưa lưu được: ' + (er.message || 'lỗi mạng'), true); }
+    }
+  }, true);
   const faceHtml = (id, c, fl, hint) => `<div class="fcx-stage"><button type="button" id="${id}" class="fcx-card ${fl ? 'back' : ''}" aria-label="Lật thẻ">${fl ? `<span class="fcx-tag">Nghĩa tiếng Việt</span><div class="fcx-vi">${esc(c.vi)}</div>${c.ex ? `<div class="fcx-ex">“${esc(c.ex)}”</div>` : ''}` : `<span class="fcx-tag">${c.pos ? esc(c.pos) : 'Từ vựng'}</span><div class="fcx-w">${esc(c.w)}</div>${c.ipa ? `<div class="fcx-ipa ipa">${esc(c.ipa)}</div>` : ''}`}<small class="fcx-hint">${fl ? '' : hint}</small></button><button class="fcx-say" type="button" data-a="say" aria-label="Nghe phát âm" title="Nghe phát âm"><i class="ic i-volume"></i></button></div>`;
   function draw() {
     if (!cards.length) { box.innerHTML = '<div class="card"><p class="muted">Bộ thẻ này chưa có từ nào.</p></div>'; return; }
     const c = cards[i], k = all.filter(x => known[x.k] === true).length, u = all.filter(x => known[x.k] === false).length;
     const nq = (() => { const q = SRS.queue(deck.id, all); return q.due.length + q.fresh.length; })();
-    box.innerHTML = `<div class="fcx-prog"><b>Thẻ ${i + 1} / ${cards.length}${only ? ' · chỉ thẻ chưa thuộc' : ''}</b><span class="fcx-st ok">Đã thuộc ${k}</span><span class="fcx-st no">Chưa thuộc ${u}</span></div>
+    box.innerHTML = `<div class="fcx-prog"><b>Thẻ ${i + 1} / ${cards.length}${only ? ' · chỉ thẻ chưa thuộc' : ''}</b><span class="fcx-st ok">Đã thuộc ${k}</span><span class="fcx-st no">Chưa thuộc ${u}</span>${autoBtn()}</div>
     <div class="fcx-bar"><div style="width:${Math.round(100 * (i + 1) / cards.length)}%"></div></div>
     ${faceHtml('card', c, flip, 'Bấm vào thẻ hoặc nhấn Space để lật')}
     <div class="fcx-ctl"><button class="btn" type="button" data-a="prev" aria-label="Thẻ trước">← Trước</button><button class="fcx-no" type="button" data-a="no">Chưa thuộc</button><button class="fcx-yes" type="button" data-a="yes">Đã thuộc</button><button class="btn" type="button" data-a="next" aria-label="Thẻ sau">Sau →</button></div>
     <div class="fcx-modes"><button class="on" type="button" data-a="srs"><i class="ic i-refresh"></i>Ôn theo lịch${nq ? ' · ' + nq + ' thẻ hôm nay' : ''}</button><button type="button" data-a="only">${only ? 'Ôn tất cả thẻ' : 'Chỉ thẻ chưa thuộc'}</button><button type="button" data-a="mix">Trộn thẻ</button><button type="button" data-a="reset">Học lại từ đầu</button></div>
-    <div class="fcx-list"><div class="fcx-lh"><b>Các từ trong bộ thẻ</b><span>${all.length} thẻ</span></div>${all.map(w => `<div class="fcx-r"><b>${esc(w.w)}</b><span class="ipa">${esc(w.ipa)}</span><span>${esc(w.vi)}</span><em class="${known[w.k] === true ? 'ok' : known[w.k] === false ? 'no' : ''}">${known[w.k] === true ? 'Đã thuộc' : known[w.k] === false ? 'Chưa thuộc' : 'Chưa học'}</em></div>`).join('')}</div>`;
+    <div class="fcx-list"><div class="fcx-lh"><b>Các từ trong bộ thẻ</b><span>${all.length} thẻ</span></div>${all.map(w => w.k === editK ? `<div class="fcx-r edit" data-k="${w.k}"><div class="fcx-ef"><label>Từ<input data-f="w" value="${esc(w.w)}"></label><label>Phiên âm<input data-f="ipa" class="ipa" value="${esc(w.ipa)}"></label><label>Từ loại<input data-f="pos" value="${esc(w.pos || '')}"></label><label class="wide">Nghĩa tiếng Việt<input data-f="vi" value="${esc(w.vi)}"></label><label class="wide">Ví dụ<input data-f="ex" value="${esc(w.ex || '')}"></label></div><div class="fcx-ea"><button class="btn primary" type="button" data-e="save">Lưu</button><button class="btn" type="button" data-e="cancel">Hủy</button></div></div>` : `<div class="fcx-r${canEdit ? ' adm' : ''}"><b>${esc(w.w)}</b><span class="ipa">${esc(w.ipa)}</span><span>${esc(w.vi)}</span><em class="${known[w.k] === true ? 'ok' : known[w.k] === false ? 'no' : ''}">${known[w.k] === true ? 'Đã thuộc' : known[w.k] === false ? 'Chưa thuộc' : 'Chưa học'}</em>${canEdit ? `<button class="fcx-edit" type="button" data-e="edit" data-k="${w.k}">Sửa</button>` : ''}</div>`).join('')}</div>`;
   }
 
   /* ---- Ôn theo lịch (ghi nhớ lặp lại) ---- */
@@ -151,7 +171,7 @@ else {
     }
     const c = sq[0], st = SRS.load()[deck.id + '|' + c.w], bx = st ? st.b : 0;
     const g = l => SRS.gapDays(bx, l), lab = n => n === 0 ? 'hôm nay' : n === 1 ? 'ngày mai' : n + ' ngày';
-    box.innerHTML = `<div class="fcx-prog"><b>Ôn theo lịch · còn ${sq.length} thẻ</b><span class="fcx-st">${st ? 'Hộp ' + bx + '/6' : 'Thẻ mới'}</span></div>
+    box.innerHTML = `<div class="fcx-prog"><b>Ôn theo lịch · còn ${sq.length} thẻ</b><span class="fcx-st">${st ? 'Hộp ' + bx + '/6' : 'Thẻ mới'}</span>${autoBtn()}</div>
     <div class="fcx-bar"><div style="width:${Math.round(100 * sdone / Math.max(1, stotal + sagain))}%"></div></div>
     ${faceHtml('scard', c, sflip, 'Nhớ nghĩa trước, rồi bấm vào thẻ để lật')}
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:16px 0"><button class="btn" type="button" data-a="say"><i class="ic i-volume"></i> Nghe</button>
@@ -164,10 +184,10 @@ else {
     if (sc) { sflip = !sflip; return srsDraw(); }
     if (r && sq.length) {
       const c = sq.shift(), lv = +r.dataset.r; SRS.rate(deck.id, c.w, lv); if (lv === 0) { sq.push(c); sagain++; } else sdone++;
-      sflip = false; apiSyncPush(); return srsDraw();
+      sflip = false; apiSyncPush(); if (auto && sq[0]) speak(sq[0].w); return srsDraw();
     }
     const a = e.target.closest('[data-a]')?.dataset.a;
-    if (a === 'flip') { sflip = true; srsDraw(); } else if (a === 'say' && sq[0]) speak(sq[0].w); else if (a === 'srs') srsStart(); else if (a === 'back') { srsOn = false; pick(); draw(); }
+    if (a === 'flip') { sflip = true; srsDraw(); } else if (a === 'say' && sq[0]) speak(sq[0].w); else if (a === 'auto') { setAuto(); srsDraw(); } else if (a === 'srs') srsStart(); else if (a === 'back') { srsOn = false; pick(); draw(); }
   }, true);
   const apiSyncPush = () => { if (window.__srsUser) SRS.push(apiS); };
   onUser(async s => { window.__srsUser = !!s.user; if (s.user) { await SRS.sync(apiS); } });
@@ -186,12 +206,14 @@ else {
     const n = cards.length;
     if (a === 'prev') { i = (i - 1 + n) % n; flip = false; }
     if (a === 'next') { i = (i + 1) % n; flip = false; }
+    if (a === 'auto') { setAuto(); return draw(); }
     if (a === 'srs') return srsStart();
     if (a === 'say') return speak(cards[i].w);
     if (a === 'yes' || a === 'no') { known[cards[i].k] = a === 'yes'; save(); if (only && a === 'yes') { pick(); } else i = (i + 1) % n; flip = false; }
     if (a === 'only') { only = !only; i = 0; pick(); flip = false; }
     if (a === 'mix') { all.sort(() => Math.random() - .5); i = 0; pick(); flip = false; }
     if (a === 'reset') { known = {}; save(); only = false; i = 0; pick(); flip = false; }
+    if (auto && ['prev', 'next', 'yes', 'no', 'mix', 'reset'].includes(a) && cards[i]) speak(cards[i].w);
     draw();
   });
   draw();
