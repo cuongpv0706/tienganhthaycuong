@@ -86,7 +86,7 @@ a.card{color:var(--ink)}a.card:hover{border-color:#C9D3E6;box-shadow:0 8px 24px 
 .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .layout{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;padding-bottom:72px}
 .layout>.main{flex:999 1 600px}.layout>aside{flex:1 1 300px;display:flex;flex-direction:column;gap:16px}
-.list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:visible}.list>:first-child{border-top-left-radius:15px;border-top-right-radius:15px}.list>:last-child{border-bottom-left-radius:15px;border-bottom-right-radius:15px;border-bottom:0}.row:has(.kebab[open]){position:relative;z-index:40}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:16px 22px;border-bottom:1px solid #EEF1F7}
 .row:last-child{border-bottom:0}
 .row .t{flex:1 1 260px;display:flex;flex-direction:column;gap:3px}.row .t b{font-size:16px}.row .t small{font-size:13px;color:var(--mute)}
@@ -304,7 +304,7 @@ html[data-theme=dark] .smp-pass{background:#2A2614;border-color:#4A4220}
 .kebab[open]>summary{background:var(--bg)}
 .kmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:160px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(18,53,127,.18);padding:6px;display:flex;flex-direction:column;gap:2px}
 .kmenu .btn,.kmenu a{justify-content:flex-start;border:0!important;background:transparent;min-height:40px;width:100%;text-align:left;padding:0 12px;border-radius:8px}
-.kmenu .btn:hover,.kmenu a:hover{background:var(--bg)}
+.kmenu a{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--navy);font-size:inherit}.kmenu .btn:hover,.kmenu a:hover{background:var(--bg)}
 .row>.kebab{margin-left:4px}
 .empty-st{display:flex;flex-direction:column;align-items:center;gap:10px;padding:36px 20px;text-align:center;color:var(--mute)}
 .empty-st .ic{width:44px;height:44px;margin:0;color:#9AA8C6}
