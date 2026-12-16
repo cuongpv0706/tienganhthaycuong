@@ -17,6 +17,12 @@
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[u\](.+?)\[\/u\]/gi, '<u>$1</u>').replace(/\[i\](.+?)\[\/i\]/gi, '<i>$1</i>');
 const L = 'ABCD';
+/** Lời giải: giữ nguyên từng dòng như file gốc, in đậm nhãn đầu dòng ("Tên kiến thức:", "Đáp án đúng:"…), chừa dòng trống trước mục chính. */
+const GAP = /^(?:nghĩa của|đáp án đúng|kiến thức cần nhớ)/i;
+const expText = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean).map((x, i) => {
+  x = x.replace(/\*\*/g, '').replace(/^([^:.\/(]{2,30}):(?=\s|$)/, '**$1:**');
+  return (i && GAP.test(x.replace(/^\*\*/, '')) ? '\n' : '') + x;
+}).join('\n');
 const INSTR = /^(?:read|mark|choose|circle|select|write|complete|listen|look at|match|rewrite|rearrange|reorder|combine|finish|transform|fill|put|give|find|use the|đọc|chọn|khoanh|viết|sắp xếp|hoàn thành)\b/i;
 
 const isHead = x => x.length < 120 && (!/[.!?:]$/.test(x) && x.length < 80 || !/\p{Ll}/u.test(x));
@@ -73,7 +79,7 @@ export function parseExam(text) {
       continue;
     }
     if ((m = l.match(/^#\s*(.+)$/))) { newPart(m[1].trim()); continue; }
-    if ((m = l.match(/^(?:câu|question|q)?\s*(\d+)\s*[.):]\s*(.*)$/i))) {
+    if ((m = l.match(/^(?:câu|question|q)?\s*(\d+)\s*[.):]\s*(.*)$/i)) && !(q && q.inExp && !/^(?:câu|question)/i.test(l) && +m[1] !== q.no + 1)) {   // trong lời giải, "1. …" chỉ là ý nhỏ nếu không phải số câu kế tiếp
       back(); ensurePart(); q = { no: +m[1], text: m[2], opts: [], ans: null, exp: '', end: i }; part.qs.push(q);
       if (OPT.test(m[2])) { q.text = ''; optLine(m[2], i, l.length - m[2].length); }                       // "Question 6. A. … B. …" trên cùng dòng
       continue;
@@ -84,13 +90,18 @@ export function parseExam(text) {
       else { (q.wans = q.wans || []).push(...m[1].split('|').map(x => x.trim()).filter(Boolean)); (q.ansLines = q.ansLines || []).push(i); }
       continue;
     }
-    if ((m = l.match(/^(?:giải thích|lời giải|hướng dẫn giải|explanation)\s*[:：.]?\s*(.*)$/i))) { if (q) { q.exp = (q.exp ? q.exp + ' ' : '') + m[1]; q.inExp = true; } continue; }
+    if ((m = l.match(/^(?:giải thích|lời giải|hướng dẫn giải|explanation)\s*[:：.]?\s*(.*)$/i)) && !(q && q.inExp && m[1])) { if (q) { if (m[1]) q.exp = (q.exp ? q.exp + '\n' : '') + m[1]; else q.expBlock = true; q.inExp = true; } continue; }
+    if (q && q.expBlock) {   // TOÀN BỘ nội dung sau chữ "Lời giải" là lời giải: không đọc lại thành phương án hay hướng dẫn phần mới
+      const ok = l.match(/^đáp án đúng\s*[:：]\s*([A-D])\b/i);
+      if (ok) q.expAns = L.indexOf(ok[1].toUpperCase());
+      if (!(INSTR.test(l) && /\b(letter|answer sheet|following|passage)\b/i.test(l) && l.length > 50 && part && part.qs.length)) { q.exp += (q.exp ? '\n' : '') + l; continue; }
+    }
     if (/^D[ẠA]NG\s+\d+\b/i.test(l)) { if (!part || part.qs.length || part.instr || part.passage) newPart(''); q = null; inPass = false; continue; }   // tiêu đề "DẠNG 1: …" → phần mới, không đưa vào đề
     if (INSTR.test(l) && part && part.qs.length) { newPart(''); part.instr = l; continue; }   // hướng dẫn mới → phần mới
     // phương án: có thể nhiều phương án trên một dòng
     if (q && OPT.test(l)) { optLine(l, i); continue; }
     if (q && !q.opts.length) { q.text += '\n' + l; continue; }              // câu hỏi nhiều dòng (vd. câu sắp xếp a–e)
-    if (q && (q.exp || q.inExp)) { q.exp = (q.exp ? q.exp + ' ' : '') + l; continue; }   // lời giải nhiều dòng
+    if (q && (q.exp || q.inExp)) { q.exp = (q.exp ? q.exp + '\n' : '') + l; continue; }   // lời giải nhiều dòng
     ensurePart();
     if (!part.qs.length) { if (!part.instr) part.instr = l; else part.auto.push(l); }   // hướng dẫn, rồi đoạn văn
     else if (q && q.opts.length >= 2) { newPart(''); part.instr = l; }                  // hướng dẫn mới sau câu hỏi → phần mới
@@ -113,16 +124,17 @@ export function parseExam(text) {
         const wans = x.wans || key['w' + x.no] || [];
         locs.push([]);
         if (!wans.length) { missing.push(total - 1); errors.push(`Câu ${x.no} (tự luận): chưa có đáp án.`); }
-        return [rich(x.text.trim()).replace(/\n/g, '<br>'), [], wans, rich(x.exp), { w: 1, stem: x.stem || '' }];
+        return [rich(x.text.trim()).replace(/\n/g, '<br>'), [], wans, rich(expText(x.exp)).replace(/\n/g, '<br>'), { w: 1, stem: x.stem || '' }];
       }
       if (x.ans == null && key[x.no] != null) x.ans = key[x.no];
+      if (x.expAns != null) { if (x.ans == null) x.ans = x.expAns; else if (x.ans !== x.expAns) errors.push(`Câu ${x.no}: đáp án tô màu (${L[x.ans]}) khác dòng "Đáp án đúng" (${L[x.expAns]}), kiểm tra lại.`); }
       if (opts.length < 2) errors.push(`Câu ${x.no}: cần ít nhất 2 phương án A, B…`);
       locs.push(x.locs || []);
       if (x.ans == null) { missing.push(total - 1); errors.push(`Câu ${x.no}: chưa có đáp án.`); }
       else if (x.multi) errors.push(`Câu ${x.no}: có nhiều phương án được đánh dấu đúng, kiểm tra lại.`);
       else if (x.ans >= opts.length) errors.push(`Câu ${x.no}: đáp án ${L[x.ans]} không có trong các phương án.`);
       const text = x.text.trim() || `(${x.no})`;
-      return [rich(text).replace(/\n/g, '<br>'), opts.map(rich), x.ans ?? null, rich(x.exp)];
+      return [rich(text).replace(/\n/g, '<br>'), opts.map(rich), x.ans ?? null, rich(expText(x.exp)).replace(/\n/g, '<br>')];
     })
   }));
   if (!total) errors.push('Chưa tìm thấy câu hỏi nào. Mỗi câu bắt đầu bằng số, ví dụ "1. …".');

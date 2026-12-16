@@ -82,7 +82,7 @@ export function docxExam(parts, head = {}) {
   for (let r = 0; r < rows; r++) { const row = []; for (let c = 0; c < cols; c++) { const k = key[c * rows + r]; row.push(k ? `${k[0]}. ${k[1] || '(chưa có)'}` : ''); } tb.push(row); }
   if (tb.length) B.push({ table: tb, widths: Array(cols).fill(Math.floor(BODY / cols)), size: 11 });
   const exps = []; let m = 0;
-  parts.forEach(p => p.qs.forEach(q => { m++; if (q[3] && plain(q[3]).trim()) exps.push([m, plain(q[3]).trim()]); }));
-  if (exps.length) { B.push({ p: [{ t: 'LỜI GIẢI', b: true }], before: 240, after: 80 }); exps.forEach(([k, e]) => B.push({ p: [{ t: `Câu ${k}: `, b: true }, { t: e }], after: 40, align: 'both' })); }
+  parts.forEach(p => p.qs.forEach(q => { m++; const ex = plain(String(q[3] || '').replace(/<br\s*\/?>/gi, '\n')).trim(); if (ex) exps.push([m, ex]); }));
+  if (exps.length) { B.push({ p: [{ t: 'LỜI GIẢI', b: true }], before: 240, after: 80 }); exps.forEach(([k, e]) => { const ls = e.split('\n').map(x => x.trim()).filter(Boolean); B.push({ p: [{ t: `Câu ${k}: `, b: true }, { t: ls[0] || '' }], after: ls.length > 1 ? 0 : 40, align: 'left' }); ls.slice(1).forEach((x, i) => B.push({ p: [{ t: x }], after: i === ls.length - 2 ? 80 : 0, align: 'left' })); }); }
   return buildDocx(B);
 }

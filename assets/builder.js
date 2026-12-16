@@ -165,6 +165,9 @@ export function clean(html, block = false) {
   return h.trim();
 }
 const plain = h => new DOMParser().parseFromString('<div>' + (h || '') + '</div>', 'text/html').body.textContent;
+// Lời giải: ô nhập là văn bản thường, xuống dòng = <br>, **chữ** = in đậm (giữ nguyên cách trình bày khi lưu và mở lại)
+const expIn = h => plain(String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>\s*<p[^>]*>/gi, '\n\n').replace(/<\/?(?:b|strong)>/gi, '**'));
+const expOut = t => esc(t || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\r?\n/g, '<br>');
 
 /* ---------- chuyển dữ liệu đề cũ (parts) → trạng thái trình soạn ---------- */
 function guessType(p) {
@@ -205,7 +208,7 @@ export function fromParts(parts) {
       type, opt: opt2, auto: auto2, same: !!p.same, pts: +p.pts > 0 ? +p.pts : '', lead: p.lead || '', lt: p.lt || '', it: p.it || '', audio: p.audio || '', plays: p.plays ?? (t.group === 'il' ? 1 : t.listen ? 2 : ''), script: p.script || '', mapimg: p.type === 'il-map' ? p.box || '' : '', ...ex, box: BOXKIND(t.kind) ? unbox(p.box) : '', instr: ins || stdInstr({ type, opt }), passage: t.passage ? (BOXKIND(t.kind) || t.kind === 'match' || t.kind === 'multi' || t.kind === 'fixed3' ? p.passage || '' : blankify(p.passage)) : '',
       pick: t.kind === 'multi' ? (+((p.qs.find(q => q[4] && q[4].multi) || [])[4] || {}).multi || +p.pick || 2) : '',
       qs: p.qs.filter(q => !(q[4] && q[4].multi && q[4].pair > 0)).map(q => {
-        const meta = q[4] || {}, x = { text: q[0] || '', opts: [...(q[1] || [])], ans: Array.isArray(q[2]) ? null : q[2], exp: plain(q[3] || ''), answers: Array.isArray(q[2]) ? [...q[2]] : [], stem: meta.stem || '', kw: meta.kw || '' };
+        const meta = q[4] || {}, x = { text: q[0] || '', opts: [...(q[1] || [])], ans: Array.isArray(q[2]) ? null : q[2], exp: expIn(q[3]), answers: Array.isArray(q[2]) ? [...q[2]] : [], stem: meta.stem || '', kw: meta.kw || '' };
         if (t.kind === 'blank' || t.kind === 'blank-write' || BOXKIND(t.kind)) x.text = '';
         if (t.kind === 'write' && !IEX(type)) {}
         if (t.kind === 'multi') { x.ans = null; x.multi = Array.isArray(q[2]) ? q[2].map(Number) : []; x.answers = []; }
@@ -238,7 +241,7 @@ export function toParts(state) {
     return {
       name: `Phần ${pi + 1}`, topic: t.name, type: p.type, same: p.same ? 1 : undefined, pts: +p.pts > 0 ? +p.pts : undefined, opt: p.opt || '', list: p.list || [], nlist: p.nlist || '', limit: p.limit || '', min: p.min || '', lead: p.lead || undefined, lt: p.lt || undefined, it: p.it || undefined, box: (p.type === 'il-map' ? p.mapimg || '' : t.kind === 'boxmatch' ? box + listBox : t.kind === 'match' ? listBox + (p.it ? `<p class="ith"><b>${esc(p.it)}</b></p>` : '') : box) || undefined, audio: t.listen && !p.same && p.audio ? p.audio : undefined, plays: t.listen && !p.same && p.audio ? +p.plays || 0 : undefined, script: t.listen && !p.same && plain(p.script).trim() ? p.script : undefined, instr: esc(p.auto !== false ? stdInstr(p, start, start + QN(p) - 1) : p.instr), passage,
       qs: p.qs.map((q, qi) => {
-        const num = start + qi * W2(p), exp = esc(q.exp || '');
+        const num = start + qi * W2(p), exp = expOut(q.exp);
         if (t.kind === 'blank') return [`(${num})`, q.opts.map(o => o || ''), q.ans ?? null, exp];
         if (t.kind === 'multi') { const k = +p.pick || 2, A = [...(q.multi || [])].sort((a, b) => a - b), o = q.opts.map(o => o || ''); return Array.from({ length: k }, (_, j) => [q.text, o, A, j ? '' : exp, { multi: k, pair: j }]); }
         if (t.kind === 'match') return [q.text, lb, q.ans ?? null, exp, { sel: 1 }];
@@ -358,7 +361,7 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
     if (k === 'write' || k === 'blank-write' || k === 'boxwrite') body += `${k === 'blank-write' ? `<div class="faint">Chỗ trống <b>(${num})</b> trong đoạn văn</div>` : ''}<label class="bd-ans">Đáp án đúng <small class="faint">(nhiều cách viết đúng: mỗi cách một dòng; chữ trong ngoặc như (that) là có hay không đều đúng)</small><textarea data-f="answers" rows="2" placeholder="${k === 'blank-write' ? 'which' : "We haven't decorated this room for five years."}">${esc(q.answers.join('\n'))}</textarea></label>`;
     const missing = k === 'essay' ? false : k === 'multi' ? (q.multi || []).length !== (+p.pick || 2) : (k === 'write' || k === 'blank-write' || k === 'boxwrite') ? !q.answers.filter(Boolean).length : q.ans == null;
     return `<div class="bd-q ${missing ? 'miss' : ''}" data-qi="${qi}"><div class="bd-qh"><b>Câu ${num}${k === 'multi' ? '–' + (num + (+p.pick || 2) - 1) : ''}</b>${missing ? '<span class="tag red">Chưa có đáp án</span>' : ''}${k === 'essay' ? '<span class="tag sun">Bài viết</span>' : ''}<span class="sp"></span><button type="button" data-qup title="Lên">${ICON.up}</button><button type="button" data-qdown title="Xuống">${ICON.down}</button><button type="button" data-qdup title="Nhân bản">${ICON.dup}</button><button type="button" data-qdel title="Xóa câu">${ICON.del}</button></div>${body}
-      <details class="bd-exp" ${q.exp ? 'open' : ''}><summary>Lời giải (không bắt buộc)</summary><textarea data-f="exp" rows="2" placeholder="Giải thích vì sao chọn đáp án này…">${esc(plain(q.exp))}</textarea></details></div>`;
+      <details class="bd-exp" ${q.exp ? 'open' : ''}><summary>Lời giải (không bắt buộc)</summary><textarea data-f="exp" rows="${Math.min(16, Math.max(2, String(q.exp || '').split('\n').length + 1))}" placeholder="Giải thích vì sao chọn đáp án này. Xuống dòng = xuống dòng khi học sinh xem; **chữ** = in đậm.">${esc(plain(q.exp))}</textarea></details></div>`;
   }
   // danh sách lựa chọn (headings, người, đuôi câu, từ) và khung tóm tắt / ghi chú / bảng / sơ đồ có chỗ trống
   function boxEditor(p, t) {
