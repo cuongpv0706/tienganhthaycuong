@@ -167,6 +167,7 @@ export function clean(html, block = false) {
 const plain = h => new DOMParser().parseFromString('<div>' + (h || '') + '</div>', 'text/html').body.textContent;
 // Lời giải: ô nhập là văn bản thường, xuống dòng = <br>, **chữ** = in đậm (giữ nguyên cách trình bày khi lưu và mở lại)
 /** HTML → chữ thường, giải mã &#39; &amp; &quot;… (cả bản đã bị mã hóa nhiều lần), để khi lưu lại không bị mã hóa chồng thêm */
+const deent = v => { let t = String(v ?? ''), k = 0; while (k++ < 6 && /&(?:amp|#39|quot|lt|gt|nbsp);/.test(t)) t = t.replace(/&nbsp;/g, ' ').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); return t; };
 const unesc = h => { let v = plain(h), k = 0; while (k++ < 6 && /&(?:amp|#39|quot|lt|gt|nbsp);|&#\d+;/.test(v)) { const w = plain(v); if (w === v) break; v = w; } return v; };
 const expIn = h => plain(String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>\s*<p[^>]*>/gi, '\n\n').replace(/<\/?(?:b|strong)>/gi, '**'));
 const rtText = el => { let o = ''; const w = (n, top) => { for (const c of n.childNodes) { if (c.nodeType === 3) o += c.textContent; else if (c.nodeType === 1) { const t = c.tagName; if (t === 'BR') o += '\n'; else if (t === 'B' || t === 'STRONG' || /bold|[7-9]00/.test(c.style && c.style.fontWeight)) { o += '**'; w(c); o += '**'; } else if (t === 'DIV' || t === 'P') { if (o && !o.endsWith('\n')) o += '\n'; w(c); } else w(c); } } }; w(el); return o.replace(/\u00a0/g, ' ').replace(/\*\*\*\*/g, '').replace(/\n+$/, ''); };
@@ -388,7 +389,7 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
     if (k === 'tf') body = rt('text', q.text, 'Câu nhận định…') + opts();
     if (k === 'blank') body = `<div class="faint">Chỗ trống <b>(${num})</b> trong đoạn văn</div>` + opts();
     if (k === 'arrange' && p.type === 'arrange') body = `<div class="faint">Các ý a – e của câu ${num} soạn ở khung <b>NGỮ LIỆU</b> bên trái.</div>` + opts();
-    else if (k === 'arrange') body = `<textarea data-f="items" rows="${Math.max(3, q.text.split('\n').length)}" placeholder="Mỗi ý một dòng, ví dụ:&#10;a. Nam: Hi, Lan!&#10;b. Lan: Hello…">${esc(q.text)}</textarea>` + opts();
+    else if (k === 'arrange') body = `<textarea data-f="items" rows="${Math.max(3, q.text.split('\n').length)}" placeholder="Mỗi ý một dòng, ví dụ:&#10;a. Nam: Hi, Lan!&#10;b. Lan: Hello…">${esc(deent(q.text))}</textarea>` + opts();
     if (k === 'write' && (p.type === 'ie-short' || p.type === 'il-short')) body = rt('text', q.text, p.opt === 'sentences' ? 'Câu cần hoàn thành, ví dụ: The project was delayed because of ________.' : 'Câu hỏi, ví dụ: What material was used for the first bridges?');
     else if (k === 'write' && p.type === 'gapfill') body = rt('text', q.text, 'Câu có từ trong ngoặc, ví dụ: This is the most beautiful place that I (visit) ________.');
     else if (k === 'write') body = rt('text', q.text, p.type === 'reorder-words' ? 'in Britain/ the biggest/ London/ city/ is' : 'Câu gốc, ví dụ: Study hard, and you will pass the exam.')
@@ -447,13 +448,14 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
   const numberBlanks = (h, st) => { let k = 0; return (h || '').replace(/<span class="blk"><\/span>/g, () => `<span class="blk" contenteditable="false">(${st + k++})</span>`); };
 
   function render() {
+    state.forEach(p => { if (T[p.type] && T[p.type].kind === 'arrange') p.qs.forEach(q => { const d = deent(q.text); if (d !== q.text) q.text = d; }); });   // dọn mã &#39; còn sót ở các ý sắp xếp
     if (!state.length) { root.innerHTML = `<div class="bd">${picker()}</div>`; return; }
     if (cur >= state.length) cur = state.length - 1;
     root.innerHTML = `<div class="bd">${partTabs()}<div class="bd-part">${partView()}</div><div class="bd-pickwrap hide">${picker()}</div></div>`;
   }
   function arrItems() {
     const p = state[cur], st = starts()[cur];
-    return p.qs.map((q, qi) => `<div class="bd-arr" data-qi="${qi}"><b>Câu ${st + qi}</b><textarea data-f="items" rows="${Math.max(4, q.text.split('\n').length + 1)}" placeholder="Mỗi ý một dòng, ví dụ:&#10;a. Minh: Hi, Lan! How was the volunteer trip?&#10;b. Lan: Hello, Minh! It was wonderful!&#10;c. Minh: That sounds like a meaningful experience!&#10;(Lá thư: có thể thêm dòng Dear… ở đầu, Sincerely… ở cuối)">${esc(q.text)}</textarea></div>`).join('') || '<p class="faint">Bấm ＋ Thêm câu ở khung bên phải.</p>';
+    return p.qs.map((q, qi) => `<div class="bd-arr" data-qi="${qi}"><b>Câu ${st + qi}</b><textarea data-f="items" rows="${Math.max(4, q.text.split('\n').length + 1)}" placeholder="Mỗi ý một dòng, ví dụ:&#10;a. Minh: Hi, Lan! How was the volunteer trip?&#10;b. Lan: Hello, Minh! It was wonderful!&#10;c. Minh: That sounds like a meaningful experience!&#10;(Lá thư: có thể thêm dòng Dear… ở đầu, Sincerely… ở cuối)">${esc(deent(q.text))}</textarea></div>`).join('') || '<p class="faint">Bấm ＋ Thêm câu ở khung bên phải.</p>';
   }
   const rerenderQs = keepBox => { const c = root.querySelector('.bd-qcol'); if (c) { const ed = keepBox && c.querySelector('.bd-boxed.bd-ed'); c.innerHTML = '<div class="bd-colh">CÂU HỎI</div>' + questions(); if (ed) c.querySelector('.bd-boxed.bd-ed').replaceWith(ed); } const ac = root.querySelector('.bd-arrcol'); if (ac) ac.innerHTML = '<div class="bd-colh">NGỮ LIỆU · CÁC Ý CẦN SẮP XẾP</div>' + arrItems(); root.querySelector('.bd-tabs').outerHTML = partTabs(); };
   const renumberPassage = () => { const st = starts()[cur]; root.querySelectorAll('.passage .blk, .boxed .blk').forEach((s, k) => { s.textContent = `(${st + k})`; s.setAttribute('contenteditable', 'false'); }); };
@@ -530,6 +532,10 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
     if (from.kind !== to.kind && p.qs.length && !(await ask('Đổi dạng bài?', { message: 'Cách nhập câu hỏi sẽ thay đổi. Nội dung câu hỏi được giữ lại nếu phù hợp.', ok: 'Đổi dạng bài', icon: 'warn' }))) { s.value = p.type; return; }
     p.auto = true; const np = newPart(s.value); p.opt = np.opt; if (!p.list || !p.list.length) p.list = np.list; p.nlist = p.nlist || np.nlist; p.limit = p.limit || np.limit; p.min = np.min || p.min; p.box = p.box || ''; p.plays = p.plays ?? np.plays; if (p.plays === '' && np.plays !== '') p.plays = np.plays; p.audio = p.audio || ''; p.script = p.script || ''; p.mapimg = p.mapimg || ''; if (s.value === 'il-map' && !p.nlist) p.nlist = 8; if (T[s.value].kind === 'multi') p.pick = p.pick || 2;
     if (BOXKIND(to.kind) && !BOXKIND(from.kind)) p.qs = [];
+    if (from.kind !== to.kind) p.qs.forEach(q => {   // arrange lưu chữ thường (mỗi ý một dòng); các dạng khác lưu HTML
+      if (to.kind === 'arrange') q.text = unesc(String(q.text || '').replace(/<br\s*\/?>/gi, '\n'));
+      else if (from.kind === 'arrange') q.text = String(q.text || '').split('\n').map(l => esc(l.trim())).filter(Boolean).join('<br>');
+    });
     p.qs.forEach(q => { if (to.kind === 'fixed3') { q.opts = FIXED[s.value]; if (q.ans > 2) q.ans = null; } else if (to.kind === 'multi') { while (q.opts.length < 5) q.opts.push(''); q.multi = q.multi || []; } else if (to.kind === 'match' || to.kind === 'boxmatch') q.opts = []; if (to.kind === 'tf') { q.opts = ['True', 'False']; if (q.ans > 1) q.ans = null; } else if ((to.kind === 'mcq' || to.kind.startsWith('blank') || to.kind === 'arrange') && !q.opts.length) q.opts = ['', '', '', '']; });
     if (!to.passage) p.passage = '';
     p.type = s.value; render(); fire();
