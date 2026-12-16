@@ -16,8 +16,8 @@
 <meta name="theme-color" content="#12357F">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261216m">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=20261216n">
 <link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
@@ -123,16 +123,17 @@ else {
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(known)); } catch (e) {} };
   const speak = w => { try { const u = new SpeechSynthesisUtterance(w); u.lang = 'en-GB'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} };
   const pick = () => { cards = only ? all.filter(c => known[c.k] !== true) : all; if (!cards.length) { cards = all; only = false; toast('Em đã thuộc hết bộ thẻ này!'); } i = Math.min(i, cards.length - 1); };
+  const faceHtml = (id, c, fl, hint) => `<div class="fcx-stage"><button type="button" id="${id}" class="fcx-card ${fl ? 'back' : ''}" aria-label="Lật thẻ">${fl ? `<span class="fcx-tag">Nghĩa tiếng Việt</span><div class="fcx-vi">${esc(c.vi)}</div>${c.ex ? `<div class="fcx-ex">“${esc(c.ex)}”</div>` : ''}` : `<span class="fcx-tag">${c.pos ? esc(c.pos) : 'Từ vựng'}</span><div class="fcx-w">${esc(c.w)}</div>${c.ipa ? `<div class="fcx-ipa ipa">${esc(c.ipa)}</div>` : ''}`}<small class="fcx-hint">${fl ? '' : hint}</small></button><button class="fcx-say" type="button" data-a="say" aria-label="Nghe phát âm" title="Nghe phát âm"><i class="ic i-volume"></i></button></div>`;
   function draw() {
+    if (!cards.length) { box.innerHTML = '<div class="card"><p class="muted">Bộ thẻ này chưa có từ nào.</p></div>'; return; }
     const c = cards[i], k = all.filter(x => known[x.k] === true).length, u = all.filter(x => known[x.k] === false).length;
-    box.innerHTML = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-weight:700;margin-bottom:8px"><span style="color:var(--navy)">Thẻ ${i + 1} / ${cards.length}${only ? ' (chưa thuộc)' : ''}</span><span><span style="color:var(--ok)">Đã thuộc: ${k}</span> · <span style="color:var(--red)">Chưa thuộc: ${u}</span></span></div>
-    <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-bottom:16px"><div style="height:100%;width:${Math.round(100 * (i + 1) / cards.length)}%;background:var(--red)"></div></div>
-    <button type="button" id="card" aria-label="Lật thẻ" style="width:100%;min-height:320px;border-radius:20px;padding:36px 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;${flip ? 'background:var(--navy);border:2px solid var(--navy);color:#fff' : 'background:#fff;border:2px solid var(--line);box-shadow:0 10px 30px rgba(18,53,127,.08)'}">
-     ${flip ? `<b style="font-size:34px">${esc(c.vi)}</b>${c.ex ? `<i style="font-size:18px;color:#D6E0F5">“${esc(c.ex)}”</i>` : ''}` : `<b style="font-size:46px;color:var(--navy)">${esc(c.w)}</b><span class="muted" style="font-size:19px">${esc(c.ipa)}${c.pos ? ` · <i>${esc(c.pos)}</i>` : ''}</span>`}
-     <small style="color:${flip ? '#D6E0F5' : 'var(--faint)'}">Bấm vào thẻ để lật</small></button>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:16px 0 12px"><button class="btn" type="button" data-a="prev">← Trước</button><button class="btn" type="button" data-a="say"><i class="ic i-volume"></i> Nghe phát âm</button><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" style="background:var(--pink);border-color:#F5B8BB;color:var(--red-d)" type="button" data-a="no">Chưa thuộc</button><button class="btn" style="background:var(--okbg);border-color:#A8D5B5;color:var(--ok)" type="button" data-a="yes">Đã thuộc</button></div><button class="btn primary" type="button" data-a="next">Sau →</button></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px"><button class="btn primary" type="button" data-a="srs"><i class="ic i-refresh"></i>Ôn theo lịch${(() => { const q = SRS.queue(deck.id, all); const n = q.due.length + q.fresh.length; return n ? ' (' + n + ' thẻ hôm nay)' : ''; })()}</button><button class="btn" type="button" data-a="only">${only ? 'Ôn tất cả các thẻ' : 'Chỉ ôn thẻ chưa thuộc'}</button><button class="btn" type="button" data-a="mix">Trộn thẻ</button><button class="btn" type="button" data-a="reset" style="border-color:#D5DCEA;color:var(--mute)">Học lại từ đầu</button></div>
-    <div class="list"><div class="row"><b style="color:var(--navy);font-size:18px">Các từ trong bộ thẻ</b></div>${all.map(w => `<div class="row"><b style="flex:0 0 140px;color:var(--navy)">${esc(w.w)}</b><span class="muted" style="flex:0 0 150px">${esc(w.ipa)}</span><span style="flex:1 1 160px">${esc(w.vi)}</span><span class="tag ${known[w.k] === true ? 'ok' : known[w.k] === false ? 'red' : ''}">${known[w.k] === true ? 'Đã thuộc' : known[w.k] === false ? 'Chưa thuộc' : 'Chưa học'}</span></div>`).join('')}</div>`;
+    const nq = (() => { const q = SRS.queue(deck.id, all); return q.due.length + q.fresh.length; })();
+    box.innerHTML = `<div class="fcx-prog"><b>Thẻ ${i + 1} / ${cards.length}${only ? ' · chỉ thẻ chưa thuộc' : ''}</b><span class="fcx-st ok">Đã thuộc ${k}</span><span class="fcx-st no">Chưa thuộc ${u}</span></div>
+    <div class="fcx-bar"><div style="width:${Math.round(100 * (i + 1) / cards.length)}%"></div></div>
+    ${faceHtml('card', c, flip, 'Bấm vào thẻ hoặc nhấn Space để lật')}
+    <div class="fcx-ctl"><button class="btn" type="button" data-a="prev" aria-label="Thẻ trước">← Trước</button><button class="fcx-no" type="button" data-a="no">Chưa thuộc</button><button class="fcx-yes" type="button" data-a="yes">Đã thuộc</button><button class="btn" type="button" data-a="next" aria-label="Thẻ sau">Sau →</button></div>
+    <div class="fcx-modes"><button class="on" type="button" data-a="srs"><i class="ic i-refresh"></i>Ôn theo lịch${nq ? ' · ' + nq + ' thẻ hôm nay' : ''}</button><button type="button" data-a="only">${only ? 'Ôn tất cả thẻ' : 'Chỉ thẻ chưa thuộc'}</button><button type="button" data-a="mix">Trộn thẻ</button><button type="button" data-a="reset">Học lại từ đầu</button></div>
+    <div class="fcx-list"><div class="fcx-lh"><b>Các từ trong bộ thẻ</b><span>${all.length} thẻ</span></div>${all.map(w => `<div class="fcx-r"><b>${esc(w.w)}</b><span class="ipa">${esc(w.ipa)}</span><span>${esc(w.vi)}</span><em class="${known[w.k] === true ? 'ok' : known[w.k] === false ? 'no' : ''}">${known[w.k] === true ? 'Đã thuộc' : known[w.k] === false ? 'Chưa thuộc' : 'Chưa học'}</em></div>`).join('')}</div>`;
   }
 
   /* ---- Ôn theo lịch (ghi nhớ lặp lại) ---- */
@@ -150,11 +151,9 @@ else {
     }
     const c = sq[0], st = SRS.load()[deck.id + '|' + c.w], bx = st ? st.b : 0;
     const g = l => SRS.gapDays(bx, l), lab = n => n === 0 ? 'hôm nay' : n === 1 ? 'ngày mai' : n + ' ngày';
-    box.innerHTML = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-weight:700;margin-bottom:8px"><span style="color:var(--navy)">Ôn theo lịch · còn ${sq.length} thẻ</span><span class="muted">${st ? 'Hộp ' + bx + '/6' : 'Thẻ mới'}</span></div>
-    <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-bottom:16px"><div style="height:100%;width:${Math.round(100 * sdone / Math.max(1, stotal + sagain))}%;background:var(--red)"></div></div>
-    <button type="button" id="scard" aria-label="Lật thẻ" style="width:100%;min-height:300px;border-radius:20px;padding:36px 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;${sflip ? 'background:var(--navy);border:2px solid var(--navy);color:#fff' : 'background:#fff;border:2px solid var(--line);box-shadow:0 10px 30px rgba(18,53,127,.08)'}">
-     ${sflip ? `<b style="font-size:34px">${esc(c.vi)}</b>${c.ex ? `<i style="font-size:18px;color:#D6E0F5">“${esc(c.ex)}”</i>` : ''}` : `<b style="font-size:46px;color:var(--navy)">${esc(c.w)}</b><span class="muted" style="font-size:19px">${esc(c.ipa)}${c.pos ? ` · <i>${esc(c.pos)}</i>` : ''}</span>`}
-     <small style="color:${sflip ? '#D6E0F5' : 'var(--faint)'}">${sflip ? '' : 'Nhớ nghĩa trước, rồi bấm vào thẻ để lật'}</small></button>
+    box.innerHTML = `<div class="fcx-prog"><b>Ôn theo lịch · còn ${sq.length} thẻ</b><span class="fcx-st">${st ? 'Hộp ' + bx + '/6' : 'Thẻ mới'}</span></div>
+    <div class="fcx-bar"><div style="width:${Math.round(100 * sdone / Math.max(1, stotal + sagain))}%"></div></div>
+    ${faceHtml('scard', c, sflip, 'Nhớ nghĩa trước, rồi bấm vào thẻ để lật')}
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:16px 0"><button class="btn" type="button" data-a="say"><i class="ic i-volume"></i> Nghe</button>
     ${sflip ? `<button class="btn" style="background:var(--pink);border-color:#F5B8BB;color:var(--red-d)" type="button" data-r="0">Chưa nhớ<br><small>gặp lại ngay</small></button><button class="btn" type="button" data-r="1">Nhớ lơ mơ<br><small>gặp lại sau ${lab(g(1))}</small></button><button class="btn" style="background:var(--okbg);border-color:#BFE3C9;color:var(--ok)" type="button" data-r="2">Nhớ rõ<br><small>gặp lại sau ${lab(g(2))}</small></button>` : '<button class="btn primary" type="button" data-a="flip">Lật thẻ</button>'}</div>
     <p style="text-align:center"><button class="btn" type="button" data-a="back" style="border-color:transparent;color:var(--mute)">Thoát ôn tập</button></p>`;
@@ -173,6 +172,14 @@ else {
   const apiSyncPush = () => { if (window.__srsUser) SRS.push(apiS); };
   onUser(async s => { window.__srsUser = !!s.user; if (s.user) { await SRS.sync(apiS); } });
 
+  document.addEventListener('keydown', e => {
+    if (/^(input|textarea|select)$/i.test(e.target.tagName) || e.target.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
+    const q = n => box.querySelector(n); if (!q('.fcx-stage')) return;
+    if (e.key === ' ') { if (e.target !== document.body) return; e.preventDefault(); (q('#scard') || q('#card'))?.click(); }
+    else if (srsOn) return;
+    else if (e.key === 'ArrowRight') q('[data-a=next]')?.click(); else if (e.key === 'ArrowLeft') q('[data-a=prev]')?.click();
+    else if (e.key === '1') q('[data-a=no]')?.click(); else if (e.key === '2') q('[data-a=yes]')?.click();
+  });
   box.addEventListener('click', e => {
     if (e.target.closest('#card')) { flip = !flip; return draw(); }
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
