@@ -55,8 +55,8 @@ const MD = param('d');
 let mineDeck = null, hubUser = null;
 const parseCards = t => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const c = (l.includes('\t') ? l.split('\t') : l.split('|')).map(x => x.trim()); return c.length >= 2 && c[0] ? { w: c[0], ipa: c[1] || '', pos: c[2] || '', vi: c[3] || (c.length === 2 ? c[1] : ''), ex: c[4] || '' } : null; });
 const cardLine = c => [c.w, c.ipa, c.pos, c.vi, c.ex].join(' | ').replace(/( \| )+$/, '');
-async function savedCards(uid) {
-  const seen = new Set(), ws = (await list(`users/${uid}/words`, {}, { fresh: true })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+async function savedCards(uid, pred) {
+  const seen = new Set(), ws = (await list(`users/${uid}/words`, {}, { fresh: true })).filter(pred || (() => true)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   return ws.filter(w => { const k = String(w.term || '').trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; }).map(w => ({ w: w.term, ipa: w.ipa || '', pos: '', vi: w.mean || '(chưa có nghĩa)', ex: w.from ? 'Từ đề: ' + w.from : '' }));
 }
 async function mineHub() {
@@ -96,6 +96,7 @@ if (MINE) {
   else if (!MD) mineDeck = { hub: true };
   else { try {
       if (MD === 'saved') mineDeck = { id: 'mine', name: 'Từ đã lưu khi luyện đề', cards: await savedCards(us.user.uid) };
+      else if (MD === 'exam') { const R = param('r') || '', T = param('t') || ''; mineDeck = { id: 'mine:' + (R || T), name: 'Từ vựng: ' + (T || 'đề đã làm'), cards: await savedCards(us.user.uid, w => w.ref ? w.ref === R : w.from === T) }; }
       else { const x = await getItem(`users/${us.user.uid}/decks`, MD); mineDeck = x ? { id: 'my:' + MD, name: x.name, cards: x.cards || [] } : { need: 'fail' }; }
       document.getElementById('h1').textContent = mineDeck.name || 'Bộ thẻ của tôi'; document.getElementById('sub').innerHTML = '<a href="?bo=mine" style="color:var(--navy);font-weight:700">← Bộ thẻ của tôi</a>';
     } catch (e) { mineDeck = { need: 'fail' }; } }

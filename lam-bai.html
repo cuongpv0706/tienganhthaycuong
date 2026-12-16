@@ -659,7 +659,7 @@ firstUser.then(async u => { if (!u || prev) return; try { (await api('my/words')
 window.__onWord = async w => {
   if (!user || prev) return;
   SAVED.add(String(w.term).trim().toLowerCase());
-  try { await save(`users/${user.uid}/words`, null, { term: w.term, ipa: w.ipa || '', mean: w.mean || '', from: exam ? exam.title : 'Đề mẫu' }); } catch (e) { console.warn('Chưa lưu được từ', e); }
+  try { await save(`users/${user.uid}/words`, null, { term: w.term, ipa: w.ipa || '', mean: w.mean || '', from: exam ? exam.title : 'Đề mẫu', ref: giao || id || mine || '' }); } catch (e) { console.warn('Chưa lưu được từ', e); }
 };
 
 /* ---- Báo câu có vấn đề ---- */

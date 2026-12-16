@@ -73,3 +73,8 @@ Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết q
 - flashcards.html?bo=mine: mỗi học sinh tạo tối đa 30 bộ thẻ riêng, mỗi bộ tối đa 500 thẻ, cùng định dạng với bộ thẻ của quản trị ("từ | phiên âm | từ loại | nghĩa | ví dụ", dán được từ Excel).
 - Có sẵn bộ "Từ đã lưu khi luyện đề" (từ bôi đen khi Luyện tập). Nút "＋ Lấy từ đã lưu khi luyện đề" chép các từ đó vào bộ đang soạn.
 - Học: lật thẻ, Đã thuộc / Chưa thuộc, Ôn theo lịch. Dữ liệu ở bảng my_decks (D1), chỉ chủ tài khoản xem được; có trong sao lưu quản trị và bị xóa khi xóa tài khoản.
+
+
+## Flashcard theo từng đề trong Lịch sử làm bài (12/2026)
+- Trang cá nhân → Lịch sử làm bài có liên kết **Flashcard (n)** cạnh mỗi đề; bấm vào để học các từ đã lưu khi làm đề đó.
+- Từ mới lưu kèm mã đề (cột `words.ref`); từ cũ chưa có mã được ghép theo tên đề.

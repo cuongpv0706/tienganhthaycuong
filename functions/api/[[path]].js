@@ -173,8 +173,8 @@ export async function onRequest(ctx) {
         if (M === 'DELETE' && c) { await D.prepare('DELETE FROM my_decks WHERE id=? AND owner=?').bind(c, me.uid).run(); return json({ ok: true }); }
       }
       if (b === 'words') {
-        if (M === 'GET') { const { results } = await D.prepare('SELECT * FROM words WHERE owner=? ORDER BY created_at DESC LIMIT 1000').bind(me.uid).all(); return json({ items: results.map(w => ({ id: w.id, term: w.term, ipa: w.ipa, mean: w.mean, from: w.src, createdAt: w.created_at })) }); }
-        if (M === 'POST') { const id = 'w' + uid8(); await D.prepare('INSERT INTO words(id,owner,term,ipa,mean,src,created_at) VALUES(?,?,?,?,?,?,?)').bind(id, me.uid, clip(body.term, 200), clip(body.ipa, 100), clip(body.mean, 500), clip(body.from, 300), now()).run(); return json({ id }); }
+        if (M === 'GET') { const { results } = await D.prepare('SELECT * FROM words WHERE owner=? ORDER BY created_at DESC LIMIT 1000').bind(me.uid).all(); return json({ items: results.map(w => ({ id: w.id, term: w.term, ipa: w.ipa, mean: w.mean, from: w.src, ref: w.ref || '', createdAt: w.created_at })) }); }
+        if (M === 'POST') { const id = 'w' + uid8(); await D.prepare('INSERT INTO words(id,owner,term,ipa,mean,src,ref,created_at) VALUES(?,?,?,?,?,?,?,?)').bind(id, me.uid, clip(body.term, 200), clip(body.ipa, 100), clip(body.mean, 500), clip(body.from, 300), clip(body.ref, 80) || '', now()).run(); return json({ id }); }
         if (M === 'PUT' && c) { await D.prepare('UPDATE words SET mean=COALESCE(?,mean) WHERE id=? AND owner=?').bind(clip(body.mean, 500), c, me.uid).run(); return json({ ok: true }); }
         if (M === 'DELETE' && c) { await D.prepare('DELETE FROM words WHERE id=? AND owner=?').bind(c, me.uid).run(); return json({ ok: true }); }
       }

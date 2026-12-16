@@ -71,7 +71,7 @@ const SCHEMA = [
 let ready = false;
 export async function db(env) {
   if (!env.DB) throw Object.assign(new Error('no-db'), { status: 503 });
-  if (!ready) { await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))); try { await env.DB.prepare('ALTER TABLE results ADD COLUMN review TEXT').run(); } catch (e) { /* cột đã có */ } try { await env.DB.prepare('ALTER TABLE assignments ADD COLUMN shuffle INTEGER DEFAULT 0').run(); } catch (e) { /* cột đã có */ } try { await env.DB.prepare('ALTER TABLE assignments ADD COLUMN class_id TEXT').run(); } catch (e) { /* cột đã có */ } ready = true; }
+  if (!ready) { await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))); try { await env.DB.prepare('ALTER TABLE results ADD COLUMN review TEXT').run(); } catch (e) { /* cột đã có */ } try { await env.DB.prepare('ALTER TABLE words ADD COLUMN ref TEXT').run(); } catch (e) { /* cột đã có */ } try { await env.DB.prepare('ALTER TABLE assignments ADD COLUMN shuffle INTEGER DEFAULT 0').run(); } catch (e) { /* cột đã có */ } try { await env.DB.prepare('ALTER TABLE assignments ADD COLUMN class_id TEXT').run(); } catch (e) { /* cột đã có */ } ready = true; }
   return env.DB;
 }
 export const parse = (s, d = null) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
