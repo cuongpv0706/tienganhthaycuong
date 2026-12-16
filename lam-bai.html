@@ -539,8 +539,10 @@ document.addEventListener('click', async e => {
   const x = window.__examData; if (!x || !x.parts || !x.parts.length) return window.__protectToast && window.__protectToast('Chưa có đề để tải.');
   const old = b.textContent; b.disabled = true; b.textContent = 'Đang tạo file Word…';
   try {
-    const { docxExam } = await import('./assets/exam-docx.js?v=20261216c'), withKey = b.dataset.dl === 'key', title = String(x.title || 'De thi').trim();
-    const blob = docxExam(x.parts, { title, minutes: x.minutes, key: withKey });
+    const { docxExam } = await import('./assets/exam-docx.js?v=20261216d'), withKey = b.dataset.dl === 'key', title = String(x.title || 'De thi').trim();
+    let parts = x.parts;
+    if (withKey && window.__needKey) { const full = await window.__needKey(); parts = window.cleanDeep(JSON.parse(full.data)); }
+    const blob = docxExam(parts, { title, minutes: x.minutes, key: withKey });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = title.replace(/[^\p{L}\p{N} _.-]+/gu, ' ').replace(/\s+/g, ' ').trim() + (withKey ? ' - có đáp án' : ' - đề thi') + '.docx';
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     window.__protectToast && window.__protectToast(/<img/.test(JSON.stringify(x.parts)) ? 'Đã tải file Word. Chỗ có ảnh ghi "[Hình ảnh]", thầy cô dán ảnh vào sau.' : 'Đã tải file Word.');
@@ -608,6 +610,7 @@ if (prev) {
       $('stT').textContent = assign.title; $('stL').innerHTML = info;
       $('stN').innerHTML = 'Bài làm ở chế độ <b>Thi thật</b>: toàn màn hình, rời bài quá 3 lần sẽ tự nộp. Nộp xong, giáo viên nhận được kết quả.';
       onlyModes(['thi']);
+      window.__needKey = () => getOne('exams', id, { mode: 'luyen' });   // đề công khai: bản giáo viên tải về Word cần đáp án và lời giải
       window.__serverGrade = p => api('submit', { method: 'POST', body: { src: 'assign', ref: giao, ...p, ...(sh ? { answers: sh.toOrig(p.answers) } : {}) } }).then(r => sh ? sh.fromOrig(r) : r);
     }
   }
