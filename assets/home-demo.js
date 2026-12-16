@@ -3,7 +3,7 @@
   var root = document.getElementById('hmDemo'); if (!root) return;
   var slides = [].slice.call(root.querySelectorAll('.hm-s')), dots = document.getElementById('hmDots'),
     title = document.getElementById('hmTitle'), chip = document.getElementById('hmChip'), cur = 0, timer = null, hold = false;
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var DWELL = 4200, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   slides.forEach(function (s, i) {
     var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab');
     b.setAttribute('aria-label', s.dataset.t); b.innerHTML = '<span>' + s.dataset.t.split(' · ')[0] + '</span>';
@@ -15,7 +15,7 @@
     [].forEach.call(dots.children, function (d, k) { d.classList.toggle('on', k === cur); d.setAttribute('aria-selected', k === cur); });
     title.textContent = slides[cur].dataset.t; chip.textContent = slides[cur].dataset.c;
   }
-  function restart() { clearInterval(timer); if (!reduce) timer = setInterval(function () { if (!hold && !document.hidden) go(cur + 1); }, 5200); }
+  function restart() { clearInterval(timer); if (!reduce) timer = setInterval(function () { if (!hold && !document.hidden) go(cur + 1); }, DWELL); }
   root.addEventListener('mouseenter', function () { hold = true; }); root.addEventListener('mouseleave', function () { hold = false; });
   root.addEventListener('focusin', function () { hold = true; }); root.addEventListener('focusout', function () { hold = false; });
   go(0); restart();
