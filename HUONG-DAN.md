@@ -78,3 +78,7 @@ Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết q
 ## Flashcard theo từng đề trong Lịch sử làm bài (12/2026)
 - Trang cá nhân → Lịch sử làm bài có liên kết **Flashcard (n)** cạnh mỗi đề; bấm vào để học các từ đã lưu khi làm đề đó.
 - Từ mới lưu kèm mã đề (cột `words.ref`); từ cũ chưa có mã được ghép theo tên đề.
+
+
+## Trang chủ thiết kế lại (12/2026)
+- Nội dung nằm trong `tools/gen_pages.py` (biến `index`, phần hero và hai khối `#hoc-sinh`, `#giao-vien`); kiểu dáng ở cuối `assets/style.css` (các lớp `.hm-*`). Sửa xong chạy lại bộ tạo trang rồi `tools/csp.py`.
