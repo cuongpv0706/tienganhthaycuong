@@ -2,7 +2,7 @@ import { ask } from './dialog.js';
 // Đọc file Word (.docx) ngay trong trình duyệt, không cần thư viện ngoài.
 // Kết quả là văn bản theo cách viết đề của trang Tạo đề:
 //  - Phương án được TÔ MÀU NỀN (highlight / shading) → đánh dấu là đáp án đúng (*B.)
-//  - Chữ gạch chân → [u]…[/u]
+//  - Chữ gạch chân → [u]…[/u]; vừa gạch chân vừa in đậm → [u]**…**[/u]
 //  - Đánh số tự động của Word (Question 1., A., B.…) được giữ lại.
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -64,13 +64,14 @@ function paraText(p) {
         let t = '';
         for (const c of el.children) { if (c.localName === 't') t += c.textContent; else if (c.localName === 'tab') t += '   '; else if (c.localName === 'br' || c.localName === 'cr') t += ' '; }
         if (!t) continue;
-        if (und && t.trim()) t = t.replace(/^(\s*)(.*?)(\s*)$/, '$1[u]$2[/u]$3');
+        const bd = pr && pr.getElementsByTagNameNS(W, 'b')[0]; const bold = bd && !/^(0|false|off)$/i.test(bd.getAttributeNS(W, 'val') || '1');
+        if (und && t.trim()) t = t.replace(/^(\s*)(.*?)(\s*)$/, bold ? '$1[u]**$2**[/u]$3' : '$1[u]$2[/u]$3');
         s += mark ? M0 + t + M1 : t;
       } else if (tag === 'hyperlink' || tag === 'ins' || tag === 'smartTag' || tag === 'sdt' || tag === 'sdtContent' || tag === 'fldSimple') walk(el);
     }
   };
   walk(p);
-  return s.replace(/\u0002\u0001/g, '').replace(/\[\/u\]\[u\]/g, '');
+  return s.replace(/\u0002\u0001/g, '').replace(/\[\/u\]\[u\]/g, '').replace(/\*\*\*\*/g, '');
 }
 
 /** Đổi đoạn có tô màu thành dấu * trước phương án được tô. */
