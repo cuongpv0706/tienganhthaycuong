@@ -59,3 +59,8 @@ Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết q
 - **File `_headers` do máy sinh ra**, đừng sửa tay. Sau khi đổi bất kỳ trang nào có `<script>` trực tiếp, chạy lại `python3 tools/csp.py` (thư mục dự án). Nếu quên, trang đó sẽ mất chữ ký script và không chạy.
 - Nếu thêm dịch vụ bên ngoài mới (CDN, nhúng video…), thêm địa chỉ vào danh sách trong `csp.py` rồi chạy lại.
 - Chế độ đăng nhập thử (`AUTH_MODE=test`) chỉ hoạt động khi địa chỉ là localhost, không bao giờ trên tên miền thật.
+
+## Tải đề về Word (12/2026)
+- Trang vào đề (lam-bai.html) có thẻ "Tải đề về (Word)" dành cho tài khoản giáo viên đã được duyệt và quản trị.
+- Hai lựa chọn: "Chỉ đề thi" (đề + chỗ ghi họ tên) và "Đề + đáp án + lời giải chi tiết" (thêm trang đáp án và phần lời giải, giữ chữ đậm).
+- File tạo ngay trong trình duyệt bằng assets/exam-docx.js (docxExam, tham số key:false = chỉ đề). Không hiện ở bài được giao hay bản xem trước.

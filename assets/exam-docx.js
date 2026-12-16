@@ -31,7 +31,7 @@ function optionBlocks(opts, labels) {
   return opts.map((o, k) => ({ p: [lab(k), ...html(img2txt(o))], indent: 284, after: 30, align: 'both' }));
 }
 
-/** parts (định dạng đề của web) → Blob .docx */
+/** parts (định dạng đề của web) → Blob .docx. head.key === false: chỉ đề thi; còn lại: kèm trang đáp án và lời giải. */
 export function docxExam(parts, head = {}) {
   const B = [], key = [];
   if (head.school) head.school.split('\n').filter(Boolean).forEach(l => B.push({ p: [{ t: l, b: true }], align: 'center', after: 0 }));
@@ -76,13 +76,15 @@ export function docxExam(parts, head = {}) {
     });
   });
   B.push({ p: [{ t: '------------ HẾT ------------', b: true }], align: 'center', before: 240 });
-  // trang đáp án
-  B.push({ p: [{ t: 'ĐÁP ÁN', b: true, size: 14 }], align: 'center', pageBreak: true, after: 120 });
-  const cols = 4, rows = Math.ceil(key.length / cols), tb = [];
-  for (let r = 0; r < rows; r++) { const row = []; for (let c = 0; c < cols; c++) { const k = key[c * rows + r]; row.push(k ? `${k[0]}. ${k[1] || '(chưa có)'}` : ''); } tb.push(row); }
-  if (tb.length) B.push({ table: tb, widths: Array(cols).fill(Math.floor(BODY / cols)), size: 11 });
-  const exps = []; let m = 0;
-  parts.forEach(p => p.qs.forEach(q => { m++; const ex = plain(String(q[3] || '').replace(/<br\s*\/?>/gi, '\n')).trim(); if (ex) exps.push([m, ex]); }));
-  if (exps.length) { B.push({ p: [{ t: 'LỜI GIẢI', b: true }], before: 240, after: 80 }); exps.forEach(([k, e]) => { const ls = e.split('\n').map(x => x.trim()).filter(Boolean); B.push({ p: [{ t: `Câu ${k}: `, b: true }, { t: ls[0] || '' }], after: ls.length > 1 ? 0 : 40, align: 'left' }); ls.slice(1).forEach((x, i) => B.push({ p: [{ t: x }], after: i === ls.length - 2 ? 80 : 0, align: 'left' })); }); }
+  if (head.key !== false) {   // key:false = chỉ đề thi, không kèm đáp án và lời giải
+    // trang đáp án
+    B.push({ p: [{ t: 'ĐÁP ÁN', b: true, size: 14 }], align: 'center', pageBreak: true, after: 120 });
+    const cols = 4, rows = Math.ceil(key.length / cols), tb = [];
+    for (let r = 0; r < rows; r++) { const row = []; for (let c = 0; c < cols; c++) { const k = key[c * rows + r]; row.push(k ? `${k[0]}. ${k[1] || '(chưa có)'}` : ''); } tb.push(row); }
+    if (tb.length) B.push({ table: tb, widths: Array(cols).fill(Math.floor(BODY / cols)), size: 11 });
+    const exps = []; let m = 0;
+    parts.forEach(p => p.qs.forEach(q => { m++; const ls = String(q[3] || '').split(/<br\s*\/?>/i).filter(x => plain(x).trim()); if (ls.length) exps.push([m, ls]); }));
+    if (exps.length) { B.push({ p: [{ t: 'LỜI GIẢI', b: true }], before: 240, after: 80 }); exps.forEach(([k, ls]) => { B.push({ p: [{ t: `Câu ${k}: `, b: true }, ...html(ls[0])], after: ls.length > 1 ? 0 : 40, align: 'left' }); ls.slice(1).forEach((x, i) => B.push({ p: html(x), after: i === ls.length - 2 ? 80 : 0, align: 'left' })); }); }
+  }
   return buildDocx(B);
 }
