@@ -52,12 +52,14 @@
       walk(n, e, doc); dst.appendChild(e);
     }
   }
+  /* Mã ký tự bị mã hóa chồng (I&amp;#39;m, &amp;quot;) do bản cũ lưu lỗi: đưa về một lớp để hiện đúng dấu ' " & */
+  function fixEnt(s) { for (var k = 0; k < 4 && /&amp;(?:amp|#\d+|#x[0-9a-f]+|quot|apos|nbsp|lt|gt);/i.test(s); k++) s = s.replace(/&amp;(amp|#\d+|#x[0-9a-f]+|quot|apos|nbsp|lt|gt);/gi, '&$1;'); return s; }
   function cleanHtml(s) {
-    s = String(s == null ? '' : s);
+    s = fixEnt(String(s == null ? '' : s));
     if (s.indexOf('<') < 0) return s;
     var doc = new DOMParser().parseFromString('<!doctype html><body>' + s, 'text/html');   // tài liệu chết: không chạy script, không tải ảnh
     var out = doc.createElement('div'); walk(doc.body, out, doc);
-    return out.innerHTML;
+    return fixEnt(out.innerHTML);
   }
   function cleanDeep(v, d) {
     d = d || 0;

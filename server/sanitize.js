@@ -43,6 +43,7 @@ const ATTR_RE = /([^\s"'<>\/=`]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>=`]+)
 
 export function cleanHtml(input) {
   let s = String(input == null ? '' : input);
+  for (let k = 0; k < 4 && /&amp;(?:amp|#\d+|#x[0-9a-f]+|quot|apos|nbsp|lt|gt);/i.test(s); k++) s = s.replace(/&amp;(amp|#\d+|#x[0-9a-f]+|quot|apos|nbsp|lt|gt);/gi, '&$1;');   // bản cũ lưu lỗi mã hóa chồng
   if (s.indexOf('<') < 0) return s;
   s = s.replace(/<!--[\s\S]*?(?:-->|$)/g, '').replace(/<[!?][^>]*>?/g, '').replace(/\u0000/g, '');
   // bỏ nguyên khối (kể cả nội dung bên trong) của các thẻ nguy hiểm
