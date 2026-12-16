@@ -33,6 +33,7 @@ html[data-theme=dark] #hdNote{background:#3A3118!important;border-color:#6B5A24!
 html[data-theme=dark] input,html[data-theme=dark] textarea,html[data-theme=dark] select{background:#0F1729;color:var(--ink);border-color:var(--line)}
 html[data-theme=dark] .brand img{background:#fff;border-radius:50%}
 /* che đề khi rời cửa sổ thi */
+body.nodict,body.nodict *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}body.nodict input,body.nodict textarea,body.nodict [contenteditable=true]{-webkit-user-select:text!important;user-select:text!important}
 body.shield #exam{filter:blur(22px);pointer-events:none;user-select:none}
 #shield{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.35)}
 #shield>div{max-width:440px;background:var(--card);border-radius:18px;padding:26px;text-align:center;border-top:6px solid var(--navy);box-shadow:0 20px 50px rgba(0,0,0,.3)}
@@ -71,7 +72,7 @@ html[data-theme=dark] *{scrollbar-color:#2E3B5A transparent}html[data-theme=dark
 .opts.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.opts.row3 .opt{justify-content:center;text-align:center;font-weight:700}
 </style>
 </head>
-<body>
+<body class="notranslate" translate="no">
 <style>
 .top{position:sticky;top:0;z-index:40;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}.brand img{width:44px;height:44px}
@@ -404,7 +405,7 @@ $('gBack').onclick=()=>{$('guard').classList.add('hide');goFs()};
 /* Thi thật: chỉ hiện đề khi cửa sổ bài thi đang được dùng và ở toàn màn hình (máy hỗ trợ).
    Mở Google Dịch, thanh bên của trình duyệt, ứng dụng khác… → đề bị che và tính 1 lần rời bài. */
 const fsSup=()=>!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
-function shieldCheck(){const on=inThi()&&(!document.hasFocus()||(fsSup()&&!fsOn()));document.body.classList.toggle('shield',on);$('shield').classList.toggle('hide',!on||!$('guard').classList.contains('hide'))}
+function shieldCheck(){document.body.classList.toggle('nodict',inThi());const on=inThi()&&(!document.hasFocus()||(fsSup()&&!fsOn()));document.body.classList.toggle('shield',on);$('shield').classList.toggle('hide',!on||!$('guard').classList.contains('hide'))}
 document.body.insertAdjacentHTML('beforeend',`<div id="shield" class="hide" role="alertdialog" aria-modal="true" aria-labelledby="shT"><div><div style="font-size:38px"><i class="ic i-lock"></i></div><h2 id="shT">Đề thi đang được ẩn</h2><p>Khi thi thật, đề chỉ hiện ở chế độ toàn màn hình. Không mở Google Dịch, thanh bên hay ứng dụng khác.</p><button type="button" id="shBack">Quay lại làm bài</button></div></div>`);
 $('shBack').onclick=()=>{goFs();window.focus();setTimeout(shieldCheck,400)};
 addEventListener('blur',()=>{if(inThi()){violate('rời khỏi cửa sổ bài thi (ví dụ mở Google Dịch hoặc ứng dụng khác).');shieldCheck()}});
@@ -416,13 +417,23 @@ addEventListener('beforeunload',e=>{if(inThi()){e.preventDefault();e.returnValue
 const OWN=new Set();[...document.body.children,...document.documentElement.children].forEach(n=>OWN.add(n));
 const mine=n=>OWN.has(n)||(n.classList&&(n.classList.contains('dg-back')||n.classList.contains('modal')||n.classList.contains('toast')||n.classList.contains('mnav')))||n.id==='dg-css'||n.tagName==='SCRIPT'&&!n.src;
 let lastWarn=0;
-function sweep(list){if(!inThi())return;let hit=false;for(const n of list){if(n.nodeType!==1||mine(n)||!n.isConnected)continue;if(n.parentNode===document.body||n.parentNode===document.documentElement){n.remove();hit=true}}
+const EXT=/coccoc|translat|dictionar|immersive|deepl|youdao|saladict|eudic|bilingual|grammarly/i;
+const isExt=n=>n!==document.body&&n!==document.head&&n!==document.documentElement&&(!!n.shadowRoot||/^[a-z0-9]+-[a-z0-9-]+$/i.test(n.localName)||EXT.test((n.id||'')+' '+(typeof n.className==='string'?n.className:'')));
+function sweep(list){if(!inThi())return;let hit=false;for(const n of list){if(n.nodeType!==1||!n.isConnected)continue;if(mine(n)&&!(isExt(n)&&n.id!=='dg-css'))continue;if(n.parentNode===document.body||n.parentNode===document.documentElement){n.remove();hit=true}}
  if(hit&&Date.now()-lastWarn>4000){lastWarn=Date.now();toast('Không dùng từ điển hoặc công cụ dịch của trình duyệt khi thi thật.')}}
 const mo=new MutationObserver(ms=>{const add=[];ms.forEach(m=>m.addedNodes.forEach(n=>add.push(n)));sweep(add)});
 mo.observe(document.body,{childList:true});mo.observe(document.documentElement,{childList:true});
 setInterval(()=>sweep([...document.body.children,...document.documentElement.children]),500);
 $('gBack').addEventListener('click',()=>setTimeout(shieldCheck,400));
 window.__protectToast=toast;
+/* Thi thật: không cho bôi đen chữ, bấm đúp, chuột phải, kéo thả, sao chép. Từ điển/dịch của trình duyệt chỉ hiện khi có chữ được bôi đen. */
+const inField=t=>t&&t.closest&&t.closest('input,textarea,[contenteditable=true]');
+['selectstart','contextmenu','dblclick','copy','cut','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(inThi()&&!inField(e.target)){e.preventDefault();e.stopPropagation()}},true));
+const unsel=()=>{if(!inThi())return;const s=getSelection();if(s&&!s.isCollapsed&&!inField(s.anchorNode&&(s.anchorNode.nodeType===3?s.anchorNode.parentElement:s.anchorNode)))s.removeAllRanges()};
+document.addEventListener('selectionchange',unsel);document.addEventListener('mouseup',unsel,true);
+document.addEventListener('keydown',e=>{if(inThi()&&(e.ctrlKey||e.metaKey)&&/^[acx]$/i.test(e.key)&&!inField(e.target))e.preventDefault()},true);
+/* Trang bị dịch nguyên trang (Google Dịch, Cốc Cốc…): ghi 1 lần rời bài và nhắc. */
+let trWarn=0;setInterval(()=>{if(!inThi())return;if(/translated-(ltr|rtl)/.test(document.documentElement.className)||document.querySelector('#exam font[style*=vertical-align]')){if(Date.now()-trWarn>8000){trWarn=Date.now();violate('dùng công cụ dịch trang.');toast('Phát hiện dịch trang. Hãy tắt dịch rồi tải lại trang.')}}},1000);
 document.addEventListener('paste',e=>{if(inThi()){e.preventDefault();toast('Không được dán nội dung khi làm bài thi.')}},true);
 document.addEventListener('keydown',e=>{if(S.mode==='day'&&!$('exam').classList.contains('hide')&&!e.target.closest('input,textarea')){if(e.key==='ArrowRight')go(Math.min(Q.length,S.cur+2));if(e.key==='ArrowLeft')go(Math.max(1,S.cur))}if(e.key==='Escape')$('modal').classList.add('hide')});
 /* bôi chữ: highlight 4 màu, Note, Delete; Giảng dạy: dịch + Flashcard (giống MCS) */
@@ -458,7 +469,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');
 function hidePop(){$('pop').classList.add('hide');$('bub').classList.add('hide')}
 let tbTouch=0;['pointerdown','mousedown'].forEach(ev=>{$('pop').addEventListener(ev,e=>{tbTouch=Date.now();e.preventDefault()});$('bub').addEventListener(ev,e=>{tbTouch=Date.now();if(!e.target.closest('button'))e.preventDefault()})});
 document.addEventListener('mouseup',e=>{if(e.target.closest('#pop,#bub'))return;setTimeout(()=>{if(Date.now()-tbTouch<500)return;const s=window.getSelection();
- if(S.review||$('exam').classList.contains('hide')||!s||s.isCollapsed||!s.toString().trim()){hidePop();return}
+ if(inThi()||S.review||$('exam').classList.contains('hide')||!s||s.isCollapsed||!s.toString().trim()){hidePop();return}
  const r0=s.getRangeAt(0),anc=r0.commonAncestorContainer,el=anc.nodeType===3?anc.parentElement:anc;if(!el||!el.closest('#left,#right')){hidePop();return}
  rng=r0.cloneRange();const r=rng.getBoundingClientRect(),pop=$('pop');pop.classList.remove('hide');const w=pop.offsetWidth||260;
  pop.style.top=Math.max(70,r.top-50)+'px';pop.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';
