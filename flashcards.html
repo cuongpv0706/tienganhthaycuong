@@ -54,6 +54,11 @@ const box = document.getElementById('fc'), decks = MINE ? [] : await load('decks
 const MD = param('d');
 let mineDeck = null, hubUser = null;
 const parseCards = t => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const c = (l.includes('\t') ? l.split('\t') : l.split('|')).map(x => x.trim()); return c.length >= 2 && c[0] ? { w: c[0], ipa: c[1] || '', pos: c[2] || '', vi: c[3] || (c.length === 2 ? c[1] : ''), ex: c[4] || '' } : null; });
+const dupKey = w => String(w).toLowerCase().replace(/\s+/g, ' ').trim();
+const dupScan = t => { const seen = new Map(); t.split('\n').forEach((l, i) => { if (!l.trim()) return; const w = (l.includes('\t') ? l.split('\t') : l.split('|'))[0].trim(); if (!w) return; const k = dupKey(w); if (!seen.has(k)) seen.set(k, { w, lines: [] }); seen.get(k).lines.push(i + 1); }); return [...seen.values()].filter(g => g.lines.length > 1); };
+const dedupText = t => { const seen = new Set(); return t.split('\n').filter(l => { if (!l.trim()) return true; const w = (l.includes('\t') ? l.split('\t') : l.split('|'))[0].trim(), k = dupKey(w); if (!w) return true; if (seen.has(k)) return false; seen.add(k); return true; }).join('\n'); };
+const dupHtml = t => { const d = dupScan(t); return d.length ? ` · <span style="color:#B45F06">${d.length} từ bị trùng: ${d.slice(0, 6).map(g => `<b>${esc(g.w)}</b> (dòng ${g.lines.join(', ')})`).join('; ')}${d.length > 6 ? '…' : ''} <a href="#" data-dedup style="font-weight:700;text-decoration:underline">Xóa dòng trùng</a></span>` : ''; };
+const dupAsk = async t => { const d = dupScan(t); if (!d.length) return true; return ask(`Có ${d.length} từ bị trùng`, { message: d.slice(0, 10).map(g => `${g.w} (dòng ${g.lines.join(', ')})`).join('; ') + (d.length > 10 ? '…' : '') + '. Bấm "Xóa dòng trùng" ở dưới khung để loại bỏ. Vẫn lưu cả các dòng trùng?', ok: 'Vẫn lưu', icon: 'warn' }); };
 const cardLine = c => [c.w, c.ipa, c.pos, c.vi, c.ex].join(' | ').replace(/( \| )+$/, '');
 async function savedCards(uid, pred) {
   const seen = new Set(), ws = (await list(`users/${uid}/words`, {}, { fresh: true })).filter(pred || (() => true)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
@@ -81,10 +86,11 @@ function mineEdit(d, sv) {
   <small class="faint">Mỗi dòng một thẻ: <b>từ | phiên âm | từ loại | nghĩa | câu ví dụ</b>. Chỉ bắt buộc từ và nghĩa, ví dụ: <code>preserve | | v | bảo tồn</code>. Có thể dán từ Excel (mỗi cột cách nhau bằng Tab).</small></label>
   <p class="faint" id="cnt"></p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" type="submit">Lưu bộ thẻ</button><button class="btn" type="button" data-m="fromsaved" ${sv.length ? '' : 'disabled'}>＋ Lấy từ đã lưu khi luyện đề (${sv.length})</button><button class="btn" type="button" data-m="back">Hủy</button></div></form>`;
-  const f = document.getElementById('deckF'), up = () => { const n = parseCards(f.cards.value), bad = n.filter(v => !v).length; document.getElementById('cnt').innerHTML = `${n.length - bad} thẻ hợp lệ${bad ? ` · <span style="color:var(--red)">${bad} dòng thiếu nghĩa (cần ít nhất "từ | nghĩa")</span>` : ''}`; }; up();
+  const f = document.getElementById('deckF'), up = () => { const n = parseCards(f.cards.value), bad = n.filter(v => !v).length; document.getElementById('cnt').innerHTML = `${n.length - bad} thẻ hợp lệ${bad ? ` · <span style="color:var(--red)">${bad} dòng thiếu nghĩa (cần ít nhất "từ | nghĩa")</span>` : ''}${dupHtml(f.cards.value)}`; }; up();
+  document.getElementById('cnt').addEventListener('click', e => { if (e.target.closest('[data-dedup]')) { e.preventDefault(); f.cards.value = dedupText(f.cards.value); up(); toast('Đã xóa các dòng trùng, giữ dòng đầu tiên.'); } });
   f.cards.addEventListener('input', up);
   f.addEventListener('click', e => { const m = e.target.closest('[data-m]')?.dataset.m; if (m === 'back') mineHub(); if (m === 'fromsaved') { const have = new Set(parseCards(f.cards.value).filter(Boolean).map(c => c.w.toLowerCase())); const add = sv.filter(c => !have.has(c.w.toLowerCase())).map(cardLine); f.cards.value = (f.cards.value.trim() ? f.cards.value.trim() + '\n' : '') + add.join('\n'); up(); toast(add.length ? 'Đã thêm ' + add.length + ' từ.' : 'Các từ đã lưu đều có trong bộ thẻ rồi.'); } });
-  f.addEventListener('submit', async e => { e.preventDefault(); const cs = parseCards(f.cards.value).filter(Boolean); if (!cs.length) return toast('Bộ thẻ chưa có thẻ nào. Mỗi dòng cần ít nhất "từ | nghĩa".', true);
+  f.addEventListener('submit', async e => { e.preventDefault(); const cs = parseCards(f.cards.value).filter(Boolean); if (!cs.length) return toast('Bộ thẻ chưa có thẻ nào. Mỗi dòng cần ít nhất "từ | nghĩa".', true); if (!(await dupAsk(f.cards.value))) return;
     const go = f.querySelector('[type=submit]'); go.disabled = true; go.textContent = 'Đang lưu…';
     try { await dbSave(`users/${uid}/decks`, d ? d.id : null, { name: f.name.value.trim(), cards: cs }); toast('Đã lưu bộ thẻ.'); mineHub(); } catch (er) { toast(er.message || 'Chưa lưu được.', true); go.disabled = false; go.textContent = 'Lưu bộ thẻ'; } });
 }
