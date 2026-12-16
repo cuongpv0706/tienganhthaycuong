@@ -1,9 +1,11 @@
 // Máy chủ dữ liệu của website: mọi đường dẫn /api/... (trừ /api/dict).
 import { json, err, now, uid8, authUser, db, parse, grade, strip, ADMIN_EMAIL } from '../../server/lib.js';
+import { cleanBody, cleanMeta } from '../../server/sanitize.js';
 
 const KIND = { news: 'news', docs: 'doc', doc: 'doc', exams: 'exam', exam: 'exam', decks: 'deck', deck: 'deck' };
 const LIMIT = { title: 300, text: 2_000_000 };
-const clip = (v, n = 300) => v == null ? null : String(v).slice(0, n);
+// Văn bản thường (tên, tiêu đề, ghi chú…): bỏ mọi thứ giống thẻ HTML ngay khi lưu, trang vẫn thoát ký tự khi hiển thị (hai lớp).
+const clip = (v, n = 300) => v == null ? null : String(v).replace(/<[a-zA-Z\/!?][^>]*>?/g, '').slice(0, n);
 
 // ---- chuyển dòng CSDL → đối tượng gửi về trình duyệt ----
 const itemOut = (r, withBody) => {
@@ -42,7 +44,7 @@ export async function onRequest(ctx) {
         const id = uid8(16) + '.' + ext;
         const buf = await request.arrayBuffer(); if (buf.byteLength > 60 * 1024 * 1024) return err(413, 'File quá lớn (tối đa 60 MB).');
         if (!buf.byteLength) return err(400, 'File rỗng');
-        await env.AUDIO.put('a/' + id, buf, { httpMetadata: { contentType: ct.split(';')[0] }, customMetadata: { owner: me.uid, name: clip(url.searchParams.get('name'), 120) || '' } });
+        await env.AUDIO.put('a/' + id, buf, { httpMetadata: { contentType: ({ 'audio/mp3': 'audio/mpeg', 'audio/x-m4a': 'audio/mp4', 'audio/x-wav': 'audio/wav' })[ct.split(';')[0]] || ct.split(';')[0].replace(/[^a-z0-9.+\/-]/g, '') }, customMetadata: { owner: me.uid, name: clip(url.searchParams.get('name'), 120) || '' } });
         return json({ url: '/api/audio/' + id, size: buf.byteLength });
       }
       return err(405, 'Không hỗ trợ');
@@ -111,8 +113,9 @@ export async function onRequest(ctx) {
           if (!kind) return err(400, 'kind?');
           const { lop = null, topic = null, title = '', status = 'published', order = null, body: bd = null, src = null, ...meta } = body.data || {};
           delete meta.kind; delete meta.id;
-          if (M === 'POST') await D.prepare('INSERT INTO content(id,kind,lop,topic,title,status,ord,meta,body,src,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id, kind, lop, topic, clip(title), status, order, JSON.stringify(meta), bd, src, t, t).run();
-          else await D.prepare('UPDATE content SET lop=?,topic=?,title=?,status=?,ord=?,meta=?,body=COALESCE(?,body),src=COALESCE(?,src),updated_at=? WHERE id=?').bind(lop, topic, clip(title), status, order, JSON.stringify(meta), bd, src, t, id).run();
+          const bdc = cleanBody(bd), metac = cleanMeta(meta);
+          if (M === 'POST') await D.prepare('INSERT INTO content(id,kind,lop,topic,title,status,ord,meta,body,src,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id, kind, lop, topic, clip(title), status, order, JSON.stringify(metac), bdc, src, t, t).run();
+          else await D.prepare('UPDATE content SET lop=?,topic=?,title=?,status=?,ord=?,meta=?,body=COALESCE(?,body),src=COALESCE(?,src),updated_at=? WHERE id=?').bind(lop, topic, clip(title), status, order, JSON.stringify(metac), bdc, src, t, id).run();
           return json({ id });
         }
         if (M === 'DELETE' && c) { await D.prepare('DELETE FROM content WHERE id=?').bind(c).run(); return json({ ok: true }); }
@@ -131,9 +134,9 @@ export async function onRequest(ctx) {
       }
       if (b === 'import' && M === 'POST') {   // chuyển dữ liệu từ Firebase
         const t = now(), st = [];
-        for (const x of body.content || []) { const { id, kind, lop = null, topic = null, title = '', status = 'published', order = null, body: bd = null, src = null, createdAt, updatedAt, ...meta } = x; if (!KIND[kind]) continue; st.push(D.prepare('INSERT OR REPLACE INTO content(id,kind,lop,topic,title,status,ord,meta,body,src,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id, KIND[kind], lop, topic, clip(title), status, order, JSON.stringify(meta), bd, src, createdAt || t, updatedAt || t)); }
+        for (const x of body.content || []) { const { id, kind, lop = null, topic = null, title = '', status = 'published', order = null, body: bd = null, src = null, createdAt, updatedAt, ...meta } = x; if (!KIND[kind]) continue; st.push(D.prepare('INSERT OR REPLACE INTO content(id,kind,lop,topic,title,status,ord,meta,body,src,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id, KIND[kind], lop, topic, clip(title), status, order, JSON.stringify(cleanMeta(meta)), cleanBody(bd), src, createdAt || t, updatedAt || t)); }
         for (const u of body.users || []) st.push(D.prepare('INSERT OR IGNORE INTO users(uid,email,name,photo,grade,province,school,role,teacher_request,teach_school,consent_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(u.uid, u.email || '', u.name || '', u.photo || '', u.grade || '', u.province || '', u.school || '', u.role === 'teacher' ? 'teacher' : 'student', u.teacherRequest ? 1 : 0, u.teachSchool || '', null, u.createdAt || t, t));
-        for (const e of body.myExams || []) st.push(D.prepare('INSERT OR REPLACE INTO my_exams(id,owner,title,lop,minutes,folder,status,count,src,data,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(e.id, e.owner, clip(e.title), e.lop || '', e.minutes || 45, e.folder || '', e.status || 'published', e.count || 0, e.src || '', e.data || '[]', e.createdAt || t, e.updatedAt || t));
+        for (const e of body.myExams || []) st.push(D.prepare('INSERT OR REPLACE INTO my_exams(id,owner,title,lop,minutes,folder,status,count,src,data,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(e.id, e.owner, clip(e.title), e.lop || '', e.minutes || 45, e.folder || '', e.status || 'published', e.count || 0, e.src || '', cleanBody(typeof e.data === 'string' ? e.data : e.data ? JSON.stringify(e.data) : '[]'), e.createdAt || t, e.updatedAt || t));
         for (const w of body.words || []) st.push(D.prepare('INSERT OR REPLACE INTO words(id,owner,term,ipa,mean,src,created_at) VALUES(?,?,?,?,?,?,?)').bind(w.id, w.owner, w.term || '', w.ipa || '', w.mean || '', w.from || '', w.createdAt || t));
         for (const r of body.results || []) st.push(D.prepare('INSERT OR REPLACE INTO results(id,uid,name,email,school,grade,src,ref,title,lop,mode,right_n,total,score,used,leaves,answers,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(r.id, r.uid, '', '', '', '', 'pub', r.examId || '', r.title || '', r.lop || '', r.mode || 'thi', r.right || 0, r.total || 0, r.score || 0, r.used || 0, r.leaves || 0, null, r.createdAt || t));
         for (let i = 0; i < st.length; i += 50) await D.batch(st.slice(i, i + 50));
@@ -168,6 +171,7 @@ export async function onRequest(ctx) {
         const d = body.data || {}, t = now();
         if (d.data != null && typeof d.data !== 'string') d.data = JSON.stringify(d.data);
         if ((d.data || '').length > LIMIT.text) return err(413, 'Đề quá lớn');
+        if (d.data != null) d.data = cleanBody(d.data);
         if (M === 'POST') { const id = 'e' + uid8(); await D.prepare('INSERT INTO my_exams(id,owner,title,lop,minutes,folder,status,count,src,data,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id, me.uid, clip(d.title), clip(d.lop, 10), d.minutes || 45, clip(d.folder, 80), d.status || 'draft', d.count || 0, d.src || '', d.data || '[]', t, t).run(); return json({ id }); }
         if (M === 'PUT' && c) { await D.prepare('UPDATE my_exams SET title=COALESCE(?,title),lop=COALESCE(?,lop),minutes=COALESCE(?,minutes),folder=COALESCE(?,folder),status=COALESCE(?,status),count=COALESCE(?,count),src=COALESCE(?,src),data=COALESCE(?,data),updated_at=? WHERE id=? AND owner=?').bind(d.title != null ? clip(d.title) : null, d.lop ?? null, d.minutes ?? null, d.folder ?? null, d.status ?? null, d.count ?? null, d.src ?? null, d.data ?? null, t, c, me.uid).run(); return json({ id: c }); }
         if (M === 'DELETE' && c) { await D.prepare('DELETE FROM my_exams WHERE id=? AND owner=?').bind(c, me.uid).run(); return json({ ok: true }); }
@@ -190,7 +194,7 @@ export async function onRequest(ctx) {
         let cls = null; if (body.classId) { cls = await D.prepare('SELECT id,name FROM classes WHERE id=? AND owner=?').bind(body.classId, me.uid).first(); if (!cls) return err(404, 'Không tìm thấy lớp'); }
         if (cls) body.className = cls.name;
         await D.prepare('INSERT INTO assignments(id,owner,owner_name,exam_id,title,class_name,opens_at,closes_at,attempts,show_answers,minutes,count,data,closed,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?)')
-          .bind(id, me.uid, clip((p && p.name) || me.name || me.email, 80), ex.id, clip(body.title || ex.title), clip(body.className, 80), body.opensAt || t, body.closesAt || null, Math.max(1, Math.min(20, +body.attempts || 1)), body.showAnswers ? 1 : 0, +body.minutes || ex.minutes || 45, ex.count, ex.data, t).run();
+          .bind(id, me.uid, clip((p && p.name) || me.name || me.email, 80), ex.id, clip(body.title || ex.title), clip(body.className, 80), body.opensAt || t, body.closesAt || null, Math.max(1, Math.min(20, +body.attempts || 1)), body.showAnswers ? 1 : 0, +body.minutes || ex.minutes || 45, ex.count, cleanBody(ex.data), t).run();
         if (body.shuffle) await D.prepare('UPDATE assignments SET shuffle=1 WHERE id=?').bind(id).run();
         if (cls) await D.prepare('UPDATE assignments SET class_id=? WHERE id=?').bind(cls.id, id).run();
         return json({ id });
@@ -375,7 +379,7 @@ export async function onRequest(ctx) {
         const p = await profile();
         if (p) { id = 'r' + uid8();
         await D.prepare('INSERT INTO results(id,uid,name,email,school,grade,src,ref,title,lop,mode,right_n,total,score,used,leaves,answers,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-          .bind(id, me.uid, (p && p.name) || me.name || '', me.email, (p && p.school) || '', (p && p.grade) || '', src, ref, clip(title), lop || '', mode, g.right, g.total, g.score, +body.used || 0, +body.leaves || 0, JSON.stringify(answers).slice(0, 200000), now()).run(); }
+          .bind(id, me.uid, clip((p && p.name) || me.name || '', 80), me.email, clip((p && p.school) || '', 120), clip((p && p.grade) || '', 10), src, ref, clip(title), lop || '', mode, g.right, g.total, g.score, +body.used || 0, +body.leaves || 0, JSON.stringify(answers).slice(0, 200000), now()).run(); }
       }
       return json({ id, right: g.right, total: g.total, score: g.score, byPart: g.byPart, detail: show ? g.detail : Object.fromEntries(Object.entries(g.detail).map(([k, v]) => [k, { ok: v.ok }])), showAnswers: show });
     }

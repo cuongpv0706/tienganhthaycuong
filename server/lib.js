@@ -34,8 +34,10 @@ export async function authUser(request, env) {
   const h = request.headers.get('authorization') || ''; const tok = h.startsWith('Bearer ') ? h.slice(7) : '';
   if (!tok) return null;
   try {
-    const u = env.AUTH_MODE === 'test' && tok.startsWith('test:') ? JSON.parse(decodeURIComponent(tok.slice(5))) : await verifyIdToken(tok);
-    u.isAdmin = u.email === (env.AUTH_MODE === 'test' && env.TEST_ADMIN || ADMIN_EMAIL) && u.email_verified;
+    const local = /^(localhost|127\.0\.0\.1)$/.test(new URL(request.url).hostname);   // chế độ thử chỉ chạy trên máy cá nhân, không bao giờ trên tên miền thật
+    const test = env.AUTH_MODE === 'test' && local;
+    const u = test && tok.startsWith('test:') ? JSON.parse(decodeURIComponent(tok.slice(5))) : await verifyIdToken(tok);
+    u.isAdmin = u.email === (test && env.TEST_ADMIN || ADMIN_EMAIL) && u.email_verified;
     return u;
   } catch (e) { return null; }
 }

@@ -115,13 +115,26 @@ async function usageAlert() {
 }
 
 /** Gọi máy chủ dữ liệu. Tự gắn mã đăng nhập. Lỗi → throw Error(message) có .status */
+/** Lọc HTML trong dữ liệu máy chủ trả về (đề thi, bài viết, bộ thẻ) trước khi trang dùng: lớp bảo vệ thứ hai sau bộ lọc ở máy chủ. */
+function scrub(o, d = 0) {
+  const clean = window.cleanDeep; if (!clean || o == null || typeof o !== 'object' || d > 4) return o;
+  if (Array.isArray(o)) { o.forEach((x, i) => { o[i] = scrub(x, d + 1); }); return o; }
+  for (const k of Object.keys(o)) {
+    const v = o[k];
+    if ((k === 'data' || k === 'body') && typeof v === 'string' && /^\s*[\[{]/.test(v)) { try { o[k] = JSON.stringify(clean(JSON.parse(v))); continue; } catch (e) { /* không phải JSON */ } }
+    if (k === 'body' && typeof v === 'string') { o[k] = window.cleanHtml(v); continue; }
+    if ((k === 'data' || k === 'parts' || k === 'cards') && v && typeof v === 'object') { o[k] = clean(v); continue; }
+    if (v && typeof v === 'object') o[k] = scrub(v, d + 1);
+  }
+  return o;
+}
 export async function api(path, { method = 'GET', body } = {}) {
   const h = { 'content-type': 'application/json' };
   try { const u = fb && fb.auth.currentUser; if (u) h.authorization = 'Bearer ' + await u.getIdToken(); } catch (e) {}
   const r = await fetch('/api/' + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
   let j = null; try { j = await r.json(); } catch (e) {}
   if (!r.ok) throw Object.assign(new Error((j && j.error) || ('Lỗi ' + r.status)), { status: r.status, code: r.status });
-  return j;
+  return scrub(j);
 }
 /** Gửi dữ liệu thô (ví dụ file âm thanh) kèm đăng nhập. Trả về JSON. */
 export async function apiRaw(path, blob) {

@@ -5,6 +5,7 @@
 <meta name="color-scheme" content="only light">
 <meta name="google" content="notranslate">
 <script src="assets/theme.js"></script>
+<script src="assets/sanitize.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đề của tôi – Tiếng Anh Thầy Cường</title>
 <meta name="description" content="Website dạy và học tiếng Anh miễn phí của Thầy Cường: luyện đề theo lớp, flashcards, học liệu, ôn thi vào 10, tốt nghiệp THPT, IELTS và công cụ cho giáo viên.">
@@ -119,10 +120,11 @@ function shareBox(id, title, head) {
    ${head ? '<span class="ok">✓ Đã tạo bài giao</span>' : ''}<h2>${esc(title)}</h2>
    <div class="qr"><img alt="Mã QR mở bài" src="${qr}"></div>
    <div class="code"><small>Mã bài</small><b>${id}</b></div>
-   <div class="lk"><input readonly value="${link}" onclick="this.select()" aria-label="Link bài giao"><button type="button" data-copy="${link}">Sao chép</button></div>
+   <div class="lk"><input readonly value="${link}" aria-label="Link bài giao"><button type="button" data-copy="${link}">Sao chép</button></div>
    <div class="acts"><a class="btn" href="${qr}" target="_blank" rel="noopener">Mở mã QR to</a><a class="btn red" href="ket-qua.html?giao=${id}">Xem kết quả</a></div>
    <p class="tip">Gửi link vào nhóm Zalo của lớp, hoặc chiếu mã QR để học sinh quét bằng điện thoại.</p></div>`;
 }
+document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('.lk input')) e.target.select(); });
 document.addEventListener('click', async e => { const b = e.target.closest('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); toast('Đã sao chép link. Dán vào nhóm Zalo của lớp.'); } catch (err) { showCopy('Sao chép link giao bài', b.dataset.copy); } });
 async function give(x) {
   let CL = []; try { CL = (await api('classes')).mine; } catch (e) {}

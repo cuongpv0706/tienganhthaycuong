@@ -5,6 +5,7 @@
 <meta name="color-scheme" content="only light">
 <meta name="google" content="notranslate">
 <script src="assets/theme.js"></script>
+<script src="assets/sanitize.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Làm bài – Tiếng Anh Thầy Cường</title>
 <meta name="description" content="Làm bài tiếng Anh online, chấm điểm ngay và xem lời giải chi tiết – Tiếng Anh Thầy Cường.">
@@ -236,9 +237,10 @@ html[data-theme=dark] *{scrollbar-color:#2E3B5A transparent}html[data-theme=dark
 
 <script>
 window.__boot=function(EXAM){
+if(EXAM&&EXAM.parts)EXAM=Object.assign({},EXAM,{parts:window.cleanDeep(EXAM.parts)});
 window.__replay=r=>{MARKS.length=0;Object.assign(S,{graded:true,grading:false,okMap:r.ok||null,noReview:!r.showAnswers,mode:r.mode==='luyen'?'luyen':'thi',part:0,a:r.answers||{},f:{},tried:{},shown:{},chk:{},done:false,review:false,filter:'all',cur:0,left:Math.max(0,DUR-(r.used||0)),leave:r.leaves||0,replay:true});submit();const ag=$('rAgain');if(ag)ag.style.display='none'};
 window.__answers=()=>Q.filter(q=>S.a[q.n]!=null&&S.a[q.n]!=='').map(q=>[q.n,S.a[q.n]]);
-window.__fillAnswers=parts=>{let n=0;parts.forEach((p,pi)=>p.qs.forEach((q,qi)=>{const o=Q[n++];if(o){o.ans=q[2];o.exp=q[3]||'';if(P[pi]&&P[pi].qs[qi]){P[pi].qs[qi][2]=q[2];P[pi].qs[qi][3]=q[3]}}}))};
+window.__fillAnswers=parts=>{parts=window.cleanDeep(parts);let n=0;parts.forEach((p,pi)=>p.qs.forEach((q,qi)=>{const o=Q[n++];if(o){o.ans=q[2];o.exp=q[3]||'';if(P[pi]&&P[pi].qs[qi]){P[pi].qs[qi][2]=q[2];P[pi].qs[qi][3]=q[3]}}}))};
 const P=EXAM?EXAM.parts:[
 {name:'Phần 1 · Ngữ pháp',topic:'Ngữ pháp',instr:'Choose the best answer (A, B, C or D) to complete each sentence.',passage:'',
  qs:[['The new bridge _______ by local workers last year.',['built','was built','is built','has built'],1,'"last year" → quá khứ đơn. Cây cầu được xây (bị tác động) → bị động: was/were + V3 → <b>was built</b>.'],

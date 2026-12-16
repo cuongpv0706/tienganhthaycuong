@@ -52,3 +52,10 @@ Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết q
 - Chuyển dữ liệu cũ: Quản trị → **Hệ thống** → **Bắt đầu chuyển dữ liệu** (chạy lại nhiều lần không bị trùng).
 - Giao bài: Đề của tôi → **Giao bài** → gửi link/QR. Kết quả: thẻ **Bài đã giao** → **Kết quả** (`ket-qua.html?giao=MÃ`).
 - Thi thật và bài giao được chấm trên máy chủ, học sinh không tải được đáp án khi đang làm.
+
+## Bảo mật (12/2026)
+- **Chống XSS, 3 lớp**: (1) mọi ô nhập bình thường (tên, ghi chú, bài viết, tên lớp…) được thoát ký tự (`esc`) trước khi hiện; (2) nội dung HTML của đề thi, bài viết, bộ thẻ đi qua bộ lọc danh sách cho phép, chỉ giữ thẻ định dạng cơ bản, ở máy chủ khi lưu (`server/sanitize.js`) và ở trình duyệt khi đọc (`assets/sanitize.js`); (3) Content-Security-Policy riêng cho từng trang chỉ cho chạy script có chữ ký SHA-256, nên script lạ chèn vào trang không chạy được.
+- **Chống clickjacking**: mọi trang gửi `X-Frame-Options: DENY` và `frame-ancestors 'none'`. Ngoại lệ duy nhất là `lam-bai.html`, chỉ cho chính web này nhúng (khung xem trước đề trong trang Soạn đề). Web khác vẫn không nhúng được.
+- **File `_headers` do máy sinh ra**, đừng sửa tay. Sau khi đổi bất kỳ trang nào có `<script>` trực tiếp, chạy lại `python3 tools/csp.py` (thư mục dự án). Nếu quên, trang đó sẽ mất chữ ký script và không chạy.
+- Nếu thêm dịch vụ bên ngoài mới (CDN, nhúng video…), thêm địa chỉ vào danh sách trong `csp.py` rồi chạy lại.
+- Chế độ đăng nhập thử (`AUTH_MODE=test`) chỉ hoạt động khi địa chỉ là localhost, không bao giờ trên tên miền thật.

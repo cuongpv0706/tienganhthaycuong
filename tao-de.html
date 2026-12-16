@@ -5,6 +5,7 @@
 <meta name="color-scheme" content="only light">
 <meta name="google" content="notranslate">
 <script src="assets/theme.js"></script>
+<script src="assets/sanitize.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tạo đề – Tiếng Anh Thầy Cường</title>
 <meta name="description" content="Website dạy và học tiếng Anh miễn phí của Thầy Cường: luyện đề theo lớp, flashcards, học liệu, ôn thi vào 10, tốt nghiệp THPT, IELTS và công cụ cho giáo viên.">
@@ -25,7 +26,7 @@
 <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><h1 class="h1" id="h1">Tạo đề</h1><span class="tag navy" style="border-radius:99px;padding:4px 12px">Dành cho giáo viên</span></div>
 <p class="muted" style="margin:8px 0 22px;font-size:16px" id="sub">Soạn trực tiếp trên web theo 12 dạng bài phổ thông và các dạng IELTS Reading, Writing, hoặc tải file Word lên để web tự nhận diện. Kiểm tra lại rồi xuất bản.</p></div>
 <div class="wrap" style="padding-bottom:72px"><div class="card" id="gate"><p class="muted">Đang kiểm tra tài khoản…</p></div><div id="content" class="hide">
-<form class="card" id="meta" style="gap:12px;margin-bottom:16px" onsubmit="return false">
+<form class="card" id="meta" style="gap:12px;margin-bottom:16px">
  <div class="grid" style="grid-template-columns:2fr 1fr 1fr 1.2fr;gap:12px">
   <label class="field">Tên đề<input name="title" required placeholder="Ví dụ: Đề thi thử vào 10 – số 01"></label>
   <label class="field">Lớp<select name="lop" id="lop"></select></label>
@@ -91,6 +92,7 @@ import { docxExam } from './assets/exam-docx.js';
 import { openAiGen } from './assets/ai-gen.js';
 import { download } from './assets/docx-write.js';
 const $ = id => document.getElementById(id), M = $('meta');
+M.addEventListener('submit', e => e.preventDefault());
 const P = new URLSearchParams(location.search);
 let pub = P.get('pub'), id = P.get('id'), mode = 'build', B = null, dirty = false, col = '', isAdmin = false, status = 'draft', saving = false;
 window.__toast = m => toast(m);
