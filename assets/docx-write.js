@@ -24,7 +24,7 @@ export function html(h) {
 function runXml(r, base) {
   if (r.br) return '<w:r><w:br/></w:r>';
   if (r.tab) return '<w:r><w:tab/></w:r>';
-  const pr = [(r.b || base.bold) && '<w:b/>', r.i && '<w:i/>', r.u && '<w:u w:val="single"/>', r.color && `<w:color w:val="${r.color}"/>`, (r.size || base.size) && `<w:sz w:val="${2 * (r.size || base.size)}"/>`].filter(Boolean).join('');
+  const pr = [(r.b || base.bold) && '<w:b/>', r.i && '<w:i/>', r.u && '<w:u w:val="single"/>', r.hl && '<w:highlight w:val="yellow"/>', r.color && `<w:color w:val="${r.color}"/>`, (r.size || base.size) && `<w:sz w:val="${2 * (r.size || base.size)}"/>`].filter(Boolean).join('');
   return String(r.t).split('\t').map((part, k) => (k ? '<w:r><w:tab/></w:r>' : '') + (part ? `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ''}<w:t xml:space="preserve">${xe(part)}</w:t></w:r>` : '')).join('');
 }
 function pXml(b) {

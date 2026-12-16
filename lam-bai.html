@@ -539,7 +539,7 @@ document.addEventListener('click', async e => {
   const x = window.__examData; if (!x || !x.parts || !x.parts.length) return window.__protectToast && window.__protectToast('Chưa có đề để tải.');
   const old = b.textContent; b.disabled = true; b.textContent = 'Đang tạo file Word…';
   try {
-    const { docxExam } = await import('./assets/exam-docx.js?v=20261216b'), withKey = b.dataset.dl === 'key', title = String(x.title || 'De thi').trim();
+    const { docxExam } = await import('./assets/exam-docx.js?v=20261216c'), withKey = b.dataset.dl === 'key', title = String(x.title || 'De thi').trim();
     const blob = docxExam(x.parts, { title, minutes: x.minutes, key: withKey });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = title.replace(/[^\p{L}\p{N} _.-]+/gu, ' ').replace(/\s+/g, ' ').trim() + (withKey ? ' - có đáp án' : ' - đề thi') + '.docx';
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);

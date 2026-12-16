@@ -25,15 +25,15 @@ function blocksOf(h, { indent = 0 } = {}) {
   flush();
   return out;
 }
-function optionBlocks(opts, labels) {
-  const lab = k => ({ t: (labels ? labels[k] : L[k]) + '. ', b: true }), len = Math.max(0, ...opts.map(o => plain(o).length));
-  if (len <= 22 && opts.length <= 4) return [{ p: opts.flatMap((o, k) => [...(k ? [{ t: '\t' }] : []), lab(k), ...html(img2txt(o))]), tabs: [1, 2, 3].map(k => Math.round(BODY / 4 * k) + 284), indent: 284, after: 40 }];
-  return opts.map((o, k) => ({ p: [lab(k), ...html(img2txt(o))], indent: 284, after: 30, align: 'both' }));
+function optionBlocks(opts, labels, hi) {
+  const H = k => hi && hi.includes(k), lab = k => ({ t: (labels ? labels[k] : L[k]) + '. ', b: true, hl: H(k) }), len = Math.max(0, ...opts.map(o => plain(o).length));
+  if (len <= 22 && opts.length <= 4) return [{ p: opts.flatMap((o, k) => [...(k ? [{ t: '\t' }] : []), lab(k), ...html(img2txt(o)).map(r => H(k) ? { ...r, hl: true, b: true } : r)]), tabs: [1, 2, 3].map(k => Math.round(BODY / 4 * k) + 284), indent: 284, after: 40 }];
+  return opts.map((o, k) => ({ p: [lab(k), ...html(img2txt(o)).map(r => H(k) ? { ...r, hl: true, b: true } : r)], indent: 284, after: 30, align: 'both' }));
 }
 
 /** parts (định dạng đề của web) → Blob .docx. head.key === false: chỉ đề thi; còn lại: kèm trang đáp án và lời giải. */
 export function docxExam(parts, head = {}) {
-  const B = [], key = [];
+  const B = [], key = [], hiOf = a => head.key === false ? null : Array.isArray(a) ? a : a == null ? [] : [a];
   if (head.school) head.school.split('\n').filter(Boolean).forEach(l => B.push({ p: [{ t: l, b: true }], align: 'center', after: 0 }));
   B.push({ p: [{ t: head.title || 'ĐỀ KIỂM TRA', b: true, size: 14 }], align: 'center', after: 0 });
   if (head.minutes) B.push({ p: [{ t: `Thời gian làm bài: ${head.minutes} phút`, i: true }], align: 'center', after: 120 });
@@ -47,7 +47,7 @@ export function docxExam(parts, head = {}) {
     if (p.instr) B.push({ p: [{ t: plain(p.instr), b: true, i: true }], before: ie ? 0 : 160, after: 80, keep: true, align: 'both' });
     if (p.passage) B.push(...blocksOf(p.passage));
     if (p.box) B.push(...blocksOf(p.box, { indent: 284 }));
-    p.qs.forEach(q => {
+    const one = q => {
       n++;
       const [text, opts, ans, , meta0] = q, meta = meta0 || {}, txt = plain(text).trim(), gap = /^\(\d+\)$/.test(txt), F3 = opts.length === 3 && /^(TRUE|YES)$/.test(String(opts[0]).trim());
       const label = ie ? `${n}  ` : `Question ${n}. `;
@@ -55,7 +55,7 @@ export function docxExam(parts, head = {}) {
         if (meta.pair) return;
         const k = +meta.multi || 2; n += k - 1;
         B.push({ p: [{ t: `Questions ${n - k + 1}–${n}. `, b: true }, ...html(img2txt(text))], keep: true, before: 60, after: 20 });
-        B.push(...optionBlocks(opts));
+        B.push(...optionBlocks(opts, undefined, hiOf(ans)));
         key.push([`${n - k + 1}–${n}`, (Array.isArray(ans) ? ans : []).map(i => L[i]).join(', ')]);
         return;
       }
@@ -71,8 +71,15 @@ export function docxExam(parts, head = {}) {
       const lines = gap ? [''] : img2txt(text).split(/<br\s*\/?>/i);
       B.push({ p: [{ t: label, b: true }, ...html(lines[0])], keep: true, before: 60, after: 20 });
       lines.slice(1).forEach(l => B.push({ p: html(l), keep: true, indent: 284, after: 20 }));
-      B.push(...optionBlocks(opts));
+      B.push(...optionBlocks(opts, undefined, hiOf(ans)));
       key.push([n, ans == null ? '' : L[ans] || '']);
+    };
+    p.qs.forEach(q => {
+      const start = n + 1, at = B.length; one(q);
+      if (head.key === false) return;
+      const ls = String(q[3] || '').split(/<br\s*\/?>/i).filter(x => plain(x).trim());
+      B.push({ p: [{ t: 'Đáp án: ', b: true, color: 'C00000' }, { t: key[key.length - 1] ? String(key[key.length - 1][1] || '(chưa có)') : '', b: true, hl: true }], indent: 284, before: 30, after: ls.length ? 10 : 60, keep: !!ls.length });
+      if (ls.length) { B.push({ p: [{ t: 'Lời giải: ', b: true, color: '12357F' }, ...html(ls[0])], indent: 284, after: ls.length > 1 ? 0 : 60, align: 'left' }); ls.slice(1).forEach((x, i) => B.push({ p: html(x), indent: 284, after: i === ls.length - 2 ? 60 : 0, align: 'left' })); }
     });
   });
   B.push({ p: [{ t: '------------ HẾT ------------', b: true }], align: 'center', before: 240 });
@@ -82,9 +89,6 @@ export function docxExam(parts, head = {}) {
     const cols = 4, rows = Math.ceil(key.length / cols), tb = [];
     for (let r = 0; r < rows; r++) { const row = []; for (let c = 0; c < cols; c++) { const k = key[c * rows + r]; row.push(k ? `${k[0]}. ${k[1] || '(chưa có)'}` : ''); } tb.push(row); }
     if (tb.length) B.push({ table: tb, widths: Array(cols).fill(Math.floor(BODY / cols)), size: 11 });
-    const exps = []; let m = 0;
-    parts.forEach(p => p.qs.forEach(q => { m++; const ls = String(q[3] || '').split(/<br\s*\/?>/i).filter(x => plain(x).trim()); if (ls.length) exps.push([m, ls]); }));
-    if (exps.length) { B.push({ p: [{ t: 'LỜI GIẢI', b: true }], before: 240, after: 80 }); exps.forEach(([k, ls]) => { B.push({ p: [{ t: `Câu ${k}: `, b: true }, ...html(ls[0])], after: ls.length > 1 ? 0 : 40, align: 'left' }); ls.slice(1).forEach((x, i) => B.push({ p: html(x), after: i === ls.length - 2 ? 80 : 0, align: 'left' })); }); }
   }
   return buildDocx(B);
 }
