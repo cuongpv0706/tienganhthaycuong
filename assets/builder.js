@@ -167,6 +167,7 @@ export function clean(html, block = false) {
 const plain = h => new DOMParser().parseFromString('<div>' + (h || '') + '</div>', 'text/html').body.textContent;
 // Lời giải: ô nhập là văn bản thường, xuống dòng = <br>, **chữ** = in đậm (giữ nguyên cách trình bày khi lưu và mở lại)
 const expIn = h => plain(String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>\s*<p[^>]*>/gi, '\n\n').replace(/<\/?(?:b|strong)>/gi, '**'));
+const rtText = el => { let o = ''; const w = (n, top) => { for (const c of n.childNodes) { if (c.nodeType === 3) o += c.textContent; else if (c.nodeType === 1) { const t = c.tagName; if (t === 'BR') o += '\n'; else if (t === 'B' || t === 'STRONG' || /bold|[7-9]00/.test(c.style && c.style.fontWeight)) { o += '**'; w(c); o += '**'; } else if (t === 'DIV' || t === 'P') { if (o && !o.endsWith('\n')) o += '\n'; w(c); } else w(c); } } }; w(el); return o.replace(/\u00a0/g, ' ').replace(/\*\*\*\*/g, '').replace(/\n+$/, ''); };
 const expOut = t => esc(t || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\r?\n/g, '<br>');
 
 /* ---------- chuyển dữ liệu đề cũ (parts) → trạng thái trình soạn ---------- */
@@ -361,7 +362,7 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
     if (k === 'write' || k === 'blank-write' || k === 'boxwrite') body += `${k === 'blank-write' ? `<div class="faint">Chỗ trống <b>(${num})</b> trong đoạn văn</div>` : ''}<label class="bd-ans">Đáp án đúng <small class="faint">(nhiều cách viết đúng: mỗi cách một dòng; chữ trong ngoặc như (that) là có hay không đều đúng)</small><textarea data-f="answers" rows="2" placeholder="${k === 'blank-write' ? 'which' : "We haven't decorated this room for five years."}">${esc(q.answers.join('\n'))}</textarea></label>`;
     const missing = k === 'essay' ? false : k === 'multi' ? (q.multi || []).length !== (+p.pick || 2) : (k === 'write' || k === 'blank-write' || k === 'boxwrite') ? !q.answers.filter(Boolean).length : q.ans == null;
     return `<div class="bd-q ${missing ? 'miss' : ''}" data-qi="${qi}"><div class="bd-qh"><b>Câu ${num}${k === 'multi' ? '–' + (num + (+p.pick || 2) - 1) : ''}</b>${missing ? '<span class="tag red">Chưa có đáp án</span>' : ''}${k === 'essay' ? '<span class="tag sun">Bài viết</span>' : ''}<span class="sp"></span><button type="button" data-qup title="Lên">${ICON.up}</button><button type="button" data-qdown title="Xuống">${ICON.down}</button><button type="button" data-qdup title="Nhân bản">${ICON.dup}</button><button type="button" data-qdel title="Xóa câu">${ICON.del}</button></div>${body}
-      <details class="bd-exp" ${q.exp ? 'open' : ''}><summary>Lời giải (không bắt buộc)</summary><textarea data-f="exp" rows="${Math.min(16, Math.max(2, String(q.exp || '').split('\n').length + 1))}" placeholder="Giải thích vì sao chọn đáp án này. Xuống dòng = xuống dòng khi học sinh xem; **chữ** = in đậm.">${esc(plain(q.exp))}</textarea></details></div>`;
+      <details class="bd-exp" ${q.exp ? 'open' : ''}><summary>Lời giải (không bắt buộc)</summary><div class="bd-tb"><button type="button" data-xb title="In đậm (Ctrl+B)"><b>B</b></button></div><div class="rt exp" contenteditable="true" data-f="exp" data-ph="Giải thích vì sao chọn đáp án này. Enter = xuống dòng khi học sinh xem. Bôi đen chữ rồi bấm B để in đậm.">${expOut(q.exp)}</div></details></div>`;
   }
   // danh sách lựa chọn (headings, người, đuôi câu, từ) và khung tóm tắt / ghi chú / bảng / sơ đồ có chỗ trống
   function boxEditor(p, t) {
@@ -448,6 +449,7 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
     if (ds.addpart != null) { root.querySelector('.bd-pickwrap').classList.remove('hide'); root.querySelector('.bd-pickwrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (ds.cancelpick != null) { root.querySelector('.bd-pickwrap').classList.add('hide'); return; }
     if (ds.newtype) { const np = newPart(ds.newtype), last = state[state.length - 1]; if (last && ['ir', 'il'].includes(T[ds.newtype].group) && T[last.type].group === T[ds.newtype].group) np.same = true; state.push(np); cur = state.length - 1; render(); fire(); return; }
+    if (ds.xb != null) { const ed = b.closest('details').querySelector('.rt.exp'); ed.focus(); document.execCommand('bold'); ed.dispatchEvent(new Event('input', { bubbles: true })); return; }
     if (ds.cmd) {
       const ed = (b.closest('.bd-ed') && b.closest('.bd-ed').querySelector('.rt.ed')) || root.querySelector('.passage'); if (document.activeElement !== ed && !ed.contains(document.getSelection().anchorNode)) ed.focus();
       if (ds.cmd === 'blank') {
@@ -514,7 +516,7 @@ export function mount(root, init, { onChange, uploadAudio } = {}) {
     else if (f === 'items') q.text = el.value;
     else if (f === 'kw') q.kw = el.value.trim().toUpperCase();
     else if (f === 'stem') q.stem = el.value;
-    else if (f === 'exp') q.exp = el.value;
+    else if (f === 'exp') q.exp = rtText(el);
     else if (f === 'answers') { q.answers = el.value.split('\n').map(x => x.trim()).filter(Boolean); qEl.classList.toggle('miss', !q.answers.length); }
     fire();
   });
