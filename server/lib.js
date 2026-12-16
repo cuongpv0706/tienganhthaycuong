@@ -51,6 +51,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS my_exams_owner ON my_exams(owner)`,
   `CREATE TABLE IF NOT EXISTS words(id TEXT PRIMARY KEY, owner TEXT, term TEXT, ipa TEXT, mean TEXT, src TEXT, created_at INTEGER)`,
   `CREATE INDEX IF NOT EXISTS words_owner ON words(owner)`,
+  `CREATE TABLE IF NOT EXISTS my_decks(id TEXT PRIMARY KEY, owner TEXT, name TEXT, cards TEXT, count INTEGER, created_at INTEGER, updated_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS my_decks_owner ON my_decks(owner)`,
   `CREATE TABLE IF NOT EXISTS assignments(id TEXT PRIMARY KEY, owner TEXT, owner_name TEXT, exam_id TEXT, title TEXT, class_name TEXT, opens_at INTEGER, closes_at INTEGER, attempts INTEGER, show_answers INTEGER, minutes INTEGER, count INTEGER, data TEXT, closed INTEGER DEFAULT 0, created_at INTEGER)`,
   `CREATE INDEX IF NOT EXISTS assign_owner ON assignments(owner)`,
   `CREATE TABLE IF NOT EXISTS results(id TEXT PRIMARY KEY, uid TEXT, name TEXT, email TEXT, school TEXT, grade TEXT, src TEXT, ref TEXT, title TEXT, lop TEXT, mode TEXT, right_n INTEGER, total INTEGER, score REAL, used INTEGER, leaves INTEGER, answers TEXT, created_at INTEGER)`,

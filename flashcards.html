@@ -43,24 +43,66 @@ const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 
 
 import * as SRS from './assets/srs.js';
 import { api as apiS } from './assets/app.js';
+import { save as dbSave, remove as dbRemove } from './assets/db.js';
 const lop = param('lop') || '9';
 document.getElementById('crumbLv').textContent = D.LEVELS[lop] || '';
 document.getElementById('h1').textContent = 'Flashcards ' + (D.LEVELS[lop] || '');
 const MINE = param('bo') === 'mine';
-document.getElementById('lv').innerHTML = `<a class="chip ${MINE ? 'on' : ''}" href="?bo=mine">Từ vựng của tôi</a>` + ['6','7','8','9','10','11','12','vao10','thpt','ielts','bqt','cdt'].map(k => `<a class="chip ${k === lop && !MINE ? 'on' : ''}" href="?lop=${k}">${D.LEVELS[k]}</a>`).join('');
+document.getElementById('lv').innerHTML = `<a class="chip ${MINE ? 'on' : ''}" href="?bo=mine">Bộ thẻ của tôi</a>` + ['6','7','8','9','10','11','12','vao10','thpt','ielts','bqt','cdt'].map(k => `<a class="chip ${k === lop && !MINE ? 'on' : ''}" href="?lop=${k}">${D.LEVELS[k]}</a>`).join('');
 const box = document.getElementById('fc'), decks = MINE ? [] : await load('decks', { lop });
-/* Bộ thẻ riêng: các từ em đã bấm "Thêm vào Flashcard" khi luyện đề */
-let mineDeck = null;
+/* Bộ thẻ của tôi: giống bộ thẻ của quản trị (từ | phiên âm | từ loại | nghĩa | ví dụ), mỗi em tạo được nhiều bộ */
+const MD = param('d');
+let mineDeck = null, hubUser = null;
+const parseCards = t => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const c = (l.includes('\t') ? l.split('\t') : l.split('|')).map(x => x.trim()); return c.length >= 2 && c[0] ? { w: c[0], ipa: c[1] || '', pos: c[2] || '', vi: c[3] || (c.length === 2 ? c[1] : ''), ex: c[4] || '' } : null; });
+const cardLine = c => [c.w, c.ipa, c.pos, c.vi, c.ex].join(' | ').replace(/( \| )+$/, '');
+async function savedCards(uid) {
+  const seen = new Set(), ws = (await list(`users/${uid}/words`, {}, { fresh: true })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  return ws.filter(w => { const k = String(w.term || '').trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; }).map(w => ({ w: w.term, ipa: w.ipa || '', pos: '', vi: w.mean || '(chưa có nghĩa)', ex: w.from ? 'Từ đề: ' + w.from : '' }));
+}
+async function mineHub() {
+  const uid = hubUser.uid; let sv = [], ds = [];
+  try { sv = await savedCards(uid); ds = await list(`users/${uid}/decks`, {}, { fresh: true }); } catch (e) { box.innerHTML = FAIL; return; }
+  const row = (name, n, id, own) => `<div class="row"><b style="flex:1 1 220px;color:var(--navy)">${esc(name)}</b><span class="muted" style="flex:0 0 80px">${n} thẻ</span><a class="btn primary" href="?bo=mine&d=${id}">Học</a>${own ? `<button class="btn" type="button" data-m="edit" data-id="${id}">Sửa</button><button class="btn" type="button" data-m="del" data-id="${id}" data-name="${esc(name)}">Xóa</button>` : ''}</div>`;
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px"><span style="color:var(--mute)">Bộ thẻ riêng của em. Em tự tạo, tự sửa và ôn theo lịch như các bộ thẻ của thầy.</span><button class="btn primary" type="button" data-m="new">＋ Tạo bộ thẻ mới</button></div>
+  <div class="list">${row('Từ đã lưu khi luyện đề', sv.length, 'saved', false)}${ds.map(d => row(d.name, d.count, d.id, true)).join('')}</div>
+  ${ds.length ? '' : '<p class="muted" style="margin-top:14px">Em chưa có bộ thẻ riêng nào. Bấm “＋ Tạo bộ thẻ mới” để tạo, hoặc bôi đen từ khi <a href="luyen-de.html">Luyện tập</a> để lưu vào “Từ đã lưu khi luyện đề”.</p>'}`;
+  box.onclick = async e => {
+    const bt = e.target.closest('[data-m]'); if (!bt) return; const m = bt.dataset.m;
+    if (m === 'new') return mineEdit(null, sv);
+    if (m === 'edit') { try { return mineEdit(await getItem('users/' + uid + '/decks', bt.dataset.id), sv); } catch (er) { return toast('Chưa mở được bộ thẻ.', true); } }
+    if (m === 'del') { if (!(await ask('Xóa bộ thẻ “' + bt.dataset.name + '”?', { message: 'Xóa rồi không khôi phục được.', danger: true, ok: 'Xóa bộ thẻ' }))) return; try { await dbRemove(`users/${uid}/decks`, bt.dataset.id); toast('Đã xóa bộ thẻ.'); mineHub(); } catch (er) { toast('Chưa xóa được. Em thử lại nhé.', true); } }
+  };
+}
+function mineEdit(d, sv) {
+  const uid = hubUser.uid;
+  box.innerHTML = `<form class="card" id="deckF" style="gap:14px"><b style="font-size:18px;color:var(--navy)">${d ? 'Sửa bộ thẻ' : 'Tạo bộ thẻ mới'}</b>
+  <label class="field"><span>Tên bộ thẻ</span><input name="name" required maxlength="100" value="${esc(d ? d.name : '')}" placeholder="Ví dụ: Từ khó Unit 1"></label>
+  <label class="field"><span>Các thẻ</span><textarea name="cards" rows="14" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px" placeholder="community | /kəˈmjuːnəti/ | n | cộng đồng | Our community has a big festival.">${esc(d ? (d.cards || []).map(cardLine).join('\n') : '')}</textarea>
+  <small class="faint">Mỗi dòng một thẻ: <b>từ | phiên âm | từ loại | nghĩa | câu ví dụ</b>. Chỉ bắt buộc từ và nghĩa, ví dụ: <code>preserve | | v | bảo tồn</code>. Có thể dán từ Excel (mỗi cột cách nhau bằng Tab).</small></label>
+  <p class="faint" id="cnt"></p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" type="submit">Lưu bộ thẻ</button><button class="btn" type="button" data-m="fromsaved" ${sv.length ? '' : 'disabled'}>＋ Lấy từ đã lưu khi luyện đề (${sv.length})</button><button class="btn" type="button" data-m="back">Hủy</button></div></form>`;
+  const f = document.getElementById('deckF'), up = () => { const n = parseCards(f.cards.value), bad = n.filter(v => !v).length; document.getElementById('cnt').innerHTML = `${n.length - bad} thẻ hợp lệ${bad ? ` · <span style="color:var(--red)">${bad} dòng thiếu nghĩa (cần ít nhất "từ | nghĩa")</span>` : ''}`; }; up();
+  f.cards.addEventListener('input', up);
+  f.addEventListener('click', e => { const m = e.target.closest('[data-m]')?.dataset.m; if (m === 'back') mineHub(); if (m === 'fromsaved') { const have = new Set(parseCards(f.cards.value).filter(Boolean).map(c => c.w.toLowerCase())); const add = sv.filter(c => !have.has(c.w.toLowerCase())).map(cardLine); f.cards.value = (f.cards.value.trim() ? f.cards.value.trim() + '\n' : '') + add.join('\n'); up(); toast(add.length ? 'Đã thêm ' + add.length + ' từ.' : 'Các từ đã lưu đều có trong bộ thẻ rồi.'); } });
+  f.addEventListener('submit', async e => { e.preventDefault(); const cs = parseCards(f.cards.value).filter(Boolean); if (!cs.length) return toast('Bộ thẻ chưa có thẻ nào. Mỗi dòng cần ít nhất "từ | nghĩa".', true);
+    const go = f.querySelector('[type=submit]'); go.disabled = true; go.textContent = 'Đang lưu…';
+    try { await dbSave(`users/${uid}/decks`, d ? d.id : null, { name: f.name.value.trim(), cards: cs }); toast('Đã lưu bộ thẻ.'); mineHub(); } catch (er) { toast(er.message || 'Chưa lưu được.', true); go.disabled = false; go.textContent = 'Lưu bộ thẻ'; } });
+}
 if (MINE) {
-  document.getElementById('crumbLv').textContent = 'Từ vựng của tôi'; document.getElementById('h1').textContent = 'Từ vựng của tôi';
+  document.getElementById('crumbLv').textContent = 'Bộ thẻ của tôi'; document.getElementById('h1').textContent = 'Bộ thẻ của tôi';
   const us = await Promise.race([new Promise(r => { let done = false; onUser(s => { if (!done) { done = true; r(s); } }); }), new Promise(r => setTimeout(() => r({ user: null, slow: true }), 7000))]);
+  hubUser = us.user;
   if (!us.user) mineDeck = { need: us.slow ? 'slow' : 'login' };
-  else { try { const seen = new Set(), ws = (await list(`users/${us.user.uid}/words`, {}, { fresh: true })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-      mineDeck = { id: 'mine', name: 'Từ vựng của tôi', cards: ws.filter(w => { const k = String(w.term || '').trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; }).map(w => ({ w: w.term, ipa: w.ipa || '', vi: w.mean || '(chưa có nghĩa)', ex: w.from ? 'Từ đề: ' + w.from : '' })) }; }
-    catch (e) { mineDeck = { need: 'fail' }; } }
+  else if (!MD) mineDeck = { hub: true };
+  else { try {
+      if (MD === 'saved') mineDeck = { id: 'mine', name: 'Từ đã lưu khi luyện đề', cards: await savedCards(us.user.uid) };
+      else { const x = await getItem(`users/${us.user.uid}/decks`, MD); mineDeck = x ? { id: 'my:' + MD, name: x.name, cards: x.cards || [] } : { need: 'fail' }; }
+      document.getElementById('h1').textContent = mineDeck.name || 'Bộ thẻ của tôi'; document.getElementById('sub').innerHTML = '<a href="?bo=mine" style="color:var(--navy);font-weight:700">← Bộ thẻ của tôi</a>';
+    } catch (e) { mineDeck = { need: 'fail' }; } }
 }
 document.addEventListener('click', e => { if (e.target.closest('#mineLogin')) askLogin(); });
-if (MINE && !(mineDeck.cards && mineDeck.cards.length)) box.innerHTML = mineDeck.need === 'login' ? '<div class="list"><div class="empty-st"><i class="ic i-lock"></i><b>Em đăng nhập để xem từ vựng của mình</b><p>Từ em lưu khi luyện đề được ghi vào tài khoản Google của em.</p><button class="btn primary" type="button" id="mineLogin">Đăng nhập Google</button></div></div>' : mineDeck.need ? FAIL : '<div class="list"><div class="empty-st"><i class="ic i-book-open"></i><b>Em chưa lưu từ nào</b><p>Khi <b>Luyện tập</b> một đề, bôi đen từ chưa biết, khung dịch nghĩa hiện ra, rồi bấm <b>＋ Thêm vào Flashcard</b>. Từ sẽ xuất hiện ở đây để em ôn lại.</p><a class="btn primary" href="luyen-de.html">Đi luyện đề</a></div></div>';
+if (MINE && mineDeck.hub) mineHub();
+else if (MINE && !(mineDeck.cards && mineDeck.cards.length)) box.innerHTML = mineDeck.need === 'login' ? '<div class="list"><div class="empty-st"><i class="ic i-lock"></i><b>Em đăng nhập để xem bộ thẻ của mình</b><p>Bộ thẻ em tạo và từ em lưu khi luyện đề được ghi vào tài khoản Google của em.</p><button class="btn primary" type="button" id="mineLogin">Đăng nhập Google</button></div></div>' : mineDeck.need ? FAIL : '<div class="list"><div class="empty-st"><i class="ic i-book-open"></i><b>Bộ thẻ này chưa có từ nào</b><p>Khi <b>Luyện tập</b> một đề, bôi đen từ chưa biết rồi bấm <b>＋ Thêm vào Flashcard</b>. Em cũng có thể tự tạo bộ thẻ riêng.</p><a class="btn primary" href="?bo=mine">← Bộ thẻ của tôi</a></div></div>';
 else if (!MINE && decks === null) box.innerHTML = FAIL;
 else if (!MINE && !decks.length) box.innerHTML = '<div class="list"><div class="empty-st"><i class="ic i-book-open"></i><b>Bộ thẻ đang được soạn</b><p>Thầy đang chuẩn bị bộ thẻ cho mục này. Em xem thử các bộ thẻ khác ở bên phải nhé.</p></div></div>';
 else {

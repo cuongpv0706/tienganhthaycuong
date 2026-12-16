@@ -10,7 +10,7 @@ export const sortItems = a => a.sort((x, y) => (x.order ?? 999) - (y.order ?? 99
 
 const PUB = { news: 'news', docs: 'doc', exams: 'exam', decks: 'deck' };
 /** đường dẫn kiểu cũ "users/<uid>/exams" → loại dữ liệu riêng */
-const mine = col => { const m = String(col).match(/^users\/[^/]+\/(exams|words|results)$/); return m && m[1]; };
+const mine = col => { const m = String(col).match(/^users\/[^/]+\/(exams|words|results|decks)$/); return m && m[1]; };
 const fix = x => { if (x && x.kind === 'deck') { x.name = x.title; if (x.cards) x.count = x.cards.length; } if (x && Array.isArray(x.data)) x.data = JSON.stringify(x.data); return x; };
 
 /** Danh sách. where: { lop } ; fresh: bỏ qua bộ nhớ tạm (quản trị: kèm cả bản nháp) */
@@ -29,6 +29,7 @@ export async function getOne(col, id, opts = {}) {
   const my = mine(col);
   try {
     if (my === 'exams') return await api('my/exams/' + encodeURIComponent(id));
+    if (my === 'decks') return await api('my/decks/' + encodeURIComponent(id));
     return fix(await api('item/' + encodeURIComponent(id) + (opts.mode ? '?mode=' + opts.mode : '')));
   } catch (e) { if (e.status === 404) return null; throw e; }
 }
@@ -37,6 +38,7 @@ export async function save(col, id, data) {
   clearCache();
   const my = mine(col);
   if (my === 'exams') return (await api('my/exams' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: { data } })).id;
+  if (my === 'decks') return (await api('my/decks' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: data })).id;
   if (my === 'words') { if (id) { await api('my/words/' + id, { method: 'PUT', body: data }); return id; } return (await api('my/words', { method: 'POST', body: data })).id; }
   const kind = PUB[col]; if (!kind) throw new Error('Không rõ loại dữ liệu: ' + col);
   const d = { ...data };

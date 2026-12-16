@@ -75,7 +75,7 @@ export async function onRequest(ctx) {
         return json({ ok: true, profile: await profile() });
       }
       if (M === 'DELETE') {   // xóa tài khoản và toàn bộ dữ liệu cá nhân
-        await D.batch(['DELETE FROM results WHERE uid=?', 'DELETE FROM words WHERE owner=?', 'DELETE FROM my_exams WHERE owner=?', 'DELETE FROM class_members WHERE uid=?', 'DELETE FROM srs WHERE uid=?', 'DELETE FROM class_members WHERE class_id IN (SELECT id FROM classes WHERE owner=?)', 'DELETE FROM classes WHERE owner=?', 'DELETE FROM users WHERE uid=?'].map(q => D.prepare(q).bind(me.uid)));
+        await D.batch(['DELETE FROM results WHERE uid=?', 'DELETE FROM words WHERE owner=?', 'DELETE FROM my_decks WHERE owner=?', 'DELETE FROM my_exams WHERE owner=?', 'DELETE FROM class_members WHERE uid=?', 'DELETE FROM srs WHERE uid=?', 'DELETE FROM class_members WHERE class_id IN (SELECT id FROM classes WHERE owner=?)', 'DELETE FROM classes WHERE owner=?', 'DELETE FROM users WHERE uid=?'].map(q => D.prepare(q).bind(me.uid)));
         return json({ ok: true });
       }
     }
@@ -158,6 +158,20 @@ export async function onRequest(ctx) {
           ok: Object.fromEntries(Object.entries(g.detail).map(([k, v]) => [k, v.ok])), data: show ? parts : strip(parts) });
       }
       if (b === 'results' && M === 'GET') { const { results } = await D.prepare('SELECT id,src,ref,title,lop,mode,right_n,total,score,used,leaves,created_at FROM results WHERE uid=? ORDER BY created_at DESC LIMIT 300').bind(me.uid).all(); return json({ items: results.map(r => ({ id: r.id, src: r.src, examId: r.ref, title: r.title, lop: r.lop, mode: r.mode, right: r.right_n, total: r.total, score: r.score, used: r.used, leaves: r.leaves, createdAt: r.created_at })) }); }
+      if (b === 'decks') {   // bộ thẻ riêng của học sinh (giống bộ thẻ của quản trị: từ | phiên âm | từ loại | nghĩa | ví dụ)
+        need();
+        const cards = arr => (Array.isArray(arr) ? arr : []).slice(0, 500).map(x => ({ w: clip(x && x.w, 100) || '', ipa: clip(x && x.ipa, 100) || '', pos: clip(x && x.pos, 30) || '', vi: clip(x && x.vi, 300) || '', ex: clip(x && x.ex, 300) || '' })).filter(x => x.w.trim() && x.vi.trim());
+        if (M === 'GET' && !c) { const { results } = await D.prepare('SELECT id,name,count,created_at,updated_at FROM my_decks WHERE owner=? ORDER BY updated_at DESC LIMIT 100').bind(me.uid).all(); return json({ items: results.map(r => ({ id: r.id, name: r.name, count: r.count, createdAt: r.created_at, updatedAt: r.updated_at })) }); }
+        if (M === 'GET' && c) { const r = await D.prepare('SELECT * FROM my_decks WHERE id=? AND owner=?').bind(c, me.uid).first(); return r ? json({ id: r.id, name: r.name, cards: parse(r.cards, []), count: r.count }) : err(404, 'Không tìm thấy bộ thẻ'); }
+        const t = now();
+        if (M === 'POST' || (M === 'PUT' && c)) {
+          const cs = cards(body.cards), name = (clip(body.name, 100) || '').trim() || 'Bộ thẻ của tôi';
+          if (!cs.length) return err(400, 'Bộ thẻ chưa có thẻ nào (mỗi thẻ cần từ và nghĩa)');
+          if (M === 'POST') { const n = (await D.prepare('SELECT COUNT(*) AS n FROM my_decks WHERE owner=?').bind(me.uid).first()).n; if (n >= 30) return err(400, 'Mỗi em tạo tối đa 30 bộ thẻ. Hãy xóa bớt bộ cũ.'); const id = 'd' + uid8(); await D.prepare('INSERT INTO my_decks(id,owner,name,cards,count,created_at,updated_at) VALUES(?,?,?,?,?,?,?)').bind(id, me.uid, name, JSON.stringify(cs), cs.length, t, t).run(); return json({ id }); }
+          const r = await D.prepare('UPDATE my_decks SET name=?,cards=?,count=?,updated_at=? WHERE id=? AND owner=?').bind(name, JSON.stringify(cs), cs.length, t, c, me.uid).run(); return json({ id: c });
+        }
+        if (M === 'DELETE' && c) { await D.prepare('DELETE FROM my_decks WHERE id=? AND owner=?').bind(c, me.uid).run(); return json({ ok: true }); }
+      }
       if (b === 'words') {
         if (M === 'GET') { const { results } = await D.prepare('SELECT * FROM words WHERE owner=? ORDER BY created_at DESC LIMIT 1000').bind(me.uid).all(); return json({ items: results.map(w => ({ id: w.id, term: w.term, ipa: w.ipa, mean: w.mean, from: w.src, createdAt: w.created_at })) }); }
         if (M === 'POST') { const id = 'w' + uid8(); await D.prepare('INSERT INTO words(id,owner,term,ipa,mean,src,created_at) VALUES(?,?,?,?,?,?,?)').bind(id, me.uid, clip(body.term, 200), clip(body.ipa, 100), clip(body.mean, 500), clip(body.from, 300), now()).run(); return json({ id }); }
@@ -333,7 +347,7 @@ export async function onRequest(ctx) {
     if (a === 'admin' && b === 'backup' && M === 'GET') {
       admin();
       const out = { app: 'tienganhthaycuong', at: new Date().toISOString(), tables: {} };
-      for (const t of ['users', 'content', 'my_exams', 'words', 'assignments', 'results', 'classes', 'class_members', 'reports']) {
+      for (const t of ['users', 'content', 'my_exams', 'words', 'my_decks', 'assignments', 'results', 'classes', 'class_members', 'reports']) {
         const rows = []; let off = 0;
         for (;;) { const { results } = await D.prepare('SELECT * FROM ' + t + ' LIMIT 500 OFFSET ?').bind(off).all(); rows.push(...results); if (results.length < 500) break; off += 500; }
         out.tables[t] = rows;

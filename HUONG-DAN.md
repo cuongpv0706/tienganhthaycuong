@@ -68,3 +68,8 @@ Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết q
 ## Flashcard cá nhân khi luyện đề (12/2026)
 - Luyện tập: bôi đen từ, khung dịch nghĩa có nút "＋ Thêm vào Flashcard" (cần đăng nhập). Từ được lưu vào bảng words của tài khoản, không trùng.
 - flashcards.html?bo=mine = bộ "Từ vựng của tôi": lật thẻ, Đã thuộc / Chưa thuộc, Ôn theo lịch (SRS). Thi thật vẫn chặn bôi đen và tra từ.
+
+## Bộ thẻ của tôi (12/2026)
+- flashcards.html?bo=mine: mỗi học sinh tạo tối đa 30 bộ thẻ riêng, mỗi bộ tối đa 500 thẻ, cùng định dạng với bộ thẻ của quản trị ("từ | phiên âm | từ loại | nghĩa | ví dụ", dán được từ Excel).
+- Có sẵn bộ "Từ đã lưu khi luyện đề" (từ bôi đen khi Luyện tập). Nút "＋ Lấy từ đã lưu khi luyện đề" chép các từ đó vào bộ đang soạn.
+- Học: lật thẻ, Đã thuộc / Chưa thuộc, Ôn theo lịch. Dữ liệu ở bảng my_decks (D1), chỉ chủ tài khoản xem được; có trong sao lưu quản trị và bị xóa khi xóa tài khoản.
