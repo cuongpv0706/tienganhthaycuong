@@ -234,7 +234,7 @@ html[data-theme=dark] *{scrollbar-color:#2E3B5A transparent}html[data-theme=dark
 <div id="toast" class="toast hide" role="status"></div>
 <div id="notes" class="notes hide"><div><div class="nh"><b>Sổ tay Note</b><p class="note" style="margin:2px 0 0">Bôi đen từ khóa bất kỳ và chọn <b>Note</b> để ghi chú.</p></div><div class="nq"><input id="qn" type="text" placeholder="Nhập công thức, từ vựng, lưu ý…" aria-label="Ghi chú nhanh"><button class="btn p" type="button" id="qnAdd">+ Lưu</button></div><div class="nl" id="nList"></div><div style="padding:12px 18px;border-top:1px solid #e2e8f0"><button class="btn" type="button" id="nClose">Đóng</button></div></div></div>
 <div id="ned" class="modal hide"><div class="ned" role="dialog" aria-modal="true" aria-labelledby="nedT"><b id="nedT" style="font-size:17px">Thêm ghi chú (Note)</b><div class="quote" id="nedQ"></div><textarea id="nedTx" rows="3" placeholder="Nhập ghi chú nghĩa từ vựng, cấu trúc ngữ pháp hoặc gợi ý làm bài…"></textarea><div class="acts" style="justify-content:flex-end"><button class="btn" type="button" id="nedNo">Hủy</button><button class="btn p" type="button" id="nedOk">Lưu Note</button></div></div></div>
-<aside id="drawer" class="drawer hide" aria-label="Flashcard"><h2>Từ đã thêm vào Flashcard</h2><p class="note">Bôi đen từ trong đề, khung dịch nghĩa hiện ra, bấm "＋ Thêm vào Flashcard". Khi thầy cô đã đăng nhập, từ được lưu vào <b>Đề của tôi → Từ vựng đã lưu</b>.</p><div id="fcList"></div><button class="btn" type="button" id="fcClose" style="margin-top:12px">Đóng</button></aside>
+<aside id="drawer" class="drawer hide" aria-label="Flashcard"><h2>Từ đã thêm vào Flashcard</h2><p class="note">Bôi đen từ trong đề, khung dịch nghĩa hiện ra, bấm "＋ Thêm vào Flashcard". Khi đã đăng nhập, từ được lưu vào tài khoản. Ôn lại ở <a href="flashcards.html?bo=mine" style="color:var(--navyT);font-weight:700">Flashcards → Từ vựng của tôi</a>.</p><div id="fcList"></div><button class="btn" type="button" id="fcClose" style="margin-top:12px">Đóng</button></aside>
 <div id="wb" class="wb hide"><div class="wbt"><b style="margin-right:6px">Bảng trắng</b><button class="sw on" style="background:#1B2540" data-c="#1B2540" aria-label="Bút đen" type="button"></button><button class="sw" style="background:#D3141C" data-c="#D3141C" aria-label="Bút đỏ" type="button"></button><button class="sw" style="background:#12357F" data-c="#12357F" aria-label="Bút xanh" type="button"></button><button class="sm" data-c="erase" type="button">Tẩy</button><button class="sm" id="wbClr" type="button">Xóa hết</button><button class="btn p" id="wbClose" type="button" style="margin-left:auto">Đóng bảng</button></div><canvas id="cv"></canvas></div>
 
 <script>
@@ -289,7 +289,7 @@ function show(id){['start','exam','result'].forEach(x=>$(x).classList.toggle('hi
 function hdr(){const m=S.mode,ex=!$('exam').classList.contains('hide');
  $('hdMode').classList.toggle('hide',!m);$('hdMode').textContent=S.review?'Xem lời giải':({thi:'Thi thật',luyen:'Luyện tập',day:'Giảng dạy'}[m]||'');
  $('hdTab').classList.toggle('hide',!(m==='thi'&&ex&&!S.review));$('hdTimer').classList.toggle('hide',!(m==='thi'&&ex&&!S.review));
- $('hdSubmit').classList.toggle('hide',!(ex&&!S.review&&m!=='day'));$('hdFlash').classList.toggle('hide',m!=='day');$('hdNote').classList.toggle('hide',!(ex&&!S.review));$('hdBack').classList.toggle('hide',!m||(m==='thi'&&ex&&!S.review&&!S.done));$('hdHome').classList.toggle('hide',ex)}
+ $('hdSubmit').classList.toggle('hide',!(ex&&!S.review&&m!=='day'));$('hdFlash').classList.toggle('hide',m!=='day'&&m!=='luyen');$('hdNote').classList.toggle('hide',!(ex&&!S.review));$('hdBack').classList.toggle('hide',!m||(m==='thi'&&ex&&!S.review&&!S.done));$('hdHome').classList.toggle('hide',ex)}
 function start(m){audReset();MARKS.length=0;Object.assign(S,{pl:{},graded:false,grading:false,okMap:null,noReview:false,mode:m,part:0,a:{},f:{},tried:{},shown:{},chk:{},done:false,review:false,filter:'all',cur:0,left:DUR,leave:0});
  document.body.classList.toggle('teach',m==='day');S.fs=m==='day'?24:innerWidth>=1800?19:innerWidth>=1440?18:17;$('split').style.setProperty('--fs',S.fs+'px');$('timer').textContent='30:00';$('tabN').textContent='0/3';show('exam');render();hdr();clearInterval(tm);
  if(m==='thi'){tm=setInterval(()=>{S.left--;$('timer').textContent=String(Math.floor(S.left/60)).padStart(2,'0')+':'+String(S.left%60).padStart(2,'0');if(S.left<=0)submit()},1000)}
@@ -476,9 +476,9 @@ document.addEventListener('mouseup',e=>{if(e.target.closest('#pop,#bub'))return;
  rng=r0.cloneRange();const r=rng.getBoundingClientRect(),pop=$('pop');pop.classList.remove('hide');const w=pop.offsetWidth||260;
  pop.style.top=Math.max(70,r.top-50)+'px';pop.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';
  if(S.mode==='day'||S.mode==='luyen'){const term=s.toString().trim().replace(/\s+/g,' ').replace(/^[^A-Za-z'’]+|[^A-Za-z.!?'’]+$/g,'').slice(0,200);if(!term||!/[A-Za-z]/.test(term)){$('bub').classList.add('hide');return}
-  const ctx=ctxOf(r0,term),key=term.toLowerCase()+'|'+ctx,b=$('bub'),has=S.fc.some(x=>x.term.toLowerCase()===term.toLowerCase());
+  const ctx=ctxOf(r0,term),key=term.toLowerCase()+'|'+ctx,b=$('bub'),has=S.fc.some(x=>x.term.toLowerCase()===term.toLowerCase())||!!(window.__savedHas&&window.__savedHas(term));
   const place=()=>{const bw=b.offsetWidth,bh=b.offsetHeight;let top=r.bottom+10;if(top+bh>innerHeight-8)top=Math.max(8,r.top-bh-60);b.style.top=top+'px';b.style.left=Math.min(innerWidth-bw-8,Math.max(8,r.left+r.width/2-bw/2))+'px'};
-  const paint=()=>{const v=LOOK[key];b.innerHTML=`<div class="term">${esc(term.length>60?term.slice(0,60)+'…':term)}</div><div id="bubLook">${v?lookHtml(v,term):'<div class="note">Đang tra nghĩa…</div>'}</div>`+(S.mode!=='day'?'':has?`<div style="margin-top:8px;font-size:12px;font-weight:700;color:#047857">✓ Đã có trong Flashcard</div>`:`<button type="button" class="add" id="fcAddBtn" ${v&&!v.none?'':'disabled'}>＋ Thêm vào Flashcard</button>`);place()};
+  const paint=()=>{const v=LOOK[key];b.innerHTML=`<div class="term">${esc(term.length>60?term.slice(0,60)+'…':term)}</div><div id="bubLook">${v?lookHtml(v,term):'<div class="note">Đang tra nghĩa…</div>'}</div>`+(S.mode!=='day'&&S.mode!=='luyen'?'':has?`<div style="margin-top:8px;font-size:12px;font-weight:700;color:#047857">✓ Đã có trong Flashcard</div>`:`<button type="button" class="add" id="fcAddBtn" ${v&&!v.none?'':'disabled'}>＋ Thêm vào Flashcard</button>`);place()};
   b.dataset.term=term;b.dataset.key=key;b.classList.remove('hide');paint();
   if(!LOOK[key])lookup(term,ctx).then(v=>{LOOK[key]=v;if(b.dataset.key===key&&!b.classList.contains('hide'))paint()})}else $('bub').classList.add('hide')},0)});
 function wrap(cls,attrs){if(!rng)return null;const sc=rng.startContainer,root=(sc.nodeType===3?sc.parentElement:sc).closest('[data-hk]');if(!root){toast('Chỉ đánh dấu được trong đề bài, câu hỏi và phương án.');hidePop();return null}
@@ -489,7 +489,7 @@ $('popDel').onclick=()=>{const n=rng&&rng.startContainer;const el=n&&(n.nodeType
 $('popNote').onclick=()=>{$('nedQ').textContent='“'+rng.toString().trim()+'”';$('nedTx').value='';$('ned').classList.remove('hide');$('pop').classList.add('hide');$('nedTx').focus()};
 $('nedNo').onclick=()=>$('ned').classList.add('hide');
 $('nedOk').onclick=()=>{const tx=$('nedTx').value.trim(),id=Date.now();const q=rng.toString().trim();const m=wrap('user-note-mark',{'data-note':id,title:tx});if(m){NOTES.push({id,q,tx});nR();toast('Đã lưu Note.')}$('ned').classList.add('hide')};
-$('bub').addEventListener('click',e=>{if(!e.target.closest('#fcAddBtn'))return;const term=$('bub').dataset.term,L0=LOOK[$('bub').dataset.key]||{};const W={term,ipa:L0.ipa_uk||'',mean:L0.meaning_vi||''};S.fc.push(W);try{window.__onWord&&window.__onWord(W)}catch(e){};fcR();toast(`Đã thêm “${term}” vào Flashcard.`);hidePop();window.getSelection().removeAllRanges()});
+$('bub').addEventListener('click',e=>{if(!e.target.closest('#fcAddBtn'))return;const term=$('bub').dataset.term,L0=LOOK[$('bub').dataset.key]||{};const W={term,ipa:L0.ipa_uk||'',mean:L0.meaning_vi||''};if(S.mode==='luyen'&&window.__hasUser&&!window.__hasUser()){toast('Em đăng nhập Google để lưu từ vào Flashcard của mình nhé.');hidePop();window.__askLogin&&window.__askLogin();return}S.fc.push(W);try{window.__onWord&&window.__onWord(W)}catch(e){};fcR();toast(S.mode==='luyen'?`Đã lưu “${term}”. Ôn lại ở Flashcards → Từ vựng của tôi.`:`Đã thêm “${term}” vào Flashcard.`);hidePop();window.getSelection().removeAllRanges()});
 function nR(){$('noteN').textContent=NOTES.length;$('nList').innerHTML=NOTES.map(n=>`<div class="ni">${n.q?`<q>${esc(n.q)}</q>`:''}${esc(n.tx||'(chưa có nội dung)')}</div>`).join('')||'<p class="note">Chưa có ghi chú nào.</p>'}nR();
 $('hdNote').onclick=()=>$('notes').classList.remove('hide');$('nClose').onclick=()=>$('notes').classList.add('hide');
 $('qnAdd').onclick=()=>{const v=$('qn').value.trim();if(!v)return;NOTES.push({id:Date.now(),q:'',tx:v});$('qn').value='';nR()};
@@ -652,8 +652,13 @@ window.__onResult = async r => {
   if (!exam || mine || prev || giao || !user || r.mode !== 'luyen' || !id) return;
   try { const ans = {}; (window.__answers ? window.__answers() : []).forEach(([n, v]) => ans[n] = v); await api('submit', { method: 'POST', body: { src: 'pub', ref: id, mode: 'luyen', answers: ans, used: r.used, leaves: 0 } }); } catch (e) { console.warn('Chưa lưu được điểm', e); }
 };
+const SAVED = new Set();
+window.__hasUser = () => !!user; window.__askLogin = () => { try { login(); } catch (e) {} };
+window.__savedHas = t => SAVED.has(String(t).trim().toLowerCase());
+firstUser.then(async u => { if (!u || prev) return; try { (await api('my/words')).items.forEach(w => SAVED.add(String(w.term || '').trim().toLowerCase())); } catch (e) {} });
 window.__onWord = async w => {
   if (!user || prev) return;
+  SAVED.add(String(w.term).trim().toLowerCase());
   try { await save(`users/${user.uid}/words`, null, { term: w.term, ipa: w.ipa || '', mean: w.mean || '', from: exam ? exam.title : 'Đề mẫu' }); } catch (e) { console.warn('Chưa lưu được từ', e); }
 };
 

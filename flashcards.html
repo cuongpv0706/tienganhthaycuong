@@ -46,14 +46,27 @@ import { api as apiS } from './assets/app.js';
 const lop = param('lop') || '9';
 document.getElementById('crumbLv').textContent = D.LEVELS[lop] || '';
 document.getElementById('h1').textContent = 'Flashcards ' + (D.LEVELS[lop] || '');
-document.getElementById('lv').innerHTML = ['6','7','8','9','10','11','12','vao10','thpt','ielts','bqt','cdt'].map(k => `<a class="chip ${k === lop ? 'on' : ''}" href="?lop=${k}">${D.LEVELS[k]}</a>`).join('');
-const box = document.getElementById('fc'), decks = await load('decks', { lop });
-if (decks === null) box.innerHTML = FAIL;
-else if (!decks.length) box.innerHTML = '<div class="list"><div class="empty-st"><i class="ic i-book-open"></i><b>Bộ thẻ đang được soạn</b><p>Thầy đang chuẩn bị bộ thẻ cho mục này. Em xem thử các bộ thẻ khác ở bên phải nhé.</p></div></div>';
+const MINE = param('bo') === 'mine';
+document.getElementById('lv').innerHTML = `<a class="chip ${MINE ? 'on' : ''}" href="?bo=mine">Từ vựng của tôi</a>` + ['6','7','8','9','10','11','12','vao10','thpt','ielts','bqt','cdt'].map(k => `<a class="chip ${k === lop && !MINE ? 'on' : ''}" href="?lop=${k}">${D.LEVELS[k]}</a>`).join('');
+const box = document.getElementById('fc'), decks = MINE ? [] : await load('decks', { lop });
+/* Bộ thẻ riêng: các từ em đã bấm "Thêm vào Flashcard" khi luyện đề */
+let mineDeck = null;
+if (MINE) {
+  document.getElementById('crumbLv').textContent = 'Từ vựng của tôi'; document.getElementById('h1').textContent = 'Từ vựng của tôi';
+  const us = await Promise.race([new Promise(r => { let done = false; onUser(s => { if (!done) { done = true; r(s); } }); }), new Promise(r => setTimeout(() => r({ user: null, slow: true }), 7000))]);
+  if (!us.user) mineDeck = { need: us.slow ? 'slow' : 'login' };
+  else { try { const seen = new Set(), ws = (await list(`users/${us.user.uid}/words`, {}, { fresh: true })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      mineDeck = { id: 'mine', name: 'Từ vựng của tôi', cards: ws.filter(w => { const k = String(w.term || '').trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; }).map(w => ({ w: w.term, ipa: w.ipa || '', vi: w.mean || '(chưa có nghĩa)', ex: w.from ? 'Từ đề: ' + w.from : '' })) }; }
+    catch (e) { mineDeck = { need: 'fail' }; } }
+}
+document.addEventListener('click', e => { if (e.target.closest('#mineLogin')) askLogin(); });
+if (MINE && !(mineDeck.cards && mineDeck.cards.length)) box.innerHTML = mineDeck.need === 'login' ? '<div class="list"><div class="empty-st"><i class="ic i-lock"></i><b>Em đăng nhập để xem từ vựng của mình</b><p>Từ em lưu khi luyện đề được ghi vào tài khoản Google của em.</p><button class="btn primary" type="button" id="mineLogin">Đăng nhập Google</button></div></div>' : mineDeck.need ? FAIL : '<div class="list"><div class="empty-st"><i class="ic i-book-open"></i><b>Em chưa lưu từ nào</b><p>Khi <b>Luyện tập</b> một đề, bôi đen từ chưa biết, khung dịch nghĩa hiện ra, rồi bấm <b>＋ Thêm vào Flashcard</b>. Từ sẽ xuất hiện ở đây để em ôn lại.</p><a class="btn primary" href="luyen-de.html">Đi luyện đề</a></div></div>';
+else if (!MINE && decks === null) box.innerHTML = FAIL;
+else if (!MINE && !decks.length) box.innerHTML = '<div class="list"><div class="empty-st"><i class="ic i-book-open"></i><b>Bộ thẻ đang được soạn</b><p>Thầy đang chuẩn bị bộ thẻ cho mục này. Em xem thử các bộ thẻ khác ở bên phải nhé.</p></div></div>';
 else {
-  let deck = decks.find(d => d.id === param('bo')) || decks[0];
-  try { deck = { ...deck, ...(await getItem('decks', deck.id)) }; } catch (e) { deck.cards = []; }
-  if (decks.length > 1) document.getElementById('decks').innerHTML = decks.map(d => `<a class="chip ${d.id === deck.id ? 'on' : ''}" href="?lop=${lop}&bo=${d.id}">${esc(d.name)} (${d.count || (d.cards || []).length})</a>`).join('');
+  let deck = MINE ? mineDeck : decks.find(d => d.id === param('bo')) || decks[0];
+  if (!MINE) try { deck = { ...deck, ...(await getItem('decks', deck.id)) }; } catch (e) { deck.cards = []; }
+  if (!MINE && decks.length > 1) document.getElementById('decks').innerHTML = decks.map(d => `<a class="chip ${d.id === deck.id ? 'on' : ''}" href="?lop=${lop}&bo=${d.id}">${esc(d.name)} (${d.count || (d.cards || []).length})</a>`).join('');
   document.getElementById('h1').textContent = deck.name;
   const all = (deck.cards || []).map((c, k) => ({ ...c, k }));
   const KEY = 'fc:' + deck.id; let known = {}; try { known = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}

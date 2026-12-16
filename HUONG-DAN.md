@@ -64,3 +64,7 @@ Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết q
 - Trang vào đề (lam-bai.html) có thẻ "Tải đề về (Word)" dành cho tài khoản giáo viên đã được duyệt và quản trị.
 - Hai lựa chọn: "Chỉ đề thi" (đề + chỗ ghi họ tên) và "Đề + đáp án + lời giải chi tiết" (thêm trang đáp án và phần lời giải, giữ chữ đậm).
 - File tạo ngay trong trình duyệt bằng assets/exam-docx.js (docxExam, tham số key:false = chỉ đề). Không hiện ở bài được giao hay bản xem trước.
+
+## Flashcard cá nhân khi luyện đề (12/2026)
+- Luyện tập: bôi đen từ, khung dịch nghĩa có nút "＋ Thêm vào Flashcard" (cần đăng nhập). Từ được lưu vào bảng words của tài khoản, không trùng.
+- flashcards.html?bo=mine = bộ "Từ vựng của tôi": lật thẻ, Đã thuộc / Chưa thuộc, Ôn theo lịch (SRS). Thi thật vẫn chặn bôi đen và tra từ.
