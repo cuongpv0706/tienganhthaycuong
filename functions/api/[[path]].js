@@ -57,6 +57,28 @@ export async function onRequest(ctx) {
     const teacher = async () => { need(); if (!(await isTeacher())) throw Object.assign(new Error('Chỉ giáo viên'), { status: 403 }); };
     const [a, b, c] = seg;
 
+    /* ================= Đếm truy cập (không lưu IP, chỉ mã ngẫu nhiên của trình duyệt) ================= */
+    if (a === 'hit' && M === 'POST') {
+      const v = String(body.v || ''), ua = request.headers.get('user-agent') || '';
+      if (!/^[a-z0-9]{12,32}$/.test(v) || /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|monitor/i.test(ua)) return json({ ok: true });
+      let host = ''; try { host = new URL(String(body.r || '')).hostname.replace(/^www\./, ''); } catch (e) {}
+      const own = url.hostname.replace(/^www\./, '');
+      const src = !host || host === own ? 'direct' : /(^|\.)(google|bing|coccoc|duckduckgo|yahoo|yandex|baidu)\./.test(host) || host === 'cc.coccoc.com' ? 'search' : /(^|\.)(facebook|fb|zalo|youtube|youtu|tiktok|instagram|t|twitter|x|messenger|lnkd|linkedin)\.(com|me|be|co|gg|in)$/.test(host) || host === 'l.facebook.com' ? 'social' : 'other';
+      const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+      await D.prepare("INSERT INTO visits(day,vid,pv,src) VALUES(?,?,1,?) ON CONFLICT(day,vid) DO UPDATE SET pv=pv+1, src=CASE WHEN visits.src='direct' THEN excluded.src ELSE visits.src END").bind(day, v, src).run();
+      if (Math.random() < 0.01) await D.prepare('DELETE FROM visits WHERE day<?').bind(new Date(Date.now() + 7 * 3600e3 - 120 * 864e5).toISOString().slice(0, 10)).run();
+      return json({ ok: true });
+    }
+    if (a === 'admin' && b === 'traffic' && M === 'GET') {
+      admin();
+      const n = 30, vn = Date.now() + 7 * 3600e3, from = new Date(vn - (n - 1) * 864e5).toISOString().slice(0, 10);
+      const { results } = await D.prepare("SELECT day, COUNT(*) AS visitors, SUM(pv) AS views, SUM(src='search') AS search, SUM(src='social') AS social FROM visits WHERE day>=? GROUP BY day").bind(from).all();
+      const map = Object.fromEntries(results.map(r => [r.day, r])), days = [];
+      for (let i = n - 1; i >= 0; i--) { const d = new Date(vn - i * 864e5).toISOString().slice(0, 10), r = map[d] || {}; days.push({ day: d, visitors: r.visitors || 0, views: r.views || 0, search: r.search || 0, social: r.social || 0 }); }
+      const first = await D.prepare('SELECT MIN(day) AS d FROM visits').first();
+      return json({ days, since: first && first.d || null });
+    }
+
     /* ================= Hồ sơ ================= */
     if (a === 'me') {
       need();

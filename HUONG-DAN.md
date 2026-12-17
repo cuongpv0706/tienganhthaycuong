@@ -84,3 +84,8 @@ Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết q
 - Nội dung nằm trong `tools/gen_pages.py` (biến `index`, phần hero và hai khối `#hoc-sinh`, `#giao-vien`); kiểu dáng ở cuối `assets/style.css` (các lớp `.hm-*`). Sửa xong chạy lại bộ tạo trang rồi `tools/csp.py`.
 
 - Khung minh họa trang chủ dùng ảnh chụp thật của web (`assets/img/home-*.webp`, chụp từ một đề mẫu 40 câu). Khi giao diện đổi nhiều, chụp lại và thay ảnh, tăng số `?v=` trong `tools/gen_pages.py`. Bấm vào ảnh để xem phóng to.
+
+## Thống kê truy cập (Hệ thống)
+- Mỗi lần mở trang, `assets/app.js` gửi `POST /api/hit` (mã ngẫu nhiên của trình duyệt + nơi giới thiệu). Bảng D1 `visits(day,vid,pv,src)`: mỗi người một dòng mỗi ngày (giờ VN). Không lưu IP; bỏ qua bot; máy đã mở quan-tri.html không bị tính.
+- `GET /api/admin/traffic` trả 30 ngày; hiển thị ở quan-tri.html → Hệ thống → "Lượt truy cập website". Dữ liệu tự xóa sau 120 ngày.
+- Lượt hiển thị Google / từ khóa: chỉ có ở Google Search Console (chưa nối).

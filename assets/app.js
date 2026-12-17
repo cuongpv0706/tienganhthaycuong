@@ -247,6 +247,13 @@ function renderAcct() {
 
 /* ---------- Khởi động trang ---------- */
 export function init(active) {
+  try {   // đếm lượt truy cập ẩn danh (mã ngẫu nhiên, không lưu IP); máy đã mở trang quản trị thì không tính
+    if (/quan-tri/.test(location.pathname)) localStorage.setItem('tatc:self', '1');
+    else if (!localStorage.getItem('tatc:self')) {
+      let v = localStorage.getItem('tatc:vid'); if (!v) { v = Array.from(crypto.getRandomValues(new Uint8Array(10)), x => (x % 36).toString(36)).join('') + Date.now().toString(36); localStorage.setItem('tatc:vid', v); }
+      fetch('/api/hit', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v, r: document.referrer }) }).catch(() => {});
+    }
+  } catch (e) {}
   const h = document.createElement('header'); h.className = 'site-header'; h.innerHTML = headerHTML(active); setTimeout(() => window.tatcTheme && window.tatcTheme.paint());
   document.body.prepend(h);
   const f = document.createElement('footer'); f.className = 'site-footer'; f.innerHTML = footerHTML();

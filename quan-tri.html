@@ -212,8 +212,28 @@ async function drawUsage(box) {
 }
 
 /* ---- Hệ thống: thống kê + chuyển dữ liệu cũ từ Firebase ---- */
+async function drawTraffic(box) {
+  let t; try { t = await api('admin/traffic'); } catch (e) { box.innerHTML = '<p class="empty">Chưa đọc được lượt truy cập: ' + esc(e.message) + '</p>'; return; }
+  const D = t.days, sum = (a, f) => a.reduce((s, x) => s + x[f], 0), last = n => D.slice(-n), td = D[D.length - 1];
+  const fd = d => d.slice(8) + '/' + d.slice(5, 7), mx = Math.max(1, ...D.map(x => x.views));
+  const tile = (h, v, s) => `<div style="background:var(--soft);border-radius:12px;padding:12px 14px"><div class="faint" style="font-size:13px">${h}</div><b style="font-size:24px;color:var(--navy)">${v.toLocaleString('vi-VN')}</b><div class="faint" style="font-size:12.5px">${s}</div></div>`;
+  box.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px"><h3 style="margin:0">Lượt truy cập website</h3><span class="sp" style="flex:1"></span><button class="btn" type="button" id="tRe"><i class="ic i-refresh"></i> Cập nhật</button></div>
+   <p class="faint" style="margin:4px 0 14px;font-size:13px">Đếm ẩn danh theo từng trình duyệt (không lưu địa chỉ IP), tính theo ngày giờ Việt Nam. Máy của thầy đã mở trang quản trị thì không bị tính. ${t.since ? 'Bắt đầu đếm từ ' + t.since.split('-').reverse().join('/') + '.' : 'Chưa có lượt truy cập nào được ghi.'}</p>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px">
+     ${tile('Hôm nay', td.visitors, td.views.toLocaleString('vi-VN') + ' lượt xem trang')}
+     ${tile('7 ngày qua', sum(last(7), 'visitors'), sum(last(7), 'views').toLocaleString('vi-VN') + ' lượt xem trang')}
+     ${tile('30 ngày qua', sum(D, 'visitors'), sum(D, 'views').toLocaleString('vi-VN') + ' lượt xem trang')}
+     ${tile('Từ tìm kiếm (30 ngày)', sum(D, 'search'), 'Google, Bing, Cốc Cốc… · mạng xã hội: ' + sum(D, 'social'))}</div>
+   <div style="display:flex;align-items:flex-end;gap:4px;height:120px;padding-bottom:2px" aria-label="Lượt xem trang 30 ngày">${D.map(x => `<div title="${fd(x.day)}: ${x.visitors} người, ${x.views} lượt xem" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><i style="display:block;background:${x === td ? 'var(--red)' : 'var(--navy)'};opacity:${x === td ? 1 : .75};border-radius:4px 4px 0 0;height:${Math.max(x.views ? 3 : 0, Math.round(100 * x.views / mx))}%"></i></div>`).join('')}</div>
+   <div class="faint" style="display:flex;justify-content:space-between;font-size:12px;margin:4px 0 14px"><span>${fd(D[0].day)}</span><span>Lượt xem trang mỗi ngày</span><span>${fd(td.day)}</span></div>
+   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14.5px"><thead><tr style="text-align:left;color:var(--mute);font-size:13px"><th style="padding:6px 8px">Ngày</th><th style="padding:6px 8px;text-align:right">Người truy cập</th><th style="padding:6px 8px;text-align:right">Lượt xem trang</th><th style="padding:6px 8px;text-align:right">Từ tìm kiếm</th><th style="padding:6px 8px;text-align:right">Từ mạng xã hội</th></tr></thead><tbody>
+   ${last(10).reverse().map(x => `<tr style="border-top:1px solid var(--line)"><td style="padding:7px 8px">${fd(x.day)}${x === td ? ' (hôm nay)' : ''}</td><td style="padding:7px 8px;text-align:right"><b>${x.visitors}</b></td><td style="padding:7px 8px;text-align:right">${x.views}</td><td style="padding:7px 8px;text-align:right">${x.search}</td><td style="padding:7px 8px;text-align:right">${x.social}</td></tr>`).join('')}</tbody></table></div>
+   <p class="faint" style="margin:12px 0 0;font-size:12.5px">Số lượt hiển thị trên Google và từ khóa người tìm thấy web chỉ xem được trong <a href="https://search.google.com/search-console" target="_blank" rel="noopener">Google Search Console</a>. Mục "Từ tìm kiếm" ở đây là số người đã bấm vào web từ trang kết quả của công cụ tìm kiếm.</p>`;
+  document.getElementById('tRe').onclick = () => { box.innerHTML = '<p class="muted">Đang tải lượt truy cập…</p>'; drawTraffic(box); };
+}
+
 async function system() {
-  pane().innerHTML = `<div class="card" id="usage" style="margin-bottom:16px"><p class="muted">Đang tải hạn mức…</p></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px" id="stats"><p class="muted">Đang tải…</p></div>
+  pane().innerHTML = `<div class="card" id="usage" style="margin-bottom:16px"><p class="muted">Đang tải hạn mức…</p></div><div class="card" id="traffic" style="margin-bottom:16px"><p class="muted">Đang tải lượt truy cập…</p></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px" id="stats"><p class="muted">Đang tải…</p></div>
    <div class="card"><h3>Chuyển dữ liệu từ hệ thống cũ (Firebase)</h3><p>Chép tin tức, học liệu, đề luyện, flashcards, người dùng, đề riêng của giáo viên và kết quả làm bài từ Firebase sang cơ sở dữ liệu mới. Làm <b>một lần</b>; bấm lại cũng không bị trùng.</p><button class="btn red" type="button" id="mig" style="align-self:flex-start">Bắt đầu chuyển dữ liệu</button><div id="migLog" class="faint" style="white-space:pre-line"></div></div>`;
   pane().insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:16px"><h3>Sao lưu dữ liệu</h3><p>Tải về một file chứa toàn bộ người dùng, nội dung, đề của giáo viên, bài giao và kết quả làm bài. Thầy nên tải định kỳ (mỗi tuần hoặc trước kỳ kiểm tra lớn) và cất ở nơi an toàn như Google Drive. File có thông tin học sinh, không chia sẻ công khai.</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn primary" type="button" id="bk"><i class="ic i-download"></i> Tải bản sao lưu</button><span class="faint" id="bkMsg"></span></div>
    <p class="faint" style="margin:12px 0 0;font-size:13px">Kiểm tra web còn chạy: <a href="/api/health" target="_blank" rel="noopener">/api/health</a> (thấy <code>"ok":true</code> là bình thường).</p></div>`);
@@ -223,7 +243,7 @@ async function system() {
       l.href = u; l.download = 'sao-luu-tienganhthaycuong-' + d.at.slice(0, 10) + '.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); m.textContent = 'Đã tải ' + n.toLocaleString('vi-VN') + ' dòng dữ liệu.'; }
     catch (e) { m.textContent = 'Lỗi: ' + e.message; } b.disabled = false;
   };
-  drawUsage(document.getElementById('usage'));
+  drawUsage(document.getElementById('usage')); drawTraffic(document.getElementById('traffic'));
   try { const st = await api('admin/stats'); document.getElementById('stats').innerHTML = [['Người dùng', st.users], ['Giáo viên', st.teachers], ['Lượt làm bài', st.results], ['Lượt làm bài 24 giờ qua', st.today]].map(([l, v]) => `<div class="card" style="padding:16px"><b style="font-size:28px;color:var(--navy)">${v}</b><span class="muted">${l}</span></div>`).join(''); }
   catch (e) { document.getElementById('stats').innerHTML = `<p class="empty" style="grid-column:1/-1">Chưa kết nối được cơ sở dữ liệu mới: ${esc(e.message)}. Kiểm tra đã tạo D1 tên tatc-db và gắn vào website với tên DB chưa.</p>`; }
   document.getElementById('mig').onclick = async () => {
