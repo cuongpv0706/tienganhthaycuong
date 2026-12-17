@@ -26,12 +26,32 @@ Explain the selected text EXACTLY as it is used in this context. Reply with JSON
  "note_vi": optional very short note (e.g. "số nhiều của …", "quá khứ của …", collocation), or ""
 }`;
 
+
+// Dự phòng: Workers AI của Cloudflare (chạy trong tài khoản, không bị Google chặn vùng). Cần Bindings → Workers AI, tên biến AI.
+const WAI = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/qwen/qwen2.5-72b-instruct', '@cf/meta/llama-3.1-8b-instruct'];
+async function viaWorkersAI(env, prompt) {
+  if (!env.AI) return { err: 'no-AI-binding' };
+  let last = '';
+  for (const m of WAI) {
+    try {
+      const r = await env.AI.run(m, { messages: [{ role: 'user', content: prompt }], max_tokens: 700, temperature: 0.2 });
+      const out = typeof r === 'string' ? r : (r.response ?? r.result?.response ?? '');
+      const o = typeof out === 'object' ? JSON.stringify(out) : String(out);
+      const mm = o.match(/\{[\s\S]*\}/);
+      const data = JSON.parse(mm ? mm[0] : o);
+      if (data && data.meaning_vi) return { data, model: m };
+      last = m + ': empty';
+    } catch (e) { last = m + ': ' + String(e.message || e).slice(0, 100); }
+  }
+  return { err: last };
+}
+
 export async function onRequestPost({ request, env, waitUntil }) {
   // chỉ nhận yêu cầu từ chính website
   const origin = request.headers.get('origin') || request.headers.get('referer') || '';
   let host = ''; try { host = new URL(origin).hostname; } catch (e) {}
   if (!ALLOW.some(r => r.test(host))) return json({ error: 'forbidden' }, 403);
-  if (!env.GEMINI_API_KEY) return json({ error: 'no-key' }, 501);
+  if (!env.GEMINI_API_KEY && !env.AI) return json({ error: 'no-key' }, 501);
 
   let body; try { body = await request.json(); } catch (e) { return json({ error: 'bad-request' }, 400); }
   const text = String(body.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
@@ -53,10 +73,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
       headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: PROMPT(text, context) }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: 1500 } })
     });
-  for (const model of models) {
+  for (const model of (env.GEMINI_API_KEY ? models : [])) {
     let r = await call(model);
     if (r.status === 503) { await new Promise(ok => setTimeout(ok, 700)); r = await call(model); }   // máy chủ Google đang quá tải → thử lại 1 lần
-    if (!r.ok) { lastErr = model + ': ' + r.status; continue; }   // hết lượt (429), mẫu không còn (404)… → thử mẫu tiếp theo
+    if (!r.ok) { lastErr = model + ': ' + r.status; if ([400, 401, 403].includes(r.status)) break; continue; }   // sai khóa / bị chặn vùng: các mẫu khác cũng sẽ lỗi như vậy   // hết lượt (429), mẫu không còn (404)… → thử mẫu tiếp theo
     const j = await r.json();
     const out = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
     const m = out.match(/\{[\s\S]*\}/);
@@ -66,7 +86,13 @@ export async function onRequestPost({ request, env, waitUntil }) {
     waitUntil(cache.put(cacheKey, res.clone()));
     return res;
   }
-  return json({ error: 'ai-unavailable', detail: lastErr }, 502);
+  const w = await viaWorkersAI(env, PROMPT(text, context));
+  if (w.data) {
+    const res = json({ ...w.data, text, model: w.model }, 200, { 'cache-control': 'public, max-age=2592000' });
+    waitUntil(cache.put(cacheKey, res.clone()));
+    return res;
+  }
+  return json({ error: 'ai-unavailable', detail: lastErr + ' | workers-ai: ' + w.err }, 502);
 }
 
 // GET /api/dict?test=1 : kiểm tra khóa và từng mẫu AI (không lộ khóa)
@@ -82,5 +108,6 @@ export async function onRequestGet({ request, env }) {
       res[model] = r.status + (msg ? ' ' + msg.slice(0, 160) : '');
     } catch (e) { res[model] = 'fetch-error ' + e.message; }
   }
-  return json({ hasKey: true, keyPrefix: k.slice(0, 3), keyLength: k.length, models: res });
+  const w = await viaWorkersAI(env, PROMPT('community', 'A community event celebrating people who have overcome challenges.'));
+  return json({ hasKey: true, keyPrefix: k.slice(0, 3), keyLength: k.length, models: res, workersAI: w.data ? { ok: true, model: w.model, sample: w.data.meaning_vi, ipa: w.data.ipa_uk } : w });
 }
