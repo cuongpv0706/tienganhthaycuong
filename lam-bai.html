@@ -501,10 +501,10 @@ const POSVI={noun:'danh từ',verb:'động từ',adjective:'tính từ',adverb:
 function ctxOf(range,term){const n=range.startContainer,el=(n.nodeType===3?n.parentElement:n).closest('p,li,.opt,.qt,.q,h3,div');const full=(el?el.innerText:'').replace(/\s+/g,' ').trim();
  const sents=full.match(/[^.!?]+[.!?]*["”’)]*\s*/g)||[full];const k=full.toLowerCase().indexOf(term.toLowerCase());if(k<0)return full.slice(0,600);let pos=0;
  for(let i=0;i<sents.length;i++){const e=pos+sents[i].length;if(k<e){return(sents[i-1]&&sents[i].length<60?sents[i-1]:'')+sents[i]+(sents[i+1]&&sents[i].length<60?sents[i+1]:'')}pos=e}return full.slice(0,600)}
-async function lookup(term,ctx){
- try{const r=await fetch('/api/dict',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:term,context:ctx})});if(r.ok){const j=await r.json();if(j&&j.meaning_vi)return{...j,src:'ai'}}}catch(e){}
+async function lookup(term,ctx){let why='';
+ try{const r=await fetch('/api/dict',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:term,context:ctx})});if(r.ok){const j=await r.json();if(j&&j.meaning_vi)return{...j,src:'ai'}}else{let j={};try{j=await r.json()}catch(e){}why=r.status+(j.error?' '+j.error:'')+(j.detail?' ('+String(j.detail).slice(0,80)+')':'')}}catch(e){why='mạng: '+e.message}
  // dự phòng khi chưa bật AI: nghĩa phổ biến (chưa theo ngữ cảnh) + phiên âm Anh-Anh
- const out={src:'dict',kind:/\s/.test(term)?'phrase':'word',meaning_vi:'',other_vi:[],ipa_uk:'',pos:''};
+ const out={src:'dict',why,kind:/\s/.test(term)?'phrase':'word',meaning_vi:'',other_vi:[],ipa_uk:'',pos:''};
  try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&dt=bd&q='+encodeURIComponent(term));const j=await r.json();
   out.meaning_vi=(j[0]||[]).map(x=>x&&x[0]).filter(Boolean).join('');
   const bd=(j[1]||[]).slice(0,3);if(bd.length&&out.kind==='word'){out.pos=bd.map(x=>POSVI[x[0]]||x[0]).join(', ');out.other_vi=bd.map(x=>`${POSVI[x[0]]||x[0]}: ${(x[1]||[]).slice(0,4).join(', ')}`)}}catch(e){}
@@ -515,7 +515,7 @@ const lookHtml=(v,term)=>v.none?'<div class="note">Chưa tra được nghĩa. Ki
  `${v.ipa_uk||v.pos?`<div class="ipa">${v.ipa_uk?`🇬🇧 ${esc(v.ipa_uk)}`:''}${v.ipa_uk&&v.pos?' · ':''}${v.pos?`<span style="color:#475569">${esc(v.pos)}</span>`:''} <button type="button" class="say" data-say="${esc(term)}" title="Nghe phát âm Anh-Anh"><i class="ic i-volume"></i></button></div>`:`<div class="ipa"><button type="button" class="say" data-say="${esc(term)}" title="Nghe phát âm"><i class="ic i-volume"></i></button></div>`}
  <div class="vi">${esc(v.meaning_vi)}</div>${v.note_vi?`<div class="note">${esc(v.note_vi)}</div>`:''}
  ${(v.other_vi||[]).length?`<div class="note"><b>${v.src==='ai'?'Nghĩa khác':'Các nghĩa'}:</b> ${v.other_vi.map(esc).join('; ')}</div>`:''}
- <div class="src">${v.src==='ai'?'<i class="ic i-sparkles"></i> Nghĩa theo ngữ cảnh của câu (AI)':'Nghĩa phổ biến, chưa theo ngữ cảnh'}</div>`;
+ <div class="src">${v.src==='ai'?'<i class="ic i-sparkles"></i> Nghĩa theo ngữ cảnh của câu (AI)':'Nghĩa phổ biến, chưa theo ngữ cảnh'}${v.src!=='ai'&&v.why?` <span style="opacity:.7">· AI chưa chạy: ${esc(v.why)}</span>`:''}</div>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;try{const u=new SpeechSynthesisUtterance(b.dataset.say);u.lang='en-GB';const v=speechSynthesis.getVoices().find(x=>/en[-_]GB/i.test(x.lang));if(v)u.voice=v;u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}});
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),2200)}
 function hidePop(){$('pop').classList.add('hide');$('bub').classList.add('hide')}
