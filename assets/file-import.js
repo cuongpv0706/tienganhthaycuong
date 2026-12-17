@@ -7,7 +7,8 @@ import { docxToText } from './word-import.js';
 
 const PDFJS = new URL('./vendor/pdfjs/pdf.min.mjs', import.meta.url).href;
 const PDF_WORKER = new URL('./vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
-const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+const TV = new URL('./vendor/tesseract/', import.meta.url).href;   // bộ nhận dạng chữ nằm ngay trên website, không cần tải từ mạng ngoài
+const TESS = TV + 'tesseract.min.js';
 
 let pdfjs = null;
 async function loadPdf() { if (!pdfjs) { pdfjs = await import(PDFJS); pdfjs.GlobalWorkerOptions.workerSrc = PDF_WORKER; } return pdfjs; }
@@ -46,21 +47,39 @@ export function itemsToLines(items) {
 }
 
 /** Sửa lỗi nhận dạng thường gặp: "A," → "A.", "Question1" → "Question 1", dấu gạch dưới bị vỡ… */
+const ROM = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv'];
+/** Danh sách tiêu đề i, ii, iii… bị nhận dạng sai ("ii" thay "iii", "vy" thay "v"): đánh lại số La Mã theo thứ tự dòng. */
+function fixRoman(lines) {
+  const R = /^\s*(?:[ivxl]{1,5}|vy)\s*[.,)]\s+(?=\S)/i;
+  let i = 0; const out = [...lines];
+  while (i < out.length) {
+    if (!R.test(out[i])) { i++; continue; }
+    let j = i, k = 0; const idx = [];
+    while (j < out.length && (R.test(out[j]) || !out[j].trim())) { if (R.test(out[j])) idx.push(j); j++; }
+    if (idx.length >= 4) idx.forEach((ix, n) => { if (n < ROM.length) out[ix] = out[ix].replace(R, ROM[n] + '. '); });
+    i = j;
+  }
+  return out;
+}
 export function cleanOcr(text) {
-  return text.split('\n').map(l => l
+  return fixRoman(text.split('\n').map(l => l
+    .replace(/^\s*(Questions?\s+\d+\s*(?:[-–—]|to)\s*\d+)\s*[;:,]\s*(\S.*)$/i, '$1\n$2')
+    .replace(/^\s*\d{1,3}\s*$/, '')
+    .replace(/^(\s*\d{1,2}\s*[.)]\s*(?:Paragraph|Section)\s+[A-L])\s*(?:[.…·_-]{2,}|:)?\s*(?:[ivx]{1,5})?\s*$/i, '$1')   // dòng ví dụ "1. Paragraph A ... viii"
+  ).join('\n').split('\n').map(l => l
     .replace(/^\s*(?:=+\s*>?|[-—–]+\s*>|»|>|=»)\s*/, '=> ')            // "=", "—>", ">" → "=>"
     .replace(/^(\s*)(Question|Câu|Cau)\s*(\d+)\s*[,:;.]?\s*/i, (m, a, w, n) => `${a}${/^c/i.test(w) ? 'Câu' : 'Question'} ${n}. `)
     .replace(/(^|\s)([A-D])\s*[,:;]\s+(?=\S)/g, (m, a, b, o, str) => /^\s*[A-D]\s*[.,:;)]/.test(str) ? `${a}${b}. ` : m)
     .replace(/(^|\s)([A-D])\s*\.(?=[a-z])/g, '$1$2. ')
     .replace(/[_—–-]{4,}/g, '_______')
     .replace(/\s{2,}/g, '   ')
-    .trimEnd()).join('\n');
+    .trimEnd())).join('\n');
 }
 
 async function ocrImages(sources, onProgress) {
   await loadScript(TESS);
   const total = sources.length; let done = 0;
-  const worker = await window.Tesseract.createWorker('eng', 1, { logger: m => { if (m.status === 'recognizing text') onProgress?.(`Đang nhận dạng chữ trang ${done + 1}/${total}: ${Math.round(m.progress * 100)}%`); else onProgress?.('Đang chuẩn bị bộ nhận dạng chữ (lần đầu mất khoảng 10–20 giây)…'); } });
+  const worker = await window.Tesseract.createWorker('eng', 1, { workerPath: TV + 'worker.min.js', corePath: TV, langPath: TV, workerBlobURL: false, logger: m => { if (m.status === 'recognizing text') onProgress?.(`Đang nhận dạng chữ trang ${done + 1}/${total}: ${Math.round(m.progress * 100)}%`); else onProgress?.('Đang chuẩn bị bộ nhận dạng chữ (lần đầu mất khoảng 10–20 giây)…'); } });
   try {
     await worker.setParameters({ preserve_interword_spaces: '1' });
     const out = [];

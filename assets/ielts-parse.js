@@ -17,7 +17,7 @@ const RE_LIMIT = /(ONE WORD ONLY|ONE WORD AND\/OR A NUMBER|NO MORE THAN (?:ONE|T
 const GAP = /(\(?\b(\d{1,2})\)?)\s*(?:[.…·_-]{3,}|_{2,})/g;
 const SKIP = /^(?:in boxes|write (?:the correct|your answers|true|yes|no|the appropriate)|on your answer sheet|nb\b|true\b|false\b|not given\b|yes\b|no\b|if the statement|if there is no|if it is impossible|you may use|choose (?:one|no more|two words|three words|one word)|reading passage \d+ has|which (?:paragraph|section) contains|choose the correct heading|look at the following|match each|complete (?:each sentence|the (?:notes|table|summary|flow-chart|form|diagram|sentences))|answer the questions|label the diagram|choose the correct letter|choose (?:two|three) letters|list of|label the (?:map|plan|diagram)|choose \w+ answers from the box|write (?:one|no more|the correct letter)|next to questions?)/i;
 
-export const isIELTS = t => /^\s*(?:reading\s+passage\s*\d|writing\s+task\s*[12]|part\s*[1-4]\s+questions?\s+\d+\s*[-–—]\s*\d+)/im.test(t) || (/^\s*questions?\s+\d+\s*(?:[-–—]|to|and)\s*\d+/im.test(t) && /(NOT GIVEN|List of Headings|Choose TWO letters|from the passage for each answer)/i.test(t));
+export const isIELTS = t => /^\s*(?:reading\s+passage\s*\d|writing\s+task\s*[12]|part\s*[1-4]\s+questions?\s+\d+\s*[-–—]\s*\d+)/im.test(t) || (/^\s*questions?\s+\d+\s*(?:[-–—]|to|and)\s*\d+/im.test(t) && /(NOT GIVEN|List of Headings|correct heading|headings below|Choose TWO letters|from the passage for each answer)/i.test(t));
 
 function keyMap(lines) {
   const key = {};
