@@ -302,7 +302,7 @@ export const param = k => new URLSearchParams(location.search).get(k);
   const inEdit = e => EDIT(e.target) && (EDIT(document.activeElement) || e.type === 'selectstart');
   const block = e => { if (inEdit(e)) return; e.preventDefault(); e.stopImmediatePropagation(); try { e.clipboardData && e.clipboardData.setData('text/plain', NOTE); } catch (er) {} say(); };
   ['copy', 'cut'].forEach(ev => { document.addEventListener(ev, block, true); window.addEventListener(ev, block, true); });
-  ['selectstart', 'dblclick'].forEach(ev => document.addEventListener(ev, e => { const el = elOf(e.target); if (!EDIT(e.target) && !(el && el.closest('.allow-select') && !document.body.classList.contains('nodict'))) e.preventDefault(); }, true));
+  ['selectstart', 'dblclick'].forEach(ev => document.addEventListener(ev, e => { const el = elOf(e.target); if (!EDIT(e.target) && !(el && el.closest('.allow-select') && !document.body.classList.contains('nodict')) && !(e.type === 'selectstart' && el && el.closest('[data-hk]'))) e.preventDefault(); }, true));
   document.addEventListener('contextmenu', e => { if (!EDIT(e.target)) e.preventDefault(); }, true);
   document.addEventListener('dragstart', e => { if (!EDIT(e.target)) e.preventDefault(); }, true);
   document.addEventListener('keydown', e => {
@@ -313,6 +313,6 @@ export const param = k => new URLSearchParams(location.search).get(k);
     if (k === 's' || k === 'p' || (k === 'u' && !EDIT(e.target)) || ((k === 'c' || k === 'x' || k === 'a') && !EDIT(e.target))) { e.preventDefault(); say(); }
   }, true);
   const st = document.createElement('style');
-  st.textContent = 'html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}input,textarea,select,[contenteditable="true"],[contenteditable="true"] *,.rt,.rt *,.allow-select{-webkit-user-select:text;user-select:text}img,svg{-webkit-user-drag:none;user-drag:none}@media print{body>*{display:none!important}body:before{content:"Nội dung thuộc bản quyền Tiếng Anh Thầy Cường – không in được.";display:block;padding:40px;font:18px sans-serif}}';
+  st.textContent = 'html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}input,textarea,select,[contenteditable="true"],[contenteditable="true"] *,.rt,.rt *,.allow-select{-webkit-user-select:text;user-select:text}[data-hk],[data-hk] *{-webkit-user-select:text;user-select:text}img,svg{-webkit-user-drag:none;user-drag:none}@media print{body>*{display:none!important}body:before{content:"Nội dung thuộc bản quyền Tiếng Anh Thầy Cường – không in được.";display:block;padding:40px;font:18px sans-serif}}';
   document.head.appendChild(st);
 })();

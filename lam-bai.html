@@ -33,7 +33,7 @@ html[data-theme=dark] #hdNote{background:#3A3118!important;border-color:#6B5A24!
 html[data-theme=dark] input,html[data-theme=dark] textarea,html[data-theme=dark] select{background:#0F1729;color:var(--ink);border-color:var(--line)}
 html[data-theme=dark] .brand img{background:#fff;border-radius:50%}
 /* che đề khi rời cửa sổ thi */
-body.nodict,body.nodict *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}body.nodict input,body.nodict textarea,body.nodict [contenteditable=true]{-webkit-user-select:text!important;user-select:text!important}
+body.nodict,body.nodict *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}body.nodict [data-hk],body.nodict [data-hk] *{-webkit-user-select:text!important;user-select:text!important}body.nodict input,body.nodict textarea,body.nodict [contenteditable=true]{-webkit-user-select:text!important;user-select:text!important}
 body.shield #exam{filter:blur(22px);pointer-events:none;user-select:none}
 #shield{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.35)}
 #shield>div{max-width:440px;background:var(--card);border-radius:18px;padding:26px;text-align:center;border-top:6px solid var(--navy);box-shadow:0 20px 50px rgba(0,0,0,.3)}
@@ -479,9 +479,10 @@ $('gBack').addEventListener('click',()=>setTimeout(shieldCheck,400));
 window.__protectToast=toast;
 /* Thi thật: không cho bôi đen chữ, bấm đúp, chuột phải, kéo thả, sao chép. Từ điển/dịch của trình duyệt chỉ hiện khi có chữ được bôi đen. */
 const inField=t=>t&&t.closest&&t.closest('input,textarea,[contenteditable=true]');
-['selectstart','contextmenu','dblclick','copy','cut','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(inThi()&&!inField(e.target)){e.preventDefault();e.stopPropagation()}},true));
-const unsel=()=>{if(!inThi())return;const s=getSelection();if(s&&!s.isCollapsed&&!inField(s.anchorNode&&(s.anchorNode.nodeType===3?s.anchorNode.parentElement:s.anchorNode)))s.removeAllRanges()};
-document.addEventListener('selectionchange',unsel);document.addEventListener('mouseup',unsel,true);
+const inHk=t=>{const el=t&&(t.nodeType===1?t:t.parentElement);return !!(el&&el.closest&&el.closest('[data-hk]'))};
+['selectstart','contextmenu','dblclick','copy','cut','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(ev==='selectstart'&&inHk(e.target))return;if(inThi()&&!inField(e.target)){e.preventDefault();e.stopPropagation()}},true));
+const unsel=()=>{if(!inThi())return;const s=getSelection();if(s&&!s.isCollapsed&&!inField(s.anchorNode&&(s.anchorNode.nodeType===3?s.anchorNode.parentElement:s.anchorNode))&&!inHk(s.anchorNode))s.removeAllRanges()};
+document.addEventListener('mousedown',e=>{if(inThi()&&e.detail>1&&!inField(e.target))e.preventDefault()},true);document.addEventListener('selectionchange',unsel);document.addEventListener('mouseup',unsel,true);
 document.addEventListener('keydown',e=>{if(inThi()&&(e.ctrlKey||e.metaKey)&&/^[acx]$/i.test(e.key)&&!inField(e.target))e.preventDefault()},true);
 /* Trang bị dịch nguyên trang (Google Dịch, Cốc Cốc…): ghi 1 lần rời bài và nhắc. */
 let trWarn=0;setInterval(()=>{if(!inThi())return;if(/translated-(ltr|rtl)/.test(document.documentElement.className)||document.querySelector('#exam font[style*=vertical-align]')){if(Date.now()-trWarn>8000){trWarn=Date.now();violate('dùng công cụ dịch trang.');toast('Phát hiện dịch trang. Hãy tắt dịch rồi tải lại trang.')}}},1000);
@@ -520,9 +521,9 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');
 function hidePop(){$('pop').classList.add('hide');$('bub').classList.add('hide')}
 let tbTouch=0;['pointerdown','mousedown'].forEach(ev=>{$('pop').addEventListener(ev,e=>{tbTouch=Date.now();e.preventDefault()});$('bub').addEventListener(ev,e=>{tbTouch=Date.now();if(!e.target.closest('button'))e.preventDefault()})});
 document.addEventListener('mouseup',e=>{if(e.target.closest('#pop,#bub'))return;setTimeout(()=>{if(Date.now()-tbTouch<500)return;const s=window.getSelection();
- if(inThi()||S.review||$('exam').classList.contains('hide')||!s||s.isCollapsed||!s.toString().trim()){hidePop();return}
+ if(S.review||$('exam').classList.contains('hide')||!s||s.isCollapsed||!s.toString().trim()){hidePop();return}
  const r0=s.getRangeAt(0),anc=r0.commonAncestorContainer,el=anc.nodeType===3?anc.parentElement:anc;if(!el||!el.closest('#left,#right')){hidePop();return}
- rng=r0.cloneRange();const r=rng.getBoundingClientRect(),pop=$('pop');pop.classList.remove('hide');const w=pop.offsetWidth||260;
+ rng=r0.cloneRange();const r=rng.getBoundingClientRect(),pop=$('pop');$('popNote').style.display=inThi()?'none':'';pop.classList.remove('hide');if(inThi())$('bub').classList.add('hide');const w=pop.offsetWidth||260;
  pop.style.top=Math.max(70,r.top-50)+'px';pop.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';
  if(S.mode==='day'||S.mode==='luyen'){const term=s.toString().trim().replace(/\s+/g,' ').replace(/^[^A-Za-z'’]+|[^A-Za-z.!?'’]+$/g,'').slice(0,200);if(!term||!/[A-Za-z]/.test(term)){$('bub').classList.add('hide');return}
   const ctx=ctxOf(r0,term),key=term.toLowerCase()+'|'+ctx,b=$('bub'),has=S.fc.some(x=>x.term.toLowerCase()===term.toLowerCase())||!!(window.__savedHas&&window.__savedHas(term));
