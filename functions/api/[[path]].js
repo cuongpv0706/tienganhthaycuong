@@ -168,6 +168,12 @@ export async function onRequest(ctx) {
 
     /* ================= Đề riêng của giáo viên + từ vựng ================= */
     if (a === 'my') {
+      if (b === 'pause') {   // bài thi thật đang tạm dừng: lưu bài làm + thời gian còn lại
+        need(); const key = String(url.searchParams.get('key') || body.key || '').slice(0, 80); if (!/^[a-z]:[\w-]{1,70}$/i.test(key)) return err(400, 'key?');
+        if (M === 'GET') { const r = await D.prepare('SELECT data FROM exam_pauses WHERE uid=? AND key=?').bind(me.uid, key).first(); return json({ data: r ? parse(r.data, null) : null }); }
+        if (M === 'PUT') { const raw = JSON.stringify(body.data || {}); if (raw.length > 200000) return err(413, 'Quá lớn'); await D.prepare('INSERT INTO exam_pauses(uid,key,data,updated_at) VALUES(?,?,?,?) ON CONFLICT(uid,key) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at').bind(me.uid, key, raw, now()).run(); return json({ ok: true }); }
+        if (M === 'DELETE') { await D.prepare('DELETE FROM exam_pauses WHERE uid=? AND key=?').bind(me.uid, key).run(); return json({ ok: true }); }
+      }
       need();
       if (b === 'results' && M === 'GET' && c) {
         const r = await D.prepare('SELECT * FROM results WHERE id=? AND uid=?').bind(c, me.uid).first(); if (!r) return err(404, 'Không tìm thấy bài làm');

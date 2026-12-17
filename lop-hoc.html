@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261217b">
+<link rel="stylesheet" href="assets/style.css?v=20261217c">
 <link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
@@ -61,6 +61,7 @@ async function home() {
     <form id="jf" style="display:flex;gap:8px;margin-left:auto"><input name="code" placeholder="Nhập mã lớp" maxlength="12" autocomplete="off" style="min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;text-transform:uppercase;width:170px"><button class="btn primary" type="submit">Vào lớp</button></form></div>
     ${d.joined.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${d.joined.map(c => `<a class="card" href="lop-hoc.html?id=${c.id}"><h3 style="margin:0">${esc(c.name)}</h3><p class="muted" style="margin:0">Giáo viên: ${esc(c.teacher || '')}</p><span class="faint">${c.assignments} bài được giao</span></a>`).join('')}</div>`
       : '<div class="card"><div class="empty-st"><i class="ic i-book-open"></i><b>Em chưa vào lớp nào</b><p>Nhập mã lớp 6 ký tự do thầy cô cung cấp vào ô phía trên.</p></div></div>'}`;
+  { const h = document.getElementById('h1'); if (h) { let c = document.getElementById('cnt'); if (!c) { c = document.createElement('span'); c.id = 'cnt'; c.className = 'cnt'; h.after(c); } const n = (isT() ? (d.mine || []).length : 0) + d.joined.length; c.textContent = n + ' lớp'; } }
   box.innerHTML = mine + joined;
   document.getElementById('newC')?.addEventListener('click', async () => {
     const name = await askText('Tạo lớp mới', { label: 'Tên lớp', placeholder: 'Ví dụ: 9A1 – Tiếng Anh', ok: 'Tạo lớp' }); if (!name || !name.trim()) return;

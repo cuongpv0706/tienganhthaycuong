@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261217b">
+<link rel="stylesheet" href="assets/style.css?v=20261217c">
 <link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
@@ -37,6 +37,7 @@ const S = init('luyen');
 
 import { list, myResults, getOne as getItem } from './assets/db.js';
 const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
+const setCnt = t => { const h = document.getElementById('h1'); if (!h) return; let c = document.getElementById('cnt'); if (!c) { c = document.createElement('span'); c.id = 'cnt'; c.className = 'cnt'; h.after(c); } c.textContent = t; c.hidden = !t; };
 const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
 const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
 const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -47,9 +48,10 @@ async function drawExams(box, lop, emptyMsg) {
   let [exams, docs] = await Promise.all([load('exams', { lop }), load('docs', { lop })]);
   if (exams) exams = exams.filter(e => e.status !== 'draft');   // bản nháp chưa hiện cho học sinh
   if (exams === null) { box.innerHTML = FAIL; return; }
-  if (!exams.length) { box.innerHTML = `<div class="list"><p class="empty">${emptyMsg}</p></div>`; return; }
+  if (!exams.length) { setCnt('0 đề'); box.innerHTML = `<div class="list"><p class="empty">${emptyMsg}</p></div>`; return; }
   const groups = []; exams.forEach(e => { const t = e.topic || 'Đề luyện'; let g = groups.find(x => x.t === t); if (!g) groups.push(g = { t, items: [] }); g.items.push(e); });
   const best = id => { const r = results.filter(x => x.examId === id && x.mode !== 'day'); return r.length ? Math.max(...r.map(x => x.score)) : null; };
+  setCnt(exams.length + ' đề' + (groups.length > 1 ? ' · ' + groups.length + ' chuyên đề' : ''));
   box.innerHTML = groups.map((g, gi) => {
     const th = (docs || []).filter(d => d.type === 'np' && d.topic && d.topic === g.t);
     return `<details class="list" style="margin-bottom:14px" ${gi < 3 ? 'open' : ''}><summary class="row" style="cursor:pointer;list-style:none"><span class="t"><b style="font-size:18px;color:var(--navy)">${esc(g.t)}</b><small>${th.length ? th.length + ' bài lý thuyết · ' : ''}${g.items.length} đề</small></span></summary>

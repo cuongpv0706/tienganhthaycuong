@@ -509,3 +509,4 @@ html[data-theme=dark] .smp-pass{background:#2A2614;border-color:#4A4220}
  .hero.hm .left p{max-width:36em}
 }
 @media(max-width:999px){.hero.hm .hm-demo{flex:1 1 100%}.hero.hm .hm-win{max-width:100%;margin:0}}
+.cnt{display:inline-flex;align-items:center;min-height:30px;padding:0 14px;border-radius:999px;background:var(--soft,#E8EEFA);color:var(--navy);font-size:14px;font-weight:700;white-space:nowrap}.cnt[hidden]{display:none}

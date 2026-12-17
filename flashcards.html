@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261217b">
+<link rel="stylesheet" href="assets/style.css?v=20261217c">
 <link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
@@ -36,6 +36,7 @@ const S = init('flash');
 
 import { list, myResults, getOne as getItem } from './assets/db.js';
 const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
+const setCnt = t => { const h = document.getElementById('h1'); if (!h) return; let c = document.getElementById('cnt'); if (!c) { c = document.createElement('span'); c.id = 'cnt'; c.className = 'cnt'; h.after(c); } c.textContent = t; c.hidden = !t; };
 const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
 const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
 const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -50,6 +51,7 @@ document.getElementById('h1').textContent = 'Flashcards ' + (D.LEVELS[lop] || ''
 const MINE = param('bo') === 'mine';
 document.getElementById('lv').innerHTML = `<a class="chip ${MINE ? 'on' : ''}" href="?bo=mine">Bộ thẻ của tôi</a>` + ['6','7','8','9','10','11','12','vao10','thpt','ielts','bqt','cdt'].map(k => `<a class="chip ${k === lop && !MINE ? 'on' : ''}" href="?lop=${k}">${D.LEVELS[k]}</a>`).join('');
 const box = document.getElementById('fc'), decks = MINE ? [] : await load('decks', { lop });
+if (decks && decks.length) setCnt(decks.length + ' bộ thẻ · ' + decks.reduce((a, d) => a + (d.count || (d.cards || []).length || 0), 0).toLocaleString('vi-VN') + ' từ');
 /* Bộ thẻ của tôi: giống bộ thẻ của quản trị (từ | phiên âm | từ loại | nghĩa | ví dụ), mỗi em tạo được nhiều bộ */
 const MD = param('d');
 let mineDeck = null, hubUser = null;
@@ -67,6 +69,7 @@ async function savedCards(uid, pred) {
 async function mineHub() {
   const uid = hubUser.uid; let sv = [], ds = [];
   try { sv = await savedCards(uid); ds = await list(`users/${uid}/decks`, {}, { fresh: true }); } catch (e) { box.innerHTML = FAIL; return; }
+  setCnt((ds.length + 1) + ' bộ thẻ');
   const row = (name, n, id, own) => `<div class="row"><b style="flex:1 1 220px;color:var(--navy)">${esc(name)}</b><span class="muted" style="flex:0 0 80px">${n} thẻ</span><a class="btn primary" href="?bo=mine&d=${id}">Học</a>${own ? `<button class="btn" type="button" data-m="edit" data-id="${id}">Sửa</button><button class="btn" type="button" data-m="del" data-id="${id}" data-name="${esc(name)}">Xóa</button>` : ''}</div>`;
   box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px"><span style="color:var(--mute)">Bộ thẻ riêng của em. Em tự tạo, tự sửa và ôn theo lịch như các bộ thẻ của thầy.</span><button class="btn primary" type="button" data-m="new">＋ Tạo bộ thẻ mới</button></div>
   <div class="list">${row('Từ đã lưu khi luyện đề', sv.length, 'saved', false)}${ds.map(d => row(d.name, d.count, d.id, true)).join('')}</div>

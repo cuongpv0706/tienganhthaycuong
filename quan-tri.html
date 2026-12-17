@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261217b">
+<link rel="stylesheet" href="assets/style.css?v=20261217c">
 <link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
@@ -34,6 +34,7 @@ const S = init('');
 
 import { list, myResults, getOne as getItem } from './assets/db.js';
 const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
+const setCnt = t => { const h = document.getElementById('h1'); if (!h) return; let c = document.getElementById('cnt'); if (!c) { c = document.createElement('span'); c.id = 'cnt'; c.className = 'cnt'; h.after(c); } c.textContent = t; c.hidden = !t; };
 const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
 const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
 const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -78,6 +79,7 @@ async function listView() {
   document.getElementById('add').onclick = () => tab === 'exams' ? location.href = 'tao-de.html?pub=new&lop=' + lop : edit(null);
   try { items = await listDB(tab, c.byLop ? { lop } : {}, { fresh: true }); }
   catch (e) { document.getElementById('items').innerHTML = `<p class="empty">Chưa đọc được dữ liệu: ${esc(e.code || e.message)}. Thầy kiểm tra Quy tắc bảo mật (firestore.rules) đã dán đúng chưa.</p>`; return; }
+  { let q = document.getElementById('qcnt'); if (!q) { q = document.createElement('span'); q.id = 'qcnt'; q.className = 'cnt'; document.getElementById('add').before(q); } q.textContent = items.length + ' ' + ({ news: 'tin', docs: 'tài liệu', exams: 'đề', decks: 'bộ thẻ' }[tab] || 'mục'); }
   document.getElementById('items').innerHTML = items.map(x => { const [t, m] = c.row(x); const v = c.view(x); return `<div class="row"><span class="t"><b>${esc(t)}</b><small>${esc(m)}${x.order != null && x.order !== '' ? ' · thứ tự ' + esc(x.order) : ''}</small></span>${v ? `<a class="btn" href="${esc(v)}" target="_blank" rel="noopener">Xem</a>` : ''}<button class="btn primary" type="button" data-edit="${x.id}">Sửa</button><button class="btn" style="border-color:var(--red);color:var(--red)" type="button" data-del="${x.id}">Xóa</button></div>`; }).join('') || '<div class="empty-st"><i class="ic i-inbox"></i><b>Chưa có mục nào</b><p>Bấm nút Thêm ở phía trên để tạo mục đầu tiên.</p></div>';
   document.getElementById('items').onclick = async e => {
     const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');

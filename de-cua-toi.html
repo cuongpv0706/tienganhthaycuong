@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261217b">
+<link rel="stylesheet" href="assets/style.css?v=20261217c">
 <link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
@@ -79,6 +79,7 @@ async function exams() {
   const folders = [...new Set(all.map(e => e.folder).filter(Boolean))].sort();
   const render = () => {
     const items = all.filter(e => (!folder || e.folder === folder) && (!q || e.title.toLowerCase().includes(q)));
+    { const h = document.getElementById('h1'); if (h) { let c = document.getElementById('cnt'); if (!c) { c = document.createElement('span'); c.id = 'cnt'; c.className = 'cnt'; h.after(c); } c.textContent = items.length + ' đề'; } }
     document.getElementById('rows').innerHTML = items.map(e => `<div class="row"><span class="t"><b>${esc(e.title)}</b> ${e.status === 'draft' ? '<span class="tag sun">Bản nháp</span>' : ''}<small>${[e.folder, LV[e.lop], e.count + ' câu', e.minutes + ' phút', 'sửa ' + fmtDate(e.updatedAt || e.createdAt)].filter(Boolean).map(esc).join(' · ')}</small></span>
       <a class="btn primary" href="lam-bai.html?mine=${e.id}&mode=day">Giảng dạy</a><a class="btn" href="lam-bai.html?mine=${e.id}">Làm thử</a><button class="btn red" type="button" data-give="${e.id}">Giao bài</button><details class="kebab"><summary aria-label="Thêm thao tác"><i class="ic i-more"></i></summary><div class="kmenu"><a href="tao-de.html?id=${e.id}"><i class="ic i-pencil"></i>Sửa đề</a><button class="btn" type="button" data-dup="${e.id}"><i class="ic i-copy"></i>Nhân bản</button><button class="btn" style="color:var(--red)" type="button" data-del="${e.id}"><i class="ic i-trash"></i>Xóa</button></div></details></div>`).join('')
       || (all.length ? `<div class="empty-st"><i class="ic i-inbox"></i><b>Không có đề phù hợp</b><p>Thử đổi từ khóa hoặc chọn thư mục khác.</p></div>` : `<div class="empty-st"><i class="ic i-file-text"></i><b>Thầy cô chưa có đề nào</b><p>Soạn đề trực tiếp, tải file Word lên hoặc để AI soạn giúp.</p><a class="btn red" href="tao-de.html">Tạo đề đầu tiên</a></div>`);

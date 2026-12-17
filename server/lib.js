@@ -67,6 +67,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS reports_owner ON reports(owner, status)`,
   `CREATE TABLE IF NOT EXISTS srs(uid TEXT PRIMARY KEY, data TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS ai_usage(uid TEXT, day TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(uid, day))`,
+  `CREATE TABLE IF NOT EXISTS exam_pauses(uid TEXT, key TEXT, data TEXT, updated_at INTEGER, PRIMARY KEY(uid, key))`,
   `CREATE TABLE IF NOT EXISTS visits(day TEXT, vid TEXT, pv INTEGER DEFAULT 1, src TEXT DEFAULT 'direct', PRIMARY KEY(day, vid))`,
 ];
 let ready = false;

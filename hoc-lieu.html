@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261217b">
+<link rel="stylesheet" href="assets/style.css?v=20261217c">
 <link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
@@ -36,6 +36,7 @@ const S = init('hoc');
 
 import { list, myResults, getOne as getItem } from './assets/db.js';
 const load = async (col, where) => { try { return await list(col, where); } catch (e) { console.warn(e); return null; } };
+const setCnt = t => { const h = document.getElementById('h1'); if (!h) return; let c = document.getElementById('cnt'); if (!c) { c = document.createElement('span'); c.id = 'cnt'; c.className = 'cnt'; h.after(c); } c.textContent = t; c.hidden = !t; };
 const FAIL = '<p class="empty">Chưa tải được dữ liệu. Em kiểm tra mạng rồi tải lại trang nhé.</p>';
 const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
 const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -52,7 +53,7 @@ const all = await load('docs', { lop });
 function draw() {
   document.getElementById('types').innerHTML = [['all','Tất cả'],['np','Ngữ pháp'],['bt','Phiếu tự luận']].map(([k,l]) => `<button type="button" class="chip ${k === type ? 'on' : ''}" data-t="${k}">${l}</button>`).join('');
   if (all === null) { document.getElementById('docs').innerHTML = FAIL; return; }
-  const docs = all.filter(d => type === 'all' || d.type === type);
+  const docs = all.filter(d => type === 'all' || d.type === type); setCnt(docs.length + ' tài liệu');
   document.getElementById('docs').innerHTML = docs.map(d => `<div class="row"><span class="icon ${d.type === 'np' ? 'red' : ''}" style="width:40px;height:40px;border-radius:10px"><i class="ic i-file-text"></i></span><span class="t"><b>${esc(d.title)}</b><small>${esc([d.topic, d.meta].filter(Boolean).join(' · '))}</small></span><span class="tag ${ST[d.type] || ''}">${NAME[d.type] || ''}</span>${d.url ? `<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Xem</a>` : ''}${dl(d.url) ? `<a class="btn primary" href="${dl(d.url)}" target="_blank" rel="noopener">Tải về</a>` : ''}</div>`).join('') || '<p class="empty">Thầy đang cập nhật học liệu cho mục này.</p>';
 }
 document.getElementById('types').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { type = b.dataset.t; draw(); } });

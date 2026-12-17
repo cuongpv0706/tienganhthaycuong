@@ -94,3 +94,9 @@ Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết q
 - Mỗi đề (tao-de.html?pub=…) và bộ thẻ (quan-tri.html → Flashcards) có ô "Cho phép giáo viên tải về", lưu ở trường `dl`. Mặc định tắt.
 - Chỉ giáo viên được cấp quyền và quản trị mới thấy nút tải; quản trị luôn tải được. Đề giáo viên tự soạn (đề của tôi) luôn tải được. Học sinh không thấy.
 - Đề: Word (chỉ đề / kèm đáp án) và Excel (assets/exam-xlsx.js). Bộ thẻ: Excel. Trước khi tải hiện hộp cam kết bản quyền (`askCopyright` trong assets/dialog.js).
+
+## Làm bài: tạm dừng, lưu bài luyện, thanh chia, cỡ chữ
+- Thi thật: nút "Tạm dừng" ở thanh trên, tối đa 3 lần. Tạm dừng thì đồng hồ dừng, đáp án và thời gian đã dùng được lưu theo tài khoản trên máy chủ (bảng exam_pauses). Vào lại đề sẽ hỏi "Làm tiếp bài thi" hoặc "Thi lại từ đầu". Nộp bài thì bản lưu bị xóa.
+- Luyện đề: chọn đáp án không hiện đúng sai ngay. Mỗi câu có nút "Xem lời giải". Nộp bài mới hiện kết quả và lời giải cả đề. Thoát giữa chừng sẽ hỏi có lưu để làm tiếp không (lưu trên trình duyệt của máy đó).
+- Thanh giữa ngữ liệu và câu hỏi kéo được (chuột, cảm ứng, phím mũi tên trái/phải, nhấp đúp để về mặc định). Nút A−/A+ ở thanh trên đổi cỡ chữ cả hai bên.
+- Các trang danh sách hiện số lượng (đề, tài liệu, tin, bộ thẻ, lớp) cạnh tiêu đề.
