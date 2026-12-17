@@ -33,7 +33,7 @@ html[data-theme=dark] #hdNote{background:#3A3118!important;border-color:#6B5A24!
 html[data-theme=dark] input,html[data-theme=dark] textarea,html[data-theme=dark] select{background:#0F1729;color:var(--ink);border-color:var(--line)}
 html[data-theme=dark] .brand img{background:#fff;border-radius:50%}
 /* che đề khi rời cửa sổ thi */
-body.nodict,body.nodict *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}body.nodict [data-hk],body.nodict [data-hk] *{-webkit-user-select:text!important;user-select:text!important}body.nodict input,body.nodict textarea,body.nodict [contenteditable=true]{-webkit-user-select:text!important;user-select:text!important}
+body.nodict,body.nodict *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}::highlight(tsel){background:#bfdbfe}body.nodict input,body.nodict textarea,body.nodict [contenteditable=true]{-webkit-user-select:text!important;user-select:text!important}
 body.shield #exam{filter:blur(22px);pointer-events:none;user-select:none}
 #shield{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.35)}
 #shield>div{max-width:440px;background:var(--card);border-radius:18px;padding:26px;text-align:center;border-top:6px solid var(--navy);box-shadow:0 20px 50px rgba(0,0,0,.3)}
@@ -480,8 +480,8 @@ window.__protectToast=toast;
 /* Thi thật: không cho bôi đen chữ, bấm đúp, chuột phải, kéo thả, sao chép. Từ điển/dịch của trình duyệt chỉ hiện khi có chữ được bôi đen. */
 const inField=t=>t&&t.closest&&t.closest('input,textarea,[contenteditable=true]');
 const inHk=t=>{const el=t&&(t.nodeType===1?t:t.parentElement);return !!(el&&el.closest&&el.closest('[data-hk]'))};
-['selectstart','contextmenu','dblclick','copy','cut','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(ev==='selectstart'&&inHk(e.target))return;if(inThi()&&!inField(e.target)){e.preventDefault();e.stopPropagation()}},true));
-const unsel=()=>{if(!inThi())return;const s=getSelection();if(s&&!s.isCollapsed&&!inField(s.anchorNode&&(s.anchorNode.nodeType===3?s.anchorNode.parentElement:s.anchorNode))&&!inHk(s.anchorNode))s.removeAllRanges()};
+['selectstart','contextmenu','dblclick','copy','cut','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(inThi()&&!inField(e.target)){e.preventDefault();e.stopPropagation()}},true));
+const unsel=()=>{if(!inThi())return;const s=getSelection();if(s&&!s.isCollapsed&&!inField(s.anchorNode&&(s.anchorNode.nodeType===3?s.anchorNode.parentElement:s.anchorNode)))s.removeAllRanges()};
 document.addEventListener('mousedown',e=>{if(inThi()&&e.detail>1&&!inField(e.target))e.preventDefault()},true);document.addEventListener('selectionchange',unsel);document.addEventListener('mouseup',unsel,true);
 document.addEventListener('keydown',e=>{if(inThi()&&(e.ctrlKey||e.metaKey)&&/^[acx]$/i.test(e.key)&&!inField(e.target))e.preventDefault()},true);
 /* Trang bị dịch nguyên trang (Google Dịch, Cốc Cốc…): ghi 1 lần rời bài và nhắc. */
@@ -521,9 +521,9 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');
 function hidePop(){$('pop').classList.add('hide');$('bub').classList.add('hide')}
 let tbTouch=0;['pointerdown','mousedown'].forEach(ev=>{$('pop').addEventListener(ev,e=>{tbTouch=Date.now();e.preventDefault()});$('bub').addEventListener(ev,e=>{tbTouch=Date.now();if(!e.target.closest('button'))e.preventDefault()})});
 document.addEventListener('mouseup',e=>{if(e.target.closest('#pop,#bub'))return;setTimeout(()=>{if(Date.now()-tbTouch<500)return;const s=window.getSelection();
- if(S.review||$('exam').classList.contains('hide')||!s||s.isCollapsed||!s.toString().trim()){hidePop();return}
+ if(inThi())return;if(S.review||$('exam').classList.contains('hide')||!s||s.isCollapsed||!s.toString().trim()){hidePop();return}
  const r0=s.getRangeAt(0),anc=r0.commonAncestorContainer,el=anc.nodeType===3?anc.parentElement:anc;if(!el||!el.closest('#left,#right')){hidePop();return}
- rng=r0.cloneRange();const r=rng.getBoundingClientRect(),pop=$('pop');$('popNote').style.display=inThi()?'none':'';pop.classList.remove('hide');if(inThi())$('bub').classList.add('hide');const w=pop.offsetWidth||260;
+ rng=r0.cloneRange();const r=rng.getBoundingClientRect(),pop=$('pop');pop.classList.remove('hide');const w=pop.offsetWidth||260;
  pop.style.top=Math.max(70,r.top-50)+'px';pop.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';
  if(S.mode==='day'||S.mode==='luyen'){const term=s.toString().trim().replace(/\s+/g,' ').replace(/^[^A-Za-z'’]+|[^A-Za-z.!?'’]+$/g,'').slice(0,200);if(!term||!/[A-Za-z]/.test(term)){$('bub').classList.add('hide');return}
   const ctx=ctxOf(r0,term),key=term.toLowerCase()+'|'+ctx,b=$('bub'),has=S.fc.some(x=>x.term.toLowerCase()===term.toLowerCase())||!!(window.__savedHas&&window.__savedHas(term));
@@ -538,6 +538,23 @@ document.querySelectorAll('[data-hc]').forEach(b=>b.onclick=()=>wrap('user-highl
 $('popDel').onclick=()=>{const n=rng&&rng.startContainer;const el=n&&(n.nodeType===3?n.parentElement:n);const m=el&&el.closest('.user-highlight,.user-note-mark');if(m){const id=m.dataset.note;if(id){const i=NOTES.findIndex(x=>x.id==id);if(i>-1)NOTES.splice(i,1);nR()}unmark(m.dataset.mid)}window.getSelection().removeAllRanges();hidePop()};
 $('popNote').onclick=()=>{$('nedQ').textContent='“'+rng.toString().trim()+'”';$('nedTx').value='';$('ned').classList.remove('hide');$('pop').classList.add('hide');$('nedTx').focus()};
 $('nedNo').onclick=()=>$('ned').classList.add('hide');
+/* Thi thật: tự vẽ vùng bôi (không dùng vùng chọn của trình duyệt) nên từ điển/dịch của trình duyệt và tiện ích không bật được. Chuột: kéo; cảm ứng: giữ rồi kéo. */
+(function(){const HK=t=>{const el=t&&(t.nodeType===1?t:t.parentElement);return el&&el.closest?el.closest('[data-hk]'):null};
+ const cp=(x,y)=>{try{if(document.caretPositionFromPoint){const c=document.caretPositionFromPoint(x,y);return c&&c.offsetNode&&[c.offsetNode,c.offset]}if(document.caretRangeFromPoint){const q=document.caretRangeFromPoint(x,y);return q&&[q.startContainer,q.startOffset]}}catch(e){}return null};
+ let A=null,root=null,drag=false,sx=0,sy=0,down=false,tt=0,lp=false,eat=0;
+ const mk=B=>{if(!A||!B||HK(B[0])!==root||B[0].nodeType!==3||A[0].nodeType!==3)return null;const q=document.createRange();q.setStart(A[0],A[1]);q.setEnd(B[0],B[1]);if(q.collapsed){q.setStart(B[0],B[1]);q.setEnd(A[0],A[1])}return q.collapsed?null:q};
+ const show=q=>{try{CSS.highlights&&CSS.highlights.set('tsel',new Highlight(q))}catch(e){}};
+ const clear=()=>{try{CSS.highlights&&CSS.highlights.delete('tsel')}catch(e){}};
+ const fin=q=>{if(!q||!q.toString().trim()){clear();return}rng=q.cloneRange();const r=q.getBoundingClientRect(),pop=$('pop');$('popNote').style.display='none';$('bub').classList.add('hide');pop.classList.remove('hide');const w=pop.offsetWidth||200;pop.style.top=Math.max(70,r.top-50)+'px';pop.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px'};
+ const start=(x,y,t)=>{if(!inThi()||inField(t)||t.closest('#pop,button,a,select'))return false;root=HK(t);if(!root)return false;A=cp(x,y);if(!A||A[0].nodeType!==3){A=null;return false}sx=x;sy=y;return true};
+ document.addEventListener('pointerdown',e=>{if(!inThi())return;if(!e.target.closest('#pop')){hidePop();clear()}if(e.pointerType==='touch'||e.button)return;down=start(e.clientX,e.clientY,e.target);drag=false},true);
+ document.addEventListener('pointermove',e=>{if(!down||e.pointerType==='touch')return;if(!drag&&Math.hypot(e.clientX-sx,e.clientY-sy)<6)return;drag=true;const q=mk(cp(e.clientX,e.clientY));if(q)show(q)},true);
+ document.addEventListener('pointerup',e=>{if(!down)return;down=false;if(!drag)return;drag=false;eat=Date.now();fin(mk(cp(e.clientX,e.clientY)))},true);
+ document.addEventListener('click',e=>{if(Date.now()-eat<60){e.stopPropagation();e.preventDefault()}},true);
+ document.addEventListener('touchstart',e=>{lp=false;clearTimeout(tt);if(!inThi()||e.touches.length!==1)return;const t=e.touches[0],el=e.target;if(!e.target.closest('#pop')){hidePop();clear()}const x=t.clientX,y=t.clientY;tt=setTimeout(()=>{if(start(x,y,el)){lp=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(er){}}},380)},{capture:true,passive:true});
+ document.addEventListener('touchmove',e=>{const t=e.touches[0];if(!lp){if(t&&Math.hypot(t.clientX-sx,t.clientY-sy)>10)clearTimeout(tt);return}e.preventDefault();const q=mk(cp(t.clientX,t.clientY));if(q)show(q)},{capture:true,passive:false});
+ document.addEventListener('touchend',e=>{clearTimeout(tt);if(!lp)return;lp=false;eat=Date.now();const t=e.changedTouches[0];fin(mk(cp(t.clientX,t.clientY)))},true);
+ const _w=window.__thiClear=clear;document.addEventListener('click',e=>{if(e.target.closest('[data-hc],#popDel'))setTimeout(clear,0)},true)})();
 $('nedOk').onclick=()=>{const tx=$('nedTx').value.trim(),id=Date.now();const q=rng.toString().trim();const m=wrap('user-note-mark',{'data-note':id,title:tx});if(m){NOTES.push({id,q,tx});nR();toast('Đã lưu Note.')}$('ned').classList.add('hide')};
 $('bub').addEventListener('click',e=>{if(!e.target.closest('#fcAddBtn'))return;const term=$('bub').dataset.term,L0=LOOK[$('bub').dataset.key]||{};const W={term,ipa:L0.ipa_uk||'',mean:L0.meaning_vi||''};if(S.mode==='luyen'&&window.__hasUser&&!window.__hasUser()){toast('Em đăng nhập Google để lưu từ vào Flashcard của mình nhé.');hidePop();window.__askLogin&&window.__askLogin();return}S.fc.push(W);try{window.__onWord&&window.__onWord(W)}catch(e){};fcR();toast(S.mode==='luyen'?`Đã lưu “${term}”. Ôn lại ở Flashcards → Bộ thẻ của tôi.`:`Đã thêm “${term}” vào Flashcard.`);hidePop();window.getSelection().removeAllRanges()});
 function nR(){$('noteN').textContent=NOTES.length;$('nList').innerHTML=NOTES.map(n=>`<div class="ni">${n.q?`<q>${esc(n.q)}</q>`:''}${esc(n.tx||'(chưa có nội dung)')}</div>`).join('')||'<p class="note">Chưa có ghi chú nào.</p>'}nR();
