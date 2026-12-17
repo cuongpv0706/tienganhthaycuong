@@ -66,6 +66,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const hit = await cache.match(cacheKey);
   if (hit) return new Response(hit.body, hit);
 
+  if (env.AI && !env.DICT_GEMINI_FIRST) {   // Workers AI trước: nhanh và không bị Google chặn vùng
+    const w0 = await viaWorkersAI(env, PROMPT(text, context));
+    if (w0.data) {
+      const res0 = json({ ...w0.data, text, model: w0.model }, 200, { 'cache-control': 'public, max-age=2592000' });
+      waitUntil(cache.put(cacheKey, res0.clone()));
+      return res0;
+    }
+  }
   const models = env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...MODELS] : MODELS;
   let lastErr = '';
   const call = model => fetch(`${(env.GEMINI_BASE || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '')}/v1beta/models/${model}:generateContent`, {
