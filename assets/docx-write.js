@@ -47,7 +47,7 @@ function tableXml(b) {
 /* ---------- zip (không nén) ---------- */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-function zip(files) {
+export function zip(files, type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
   const enc = new TextEncoder(), parts = [], central = []; let off = 0;
   for (const [name, text] of Object.entries(files)) {
     const nm = enc.encode(name), data = enc.encode(text), crc = crc32(data);
@@ -58,7 +58,7 @@ function zip(files) {
   }
   const size = central.reduce((a, x) => a + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, Object.keys(files).length, true); e.setUint16(10, Object.keys(files).length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
-  return new Blob([...parts, ...central, e], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  return new Blob([...parts, ...central, e], { type });
 }
 
 /** Khối nội dung → Blob .docx (khổ A4, lề 2 cm, Times New Roman 12). */

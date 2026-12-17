@@ -76,3 +76,6 @@ export const askText = (title, o = {}) => open({ title, icon: 'edit', ok: 'Lưu'
 export const tell = (title, o = {}) => open({ title, icon: 'info', ok: 'Đã hiểu', cancel: false, ...o });
 /** Hiện nội dung để tự sao chép khi trình duyệt chặn sao chép tự động. */
 export const showCopy = (title, text) => open({ title, icon: 'copy', message: 'Bôi đen toàn bộ rồi nhấn Ctrl + C để sao chép.', input: text, multiline: true, readonly: true, ok: 'Đóng', cancel: false });
+
+/** Cảnh báo bản quyền trước khi giáo viên tải tài liệu (Word, Excel). → Promise<boolean> */
+export const askCopyright = () => open({ title: 'Lưu ý về bản quyền tài liệu', icon: 'warn', ok: 'Tôi đã hiểu và cam kết', cancel: 'Hủy', message: 'Đề thi, đáp án, lời giải và bộ thẻ trên website được Thầy Phạm Việt Cường biên soạn và chia sẻ MIỄN PHÍ để thầy cô dạy học trên lớp.\n\nNghiêm cấm tải về rồi bán lại, thu phí, đăng bán trên sàn thương mại, nhóm Zalo/Facebook hoặc chia sẻ để người khác kiếm lợi. Chỉ dùng cho lớp của mình và nên ghi rõ nguồn: tienganhthaycuong.vn.\n\nTài khoản vi phạm sẽ bị khóa quyền giáo viên, và có thể bị xử lý theo quy định pháp luật về sở hữu trí tuệ.' });

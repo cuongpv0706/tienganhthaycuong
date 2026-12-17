@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261217a">
+<link rel="stylesheet" href="assets/style.css?v=20261217b">
 <link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
@@ -126,7 +126,15 @@ else {
   let editK = null, canEdit = false, auto = (() => { try { return localStorage.getItem('fc:auto') !== '0'; } catch (e) { return true; } })();
   const autoBtn = () => `<button class="fcx-auto ${auto ? 'on' : ''}" type="button" data-a="auto" aria-pressed="${auto}">Tự đọc: ${auto ? 'Bật' : 'Tắt'}</button>`;
   const setAuto = () => { auto = !auto; try { localStorage.setItem('fc:auto', auto ? '1' : '0'); } catch (e) {} if (auto) speak((srsOn ? sq[0] : cards[i])?.w || ''); };
-  onUser(st => { const a = !MINE && st.role === 'admin'; if (a !== canEdit) { canEdit = a; if (!srsOn && box.querySelector('.fcx-list')) draw(); } });
+  const deckName = () => (decks.find(d => d.id === deck.id) || {}).name || deck.name || deck.title || '';
+  let role = null; const canDl = () => !MINE && (role === 'admin' || (role === 'teacher' && !!deck.dl));
+  onUser(st => { const a = !MINE && st.role === 'admin', was = canDl(); role = st.role; if (a !== canEdit || was !== canDl()) { canEdit = a; if (!srsOn && box.querySelector('.fcx-list')) draw(); } });
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-x]'); if (!b || !canDl()) return; e.stopImmediatePropagation();
+    if (!(await (await import('./assets/dialog.js')).askCopyright())) return;
+    const { xlsxDeck } = await import('./assets/exam-xlsx.js?v=1'), u = URL.createObjectURL(xlsxDeck(deck.cards.map(({ k: _k, ...c }) => c))), l = document.createElement('a');
+    l.href = u; l.download = String(deckName() || 'Flashcards').replace(/[^\p{L}\p{N} _.-]+/gu, ' ').replace(/\s+/g, ' ').trim() + '.xlsx'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Đã tải file Excel.');
+  }, true);
   box.addEventListener('click', async e => {
     const b = e.target.closest('[data-e]'); if (!b || !canEdit) return; e.stopImmediatePropagation();
     const act = b.dataset.e;
@@ -138,7 +146,7 @@ else {
       const k = editK, old = deck.cards[k]; b.disabled = true;
       deck.cards[k] = { ...old, w: v.w, ipa: v.ipa, pos: v.pos, vi: v.vi, ex: v.ex };
       try {
-        await dbSave('decks', deck.id, { name: deck.name || deck.title, lop: deck.lop, topic: deck.topic, order: deck.order, status: deck.status || 'published', cards: deck.cards.map(({ k: _k, ...c }) => c) });
+        await dbSave('decks', deck.id, { name: deckName(), lop: deck.lop, topic: deck.topic, order: deck.order, status: deck.status || 'published', dl: !!deck.dl, cards: deck.cards.map(({ k: _k, ...c }) => c) });
         const t = all.find(x => x.k === k); Object.assign(t, v); editK = null; toast('Đã lưu từ.'); draw();
       } catch (er) { deck.cards[k] = old; b.disabled = false; toast('Chưa lưu được: ' + (er.message || 'lỗi mạng'), true); }
     }
@@ -153,7 +161,7 @@ else {
     ${faceHtml('card', c, flip, 'Bấm vào thẻ hoặc nhấn Space để lật')}
     <div class="fcx-ctl"><button class="btn" type="button" data-a="prev" aria-label="Thẻ trước">← Trước</button><button class="fcx-no" type="button" data-a="no">Chưa thuộc</button><button class="fcx-yes" type="button" data-a="yes">Đã thuộc</button><button class="btn" type="button" data-a="next" aria-label="Thẻ sau">Sau →</button></div>
     <div class="fcx-modes"><button class="on" type="button" data-a="srs"><i class="ic i-refresh"></i>Ôn theo lịch${nq ? ' · ' + nq + ' thẻ hôm nay' : ''}</button><button type="button" data-a="only">${only ? 'Ôn tất cả thẻ' : 'Chỉ thẻ chưa thuộc'}</button><button type="button" data-a="mix">Trộn thẻ</button><button type="button" data-a="reset">Học lại từ đầu</button></div>
-    <div class="fcx-list"><div class="fcx-lh"><b>Các từ trong bộ thẻ</b><span>${all.length} thẻ</span></div>${all.map(w => w.k === editK ? `<div class="fcx-r edit" data-k="${w.k}"><div class="fcx-ef"><label>Từ<input data-f="w" value="${esc(w.w)}"></label><label>Phiên âm<input data-f="ipa" class="ipa" value="${esc(w.ipa)}"></label><label>Từ loại<input data-f="pos" value="${esc(w.pos || '')}"></label><label class="wide">Nghĩa tiếng Việt<input data-f="vi" value="${esc(w.vi)}"></label><label class="wide">Ví dụ<input data-f="ex" value="${esc(w.ex || '')}"></label></div><div class="fcx-ea"><button class="btn primary" type="button" data-e="save">Lưu</button><button class="btn" type="button" data-e="cancel">Hủy</button></div></div>` : `<div class="fcx-r${canEdit ? ' adm' : ''}"><b>${esc(w.w)}</b><span class="ipa">${esc(w.ipa)}</span><span>${esc(w.vi)}</span><em class="${known[w.k] === true ? 'ok' : known[w.k] === false ? 'no' : ''}">${known[w.k] === true ? 'Đã thuộc' : known[w.k] === false ? 'Chưa thuộc' : 'Chưa học'}</em>${canEdit ? `<button class="fcx-edit" type="button" data-e="edit" data-k="${w.k}">Sửa</button>` : ''}</div>`).join('')}</div>`;
+    <div class="fcx-list"><div class="fcx-lh"><b>Các từ trong bộ thẻ</b><span>${all.length} thẻ${canDl() ? ' · <button class="fcx-edit" type="button" data-x="xlsx">Tải Excel</button>' : ''}</span></div>${all.map(w => w.k === editK ? `<div class="fcx-r edit" data-k="${w.k}"><div class="fcx-ef"><label>Từ<input data-f="w" value="${esc(w.w)}"></label><label>Phiên âm<input data-f="ipa" class="ipa" value="${esc(w.ipa)}"></label><label>Từ loại<input data-f="pos" value="${esc(w.pos || '')}"></label><label class="wide">Nghĩa tiếng Việt<input data-f="vi" value="${esc(w.vi)}"></label><label class="wide">Ví dụ<input data-f="ex" value="${esc(w.ex || '')}"></label></div><div class="fcx-ea"><button class="btn primary" type="button" data-e="save">Lưu</button><button class="btn" type="button" data-e="cancel">Hủy</button></div></div>` : `<div class="fcx-r${canEdit ? ' adm' : ''}"><b>${esc(w.w)}</b><span class="ipa">${esc(w.ipa)}</span><span>${esc(w.vi)}</span><em class="${known[w.k] === true ? 'ok' : known[w.k] === false ? 'no' : ''}">${known[w.k] === true ? 'Đã thuộc' : known[w.k] === false ? 'Chưa thuộc' : 'Chưa học'}</em>${canEdit ? `<button class="fcx-edit" type="button" data-e="edit" data-k="${w.k}">Sửa</button>` : ''}</div>`).join('')}</div>`;
   }
 
   /* ---- Ôn theo lịch (ghi nhớ lặp lại) ---- */

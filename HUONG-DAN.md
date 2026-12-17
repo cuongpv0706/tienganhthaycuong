@@ -89,3 +89,8 @@ Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết q
 - Mỗi lần mở trang, `assets/app.js` gửi `POST /api/hit` (mã ngẫu nhiên của trình duyệt + nơi giới thiệu). Bảng D1 `visits(day,vid,pv,src)`: mỗi người một dòng mỗi ngày (giờ VN). Không lưu IP; bỏ qua bot; máy đã mở quan-tri.html không bị tính.
 - `GET /api/admin/traffic` trả 30 ngày; hiển thị ở quan-tri.html → Hệ thống → "Lượt truy cập website". Dữ liệu tự xóa sau 120 ngày.
 - Lượt hiển thị Google / từ khóa: chỉ có ở Google Search Console (chưa nối).
+
+## Cho phép giáo viên tải đề / bộ thẻ
+- Mỗi đề (tao-de.html?pub=…) và bộ thẻ (quan-tri.html → Flashcards) có ô "Cho phép giáo viên tải về", lưu ở trường `dl`. Mặc định tắt.
+- Chỉ giáo viên được cấp quyền và quản trị mới thấy nút tải; quản trị luôn tải được. Đề giáo viên tự soạn (đề của tôi) luôn tải được. Học sinh không thấy.
+- Đề: Word (chỉ đề / kèm đáp án) và Excel (assets/exam-xlsx.js). Bộ thẻ: Excel. Trước khi tải hiện hộp cam kết bản quyền (`askCopyright` trong assets/dialog.js).

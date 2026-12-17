@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261217a">
+<link rel="stylesheet" href="assets/style.css?v=20261217b">
 <link rel="stylesheet" href="assets/icons.css">
 </head>
 <body>
@@ -36,6 +36,7 @@
  <div id="pubBox" class="hide" style="background:var(--sun);border:1px solid #F0D89A;border-radius:12px;padding:12px;display:grid;grid-template-columns:2fr 1fr;gap:12px">
   <label class="field">Chuyên đề (nhóm đề trong trang Luyện đề)<input name="topic" list="topics" placeholder="Chuyên đề 1. Các thì cơ bản / Đề thi thử"></label>
   <label class="field">Thứ tự<input name="order" type="number" min="0" placeholder="Số nhỏ hiện trước"></label>
+  <label style="grid-column:1/-1;display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #F0D89A;border-radius:10px;padding:10px 12px;cursor:pointer"><input type="checkbox" name="dl" value="1" style="margin-top:3px;width:18px;height:18px"><span><b>Cho phép giáo viên tải đề về (Word, Excel)</b><br><small class="faint">Mặc định KHÔNG cho tải. Chỉ tích khi thầy đồng ý chia sẻ file đề, đáp án và lời giải cho giáo viên. Học sinh không bao giờ tải được. Giáo viên tải sẽ phải đồng ý cam kết không bán lại.</small></span></label>
   <small class="faint" style="grid-column:1/-1">Đề này đăng ở trang <b>Luyện đề</b> cho học sinh khi bấm <b>Xuất bản</b>. Bản nháp thì học sinh chưa thấy.</small>
  </div>
 </form>
@@ -175,7 +176,7 @@ async function doSave(st, go) {
   if (!total) { toast('Đề chưa có câu hỏi nào.', true); return null; }
   if (st === 'published') { const v = check(); if (v.errs.length && !(await ask(`Đề còn ${v.errs.length} chỗ cần kiểm tra`, { message: (v.errs.some(e => e.weird) ? 'Trong đó có chỗ chứa ký tự lạ (mã hiện nguyên chữ, thẻ [u], chữ lỗi font…). ' : '') + 'Bấm "Xem lỗi" để xem chi tiết. Thầy cô vẫn muốn xuất bản?', icon: 'warn', ok: 'Vẫn xuất bản', cancel: 'Xem lỗi' }))) { showIssues(v); return null; } }
   const data = { title: d.title.trim(), lop: d.lop, minutes: +d.minutes || 45, status: st, src: partsToText(parts), data: JSON.stringify(parts), count: total };
-  if (pub) Object.assign(data, { topic: (d.topic || '').trim(), order: d.order === '' || d.order == null ? null : +d.order }); else data.folder = (d.folder || '').trim();
+  if (pub) Object.assign(data, { topic: (d.topic || '').trim(), order: d.order === '' || d.order == null ? null : +d.order, dl: !!M.dl.checked }); else data.folder = (d.folder || '').trim();
   saving = true;
   try {
     const key = pub ? (pub === 'new' ? null : pub) : id;
@@ -298,7 +299,7 @@ async function start(u) {
     if (!x) { toast('Không tìm thấy đề.', true); return; }
     document.getElementById('h1').textContent = 'Sửa đề';
     M.title.value = x.title || ''; M.lop.value = x.lop || '9'; M.minutes.value = x.minutes || 45;
-    if (pub) { M.topic.value = x.topic || ''; M.order.value = x.order ?? ''; } else M.folder.value = x.folder || '';
+    if (pub) { M.topic.value = x.topic || ''; M.order.value = x.order ?? ''; M.dl.checked = !!x.dl; } else M.folder.value = x.folder || '';
     status = x.status || 'published';
     let parts = []; try { parts = JSON.parse(x.data || '[]'); } catch (e) {}
     if (!parts.length && x.src) parts = parseExam(x.src).parts;
