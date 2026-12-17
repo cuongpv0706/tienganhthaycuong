@@ -78,7 +78,7 @@ export async function onRequestGet({ request, env }) {
   for (const model of MODELS) {
     try {
       const r = await fetch(`${(env.GEMINI_BASE || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '')}/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Say OK' }] }], generationConfig: { maxOutputTokens: 20 } }) });
-      const t = await r.text(); let msg = ''; try { msg = JSON.parse(t).error?.message || ''; } catch (e) {}
+      const t = await r.text(); let msg = ''; try { const j = JSON.parse(t); msg = j.error?.message || (Array.isArray(j.error) ? j.error.map(x => x.message || x.code).join('; ') : '') || t.slice(0, 160); } catch (e) { msg = t.slice(0, 160); }
       res[model] = r.status + (msg ? ' ' + msg.slice(0, 160) : '');
     } catch (e) { res[model] = 'fetch-error ' + e.message; }
   }
