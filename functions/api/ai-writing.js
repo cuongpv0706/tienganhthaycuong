@@ -55,7 +55,7 @@ export async function onRequestPost({ request, env }) {
   let lastErr = '';
   for (const model of models.slice(0, 3)) {
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      const r = await fetch(`${(env.GEMINI_BASE || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '')}/v1beta/models/${model}:generateContent`, {
         method: 'POST', signal: AbortSignal.timeout(30000), headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
         body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: PROMPT(k, b) }] }], generationConfig: { temperature: 0.3, responseMimeType: 'application/json', maxOutputTokens: 7000 } })
       });

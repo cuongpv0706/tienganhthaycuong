@@ -5,7 +5,7 @@
 // Dùng chung GEMINI_API_KEY với /api/dict. Mỗi lần gửi một nhóm câu (một phần đề).
 import { authUser, db } from '../../server/lib.js';
 
-const MODELS = ['gemini-3.1-flash-lite', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it', 'gemini-3-flash'];
+const MODELS = ['gemini-3.1-flash-lite', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it'];
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -83,7 +83,7 @@ export async function onRequestPost({ request, env }) {
   const models = (env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...MODELS] : MODELS).slice(0, task === 'generate' ? 3 : 4);
   let lastErr = '';
   for (const model of models) {
-    const call = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    const call = () => fetch(`${(env.GEMINI_BASE || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '')}/v1beta/models/${model}:generateContent`, {
       method: 'POST', signal: AbortSignal.timeout(task === 'generate' ? 24000 : 40000), headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: task === 'generate' ? GEN_PROMPT(b) : PROMPT(task, b) }] }], generationConfig: { temperature: task === 'generate' ? 0.8 : 0.2, responseMimeType: 'application/json', maxOutputTokens: task === 'generate' ? 9000 : 6000 } })
     });

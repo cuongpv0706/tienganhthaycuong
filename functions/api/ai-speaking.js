@@ -78,7 +78,7 @@ async function handle(request, env) {
   const media = () => file ? { fileData: { mimeType: mime === 'audio/x-wav' ? 'audio/wav' : mime, fileUri: file.uri } } : { inlineData: { mimeType: mime === 'audio/x-wav' ? 'audio/wav' : mime, data: inline } };
   for (const model of models.slice(0, 3)) {
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      const r = await fetch(`${(env.GEMINI_BASE || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '')}/v1beta/models/${model}:generateContent`, {
         method: 'POST', signal: AbortSignal.timeout(50000), headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
         body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: PROMPT(kind, prompt) }, media()] }], generationConfig: { temperature: 0.3, responseMimeType: 'application/json', maxOutputTokens: 8000 } })
       });

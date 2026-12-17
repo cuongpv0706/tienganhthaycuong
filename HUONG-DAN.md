@@ -100,3 +100,6 @@ Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết q
 - Luyện đề: chọn đáp án không hiện đúng sai ngay. Mỗi câu có nút "Xem lời giải". Nộp bài mới hiện kết quả và lời giải cả đề. Thoát giữa chừng sẽ hỏi có lưu để làm tiếp không (lưu trên trình duyệt của máy đó).
 - Thanh giữa ngữ liệu và câu hỏi kéo được (chuột, cảm ứng, phím mũi tên trái/phải, nhấp đúp để về mặc định). Nút A−/A+ ở thanh trên đổi cỡ chữ cả hai bên.
 - Các trang danh sách hiện số lượng (đề, tài liệu, tin, bộ thẻ, lớp) cạnh tiêu đề.
+
+## AI báo "User location is not supported"
+Google chặn Gemini từ một số vùng máy chủ (hay gặp Hồng Kông). Cách xử lý: (1) Cloudflare Pages → dự án → Settings → Functions → Placement → chọn Smart rồi triển khai lại; hoặc (2) tạo AI Gateway và đặt biến GEMINI_BASE = https://gateway.ai.cloudflare.com/v1/<account_id>/<gateway>/google-ai-studio. Kiểm tra bằng /api/dict?test=1.

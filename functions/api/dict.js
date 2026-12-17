@@ -6,7 +6,7 @@
 
 // Gói miễn phí (12/2026): gemini-3.1-flash-lite 15 lượt/phút, 500 lượt/ngày; gemma-4-31b-it 30 lượt/phút, 14.400 lượt/ngày.
 // Mẫu chính hết lượt (429) → tự chuyển sang mẫu dự phòng.
-const MODELS = ['gemini-3.1-flash-lite', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it', 'gemini-3-flash'];
+const MODELS = ['gemini-3.1-flash-lite', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it'];
 const ALLOW = [/\.pages\.dev$/, /(^|\.)tienganhthaycuong\.vn$/, /^localhost$/, /^127\.0\.0\.1$/];
 
 const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...extra } });
@@ -48,7 +48,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   const models = env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...MODELS] : MODELS;
   let lastErr = '';
-  const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+  const call = model => fetch(`${(env.GEMINI_BASE || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '')}/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: PROMPT(text, context) }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: 1500 } })
@@ -77,7 +77,7 @@ export async function onRequestGet({ request, env }) {
   const k = env.GEMINI_API_KEY, res = {};
   for (const model of MODELS) {
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Say OK' }] }], generationConfig: { maxOutputTokens: 20 } }) });
+      const r = await fetch(`${(env.GEMINI_BASE || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '')}/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Say OK' }] }], generationConfig: { maxOutputTokens: 20 } }) });
       const t = await r.text(); let msg = ''; try { msg = JSON.parse(t).error?.message || ''; } catch (e) {}
       res[model] = r.status + (msg ? ' ' + msg.slice(0, 160) : '');
     } catch (e) { res[model] = 'fetch-error ' + e.message; }
