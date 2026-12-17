@@ -174,7 +174,7 @@ html[data-theme=dark] *{scrollbar-color:#2E3B5A transparent}html[data-theme=dark
 .cell.cur{outline:3px solid #8FB0FF;outline-offset:1px}
 @media(max-width:860px){#exam{height:auto}.split{display:block}.div{display:none}.pane.l{max-height:50vh}.scroll{overflow:visible}.pane.l .scroll{overflow:auto}}
 </style>
-<section id="exam" class="hide">
+<section id="exam" class="hide allow-select">
   <div class="tabs" id="tabs"></div>
   <div class="split" id="split">
     <section class="pane l">
@@ -532,17 +532,21 @@ onUser(s => {
   // Giảng dạy chỉ dành cho giáo viên / quản trị
   if (!giao) { const t = s.role === 'teacher' || s.role === 'admin'; document.querySelectorAll('[data-start=day]').forEach(b => b.closest('.mode').classList.toggle('hide', !t)); }
   // Tải đề về Word: chỉ giáo viên / quản trị, không hiện ở bài được giao hay bản xem trước
-  { const t = (s.role === 'teacher' || s.role === 'admin') && !giao && !prev; $('dlMode').classList.toggle('hide', !t); }
+  { const t = (s.role === 'teacher' || s.role === 'admin') && !giao && !prev; window.__canDl = (s.role === 'teacher' || s.role === 'admin'); $('dlMode').classList.toggle('hide', !t); }
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-dl]'); if (!b) return;
+  if (!window.__canDl) return window.__protectToast && window.__protectToast('Chỉ giáo viên được cấp quyền mới tải được file Word.');
   const x = window.__examData; if (!x || !x.parts || !x.parts.length) return window.__protectToast && window.__protectToast('Chưa có đề để tải.');
+  const { ask } = await import('./assets/dialog.js');
+  const okc = await ask('Lưu ý về bản quyền tài liệu', { icon: 'warn', ok: 'Tôi đã hiểu và cam kết', cancel: 'Hủy', message: 'Đề thi, đáp án và lời giải trên website được Thầy Phạm Việt Cường biên soạn và chia sẻ MIỄN PHÍ để thầy cô dạy học trên lớp.\n\nNghiêm cấm tải về rồi bán lại, thu phí, đăng bán trên sàn thương mại, nhóm Zalo/Facebook hoặc chia sẻ để người khác kiếm lợi. Chỉ dùng cho lớp của mình và nên ghi rõ nguồn: tienganhthaycuong.vn.\n\nTài khoản vi phạm sẽ bị khóa quyền giáo viên, và có thể bị xử lý theo quy định pháp luật về sở hữu trí tuệ.' });
+  if (!okc) return;
   const old = b.textContent; b.disabled = true; b.textContent = 'Đang tạo file Word…';
   try {
     const { docxExam } = await import('./assets/exam-docx.js?v=20261216e'), withKey = b.dataset.dl === 'key', title = String(x.title || 'De thi').trim();
     let parts = x.parts;
     if (withKey && window.__needKey) { const full = await window.__needKey(); parts = window.cleanDeep(JSON.parse(full.data)); }
-    const blob = docxExam(parts, { title, minutes: x.minutes, key: withKey });
+    const blob = docxExam(parts, { title, minutes: x.minutes, key: withKey, notice: true });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = title.replace(/[^\p{L}\p{N} _.-]+/gu, ' ').replace(/\s+/g, ' ').trim() + (withKey ? ' - có đáp án' : ' - đề thi') + '.docx';
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     window.__protectToast && window.__protectToast(/<img/.test(JSON.stringify(x.parts)) ? 'Đã tải file Word. Chỗ có ảnh ghi "[Hình ảnh]", thầy cô dán ảnh vào sau.' : 'Đã tải file Word.');

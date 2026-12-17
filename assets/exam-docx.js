@@ -38,6 +38,7 @@ export function docxExam(parts, head = {}) {
   B.push({ p: [{ t: head.title || 'ĐỀ KIỂM TRA', b: true, size: 14 }], align: 'center', after: 0 });
   if (head.minutes) B.push({ p: [{ t: `Thời gian làm bài: ${head.minutes} phút`, i: true }], align: 'center', after: 120 });
   B.push({ p: [{ t: 'Họ và tên: ......................................................  Lớp: ..............' }], after: 200 });
+  if (head.notice) B.push({ p: [{ t: 'Tài liệu miễn phí từ tienganhthaycuong.vn (GV: Phạm Việt Cường). Nghiêm cấm bán lại, thu phí hay đăng bán trên các sàn/nhóm tài liệu.', i: true, size: 9, color: '7A7A7A' }], align: 'center', after: 120 });
   let n = 0;
   parts.forEach(p => {
     const lis = /^(il|pl)-/.test(p.type || '') || p.audio, ie = /^(ie|il)-/.test(p.type || '');

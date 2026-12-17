@@ -294,19 +294,25 @@ export const param = k => new URLSearchParams(location.search).get(k);
    Không chặn được chụp màn hình; đây là lớp ngăn sao chép thông thường. */
 (() => {
   if (window.__protected) return; window.__protected = true;
-  const EDIT = el => !!(el && el.closest && el.closest('input,textarea,select,[contenteditable="true"],.rt'));
+  const elOf = n => n && (n.nodeType === 1 ? n : n.parentElement);
+  const EDIT = n => { const el = elOf(n); return !!(el && el.closest && el.closest('input,textarea,select,[contenteditable="true"],.rt')); };
   let last = 0;
   const say = () => { if (Date.now() - last < 2500) return; last = Date.now(); (window.__protectToast || toast)('Nội dung thuộc bản quyền Tiếng Anh Thầy Cường, không sao chép được.'); };
-  const block = e => { if (EDIT(document.activeElement) && EDIT(e.target)) return; e.preventDefault(); say(); };
-  ['copy', 'cut'].forEach(ev => document.addEventListener(ev, block, true));
+  const NOTE = 'Nội dung thuộc bản quyền Tiếng Anh Thầy Cường (tienganhthaycuong.vn). Nghiêm cấm sao chép, bán lại.';
+  const inEdit = e => EDIT(e.target) && (EDIT(document.activeElement) || e.type === 'selectstart');
+  const block = e => { if (inEdit(e)) return; e.preventDefault(); e.stopImmediatePropagation(); try { e.clipboardData && e.clipboardData.setData('text/plain', NOTE); } catch (er) {} say(); };
+  ['copy', 'cut'].forEach(ev => { document.addEventListener(ev, block, true); window.addEventListener(ev, block, true); });
+  ['selectstart', 'dblclick'].forEach(ev => document.addEventListener(ev, e => { const el = elOf(e.target); if (!EDIT(e.target) && !(el && el.closest('.allow-select') && !document.body.classList.contains('nodict'))) e.preventDefault(); }, true));
   document.addEventListener('contextmenu', e => { if (!EDIT(e.target)) e.preventDefault(); }, true);
   document.addEventListener('dragstart', e => { if (!EDIT(e.target)) e.preventDefault(); }, true);
   document.addEventListener('keydown', e => {
-    if (!(e.ctrlKey || e.metaKey)) return;
     const k = (e.key || '').toLowerCase();
-    if (k === 's' || k === 'p' || (k === 'u' && !EDIT(e.target)) || ((k === 'c' || k === 'x') && !EDIT(e.target))) { e.preventDefault(); say(); }
+    if (e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && 'ijc'.includes(k)) || (e.metaKey && e.altKey && 'ijc'.includes(k))) { e.preventDefault(); say(); return; }   // phím mở công cụ nhà phát triển (chỉ cản được người dùng thường)
+    if ((e.ctrlKey && (k === 'insert')) || (e.shiftKey && k === 'delete' && !EDIT(e.target))) { if (!EDIT(e.target)) { e.preventDefault(); say(); } return; }
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (k === 's' || k === 'p' || (k === 'u' && !EDIT(e.target)) || ((k === 'c' || k === 'x' || k === 'a') && !EDIT(e.target))) { e.preventDefault(); say(); }
   }, true);
   const st = document.createElement('style');
-  st.textContent = 'body{-webkit-touch-callout:none}@media print{body>*{display:none!important}body:before{content:"Nội dung thuộc bản quyền Tiếng Anh Thầy Cường – không in được.";display:block;padding:40px;font:18px sans-serif}}';
+  st.textContent = 'html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}input,textarea,select,[contenteditable="true"],[contenteditable="true"] *,.rt,.rt *,.allow-select{-webkit-user-select:text;user-select:text}img,svg{-webkit-user-drag:none;user-drag:none}@media print{body>*{display:none!important}body:before{content:"Nội dung thuộc bản quyền Tiếng Anh Thầy Cường – không in được.";display:block;padding:40px;font:18px sans-serif}}';
   document.head.appendChild(st);
 })();
