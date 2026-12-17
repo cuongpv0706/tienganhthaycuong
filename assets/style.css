@@ -500,3 +500,12 @@ html[data-theme=dark] .smp-pass{background:#2A2614;border-color:#4A4220}
 .fcx-ea{display:flex;gap:8px;margin-top:12px}
 @media(max-width:720px){.fcx-ef{grid-template-columns:1fr}.fcx-list .fcx-r.adm{grid-template-columns:1fr auto}.fcx-r.adm .fcx-edit{grid-column:2;grid-row:2;justify-self:end}}
 .fcx-auto{border:1.5px solid var(--line);background:#fff;color:var(--mute);font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:4px 12px;cursor:pointer}.fcx-auto.on{background:var(--navy);border-color:var(--navy);color:#fff}
+/* Trang chủ: luôn chia 2 cột trên màn hình rộng, tự co theo kích thước */
+@media(min-width:1000px){
+ .hero.hm .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,3.5vw,64px);align-items:center}
+ .hero.hm .hm-demo{flex:none;min-width:0}
+ .hero.hm .hm-win{max-width:none;width:100%;margin:0}
+ .hero.hm h1{font-size:clamp(30px,3.2vw,52px)}
+ .hero.hm .left p{max-width:36em}
+}
+@media(max-width:999px){.hero.hm .hm-demo{flex:1 1 100%}.hero.hm .hm-win{max-width:100%;margin:0}}
