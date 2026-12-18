@@ -34,7 +34,7 @@ const S = init('ai');
 
 import { apiRaw } from './assets/app.js';
 const box = document.getElementById('box');
-const KINDS = [['part1', 'IELTS Speaking Part 1 (trả lời ngắn)', 'Ví dụ: Do you work or study? What do you like about your studies?'], ['part2', 'IELTS Speaking Part 2 (nói 1–2 phút)', 'Dán cue card, ví dụ: Describe a book you enjoyed reading. You should say: what it was, who wrote it, what it was about, and explain why you liked it.'], ['part3', 'IELTS Speaking Part 3 (thảo luận)', 'Ví dụ: Why do some people prefer reading books to watching films?'], ['general', 'Bài nói ở trường (thang 10)', 'Dán đề bài nói, ví dụ: Talk about your favourite hobby for about one minute.']];
+const KINDS = [['part1', 'IELTS Speaking Part 1', 'Ví dụ: Do you work or study? What do you like about your studies?'], ['part2', 'IELTS Speaking Part 2', 'Dán cue card, ví dụ: Describe a book you enjoyed reading. You should say: what it was, who wrote it, what it was about, and explain why you liked it.'], ['part3', 'IELTS Speaking Part 3', 'Ví dụ: Why do some people prefer reading books to watching films?'], ['general', 'Bài nói ở trường (thang 10)', 'Dán đề bài nói, ví dụ: Talk about your favourite hobby for about one minute.']];
 const MAX = 180;
 const sc = n => (Math.round(n * 100) / 100).toString().replace('.', ',');
 const col = (v, max) => { const r = v / max; return r >= .7 ? 'var(--ok)' : r >= .5 ? '#B7791F' : 'var(--red)'; };
@@ -53,7 +53,7 @@ async function toWav(blob) {
 const b64 = async blob => { const u = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 
 onUser(s => {
-  if (!s.user) { box.innerHTML = '<div class="card"><h3>Đăng nhập để dùng AI chấm Speaking</h3><p>Em đăng nhập bằng Google. Mỗi ngày em có vài lượt chấm miễn phí (giáo viên nhiều lượt hơn).</p><button class="btn primary" type="button" data-login style="align-self:flex-start">Đăng nhập với Google</button></div>'; return; }
+  if (!s.user) { box.innerHTML = '<div class="card"><h3>Đăng nhập để dùng AI chấm Speaking</h3><p>Em đăng nhập bằng Google. Mỗi ngày em có vài lượt chấm miễn phí.</p><button class="btn primary" type="button" data-login style="align-self:flex-start">Đăng nhập với Google</button></div>'; return; }
   box.innerHTML = `<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start" id="wg">
    <form class="card" id="sf" style="gap:12px">
      <label class="field">Dạng bài<select name="kind">${KINDS.map(k => `<option value="${k[0]}">${k[1]}</option>`).join('')}</select></label>
@@ -77,7 +77,7 @@ onUser(s => {
   const stop = () => { if (rec && rec.state !== 'inactive') rec.stop(); clearInterval(tick); };
   rb.onclick = async () => {
     if (rec && rec.state === 'recording') return stop();
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return toast('Chưa dùng được micro. Em cho phép trang này dùng micro (biểu tượng ổ khóa trên thanh địa chỉ) hoặc tải file ghi âm lên.', true); }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return toast('Chưa dùng được micro. Em cho phép trang này dùng micro hoặc tải file ghi âm lên.', true); }
     chunks = []; rec = new MediaRecorder(stream); rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     rec.onstop = async () => { stream.getTracks().forEach(t => t.stop()); rb.innerHTML = '<i class="ic i-headphones"></i>Ghi âm lại'; try { setWav(await toWav(new Blob(chunks, { type: rec.mimeType })), 'Đã ghi âm'); } catch (e) { toast(e.message, true); } };
     rec.start(); t0 = Date.now(); rb.innerHTML = '<i class="ic i-pause"></i>Dừng ghi âm'; go.disabled = true; pl.classList.add('hide');
@@ -86,7 +86,7 @@ onUser(s => {
   document.getElementById('fi').onchange = async e => { const file = e.target.files[0]; if (!file) return; st.textContent = 'Đang đọc file…'; try { setWav(await toWav(file), file.name); tm.textContent = '0:00 / ' + fmt(MAX); } catch (er) { toast(er.message, true); st.textContent = ''; } e.target.value = ''; };
   f.onsubmit = async e => {
     e.preventDefault(); if (!wav) return; const out = document.getElementById('out'), old = go.innerHTML;
-    go.disabled = true; go.textContent = 'AI đang nghe… (khoảng 20–50 giây)'; out.innerHTML = '<div class="card"><p class="muted">AI đang nghe và chấm bài nói của em…</p></div>';
+    go.disabled = true; go.textContent = 'AI đang nghe…'; out.innerHTML = '<div class="card"><p class="muted">AI đang nghe và chấm bài nói của em…</p></div>';
     try { const r = await apiRaw('ai-speaking?kind=' + f.kind.value + '&prompt=' + encodeURIComponent(f.prompt.value.slice(0, 700)), wav.blob); show(r); }
     catch (err) { out.innerHTML = `<div class="card" style="border-left:4px solid var(--red)"><h3>Chưa chấm được</h3><p>${esc(err.message)}</p></div>`; }
     go.disabled = false; go.innerHTML = old;

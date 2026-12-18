@@ -104,7 +104,7 @@ function draw() {
   if ($('aiRev')) $('aiRev').onclick = async () => {
     const btn = $('aiRev'), msg = $('aiRevMsg'), wrong = qs.filter(q => q.rate < 100 && q.k !== 'essay').sort((a, b) => a.rate - b.rate).slice(0, 12), by = {}, skip = [];
     wrong.forEach(q => { const pt = A.data[q.pi] || {}, t = pt.type; if (GEN_TYPES.includes(t)) (by[t] = by[t] || { opt: pt.opt || '', list: [] }).list.push(q); else skip.push(q.topic); });
-    const types = Object.keys(by); if (!types.length) return msg.textContent = 'Các câu sai thuộc dạng chưa hỗ trợ AI soạn (IELTS nối, điền khung, bài nghe…).';
+    const types = Object.keys(by); if (!types.length) return msg.textContent = 'Các câu sai thuộc dạng chưa hỗ trợ AI soạn.';
     btn.disabled = true; const states = []; const errs = [];
     for (let i = 0; i < types.length; i++) {
       const t = types[i], g = by[t]; msg.textContent = `Đang soạn ${i + 1}/${types.length}…`;

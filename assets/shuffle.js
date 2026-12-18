@@ -39,7 +39,7 @@ function versionBlocks(v, code, head, first) {
   top.forEach((l, k) => B.push({ p: [{ t: l, b: true }], align: 'center', after: 0, pageBreak: !first && k === 0 }));
   B.push({ p: [{ t: head.title || 'ĐỀ KIỂM TRA', b: true, size: 14 }], align: 'center', before: top.length ? 120 : 0, after: 0, pageBreak: !first && !top.length });
   if (head.subject) B.push({ p: [{ t: head.subject, b: true }], align: 'center', after: 0 });
-  if (head.minutes) B.push({ p: [{ t: `Thời gian làm bài: ${head.minutes} phút (không kể thời gian phát đề)`, i: true }], align: 'center', after: 120 });
+  if (head.minutes) B.push({ p: [{ t: `Thời gian làm bài: ${head.minutes} phút`, i: true }], align: 'center', after: 120 });
   B.push({ p: [{ t: 'Họ và tên: .................................................... Số báo danh: ...................\t' }, { t: `Mã đề: ${code}`, b: true }], tabs: [8000], after: 200 });
   let n = 0;
   for (const p of v) {
@@ -76,7 +76,7 @@ export function docxKey(versions, codes, head) {
     const cs = codes.slice(s, s + per), w = Math.floor(BODY / (cs.length + 1));
     B.push({ table: [['Câu', ...cs.map(c => 'Mã ' + c)], ...Array.from({ length: n }, (_, i) => [String(i + 1), ...cs.map((_, k) => keys[s + k][i])])], widths: Array(cs.length + 1).fill(w), header: true });
   }
-  if (hasMc) B.push({ p: [{ t: 'Đáp án trắc nghiệm dạng dòng (dán vào phần mềm chấm):', b: true }], before: 200 });
+  if (hasMc) B.push({ p: [{ t: 'Đáp án trắc nghiệm dạng dòng:', b: true }], before: 200 });
   if (hasMc) codes.forEach((c, i) => B.push({ p: [{ t: `${c}: `, b: true }, { t: keys[i].map((a, k) => a === 'TL' ? '' : `${k + 1}${a}`).filter(Boolean).join(' ') }], after: 40 }));
   if (keys[0].includes('TL')) {
     B.push({ p: [{ t: 'Đáp án tự luận (TL):', b: true }], before: 200 });

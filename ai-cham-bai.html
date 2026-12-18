@@ -34,16 +34,16 @@ const S = init('ai');
 
 import { api } from './assets/app.js';
 const box = document.getElementById('box');
-const KINDS = [['ielts2', 'IELTS Writing Task 2 (essay)', 250], ['ielts1', 'IELTS Writing Task 1', 150], ['thpt', 'Tốt nghiệp THPT (đoạn văn, bài luận)', 0], ['vao10', 'Thi vào lớp 10 (đoạn văn, thư)', 0], ['general', 'Bài viết tiếng Anh khác', 0]];
+const KINDS = [['ielts2', 'IELTS Writing Task 2 (essay)', 250], ['ielts1', 'IELTS Writing Task 1', 150], ['thpt', 'Tốt nghiệp THPT', 0], ['vao10', 'Thi vào lớp 10', 0], ['general', 'Bài viết tiếng Anh khác', 0]];
 const wc = t => (t.match(/\b[\w'’-]+\b/g) || []).length;
 const sc = n => (Math.round(n * 100) / 100).toString().replace('.', ',');
 const col = (v, max) => { const r = v / max; return r >= .7 ? 'var(--ok)' : r >= .5 ? '#B7791F' : 'var(--red)'; };
 onUser(s => {
-  if (!s.user) { box.innerHTML = '<div class="card"><h3>Đăng nhập để dùng AI chấm Writing</h3><p>Em đăng nhập bằng Google. Mỗi ngày em có vài lượt chấm miễn phí (giáo viên nhiều lượt hơn).</p><button class="btn primary" type="button" data-login style="align-self:flex-start">Đăng nhập với Google</button></div>'; return; }
+  if (!s.user) { box.innerHTML = '<div class="card"><h3>Đăng nhập để dùng AI chấm Writing</h3><p>Em đăng nhập bằng Google. Mỗi ngày em có vài lượt chấm miễn phí.</p><button class="btn primary" type="button" data-login style="align-self:flex-start">Đăng nhập với Google</button></div>'; return; }
   box.innerHTML = `<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start" id="wg">
    <form class="card" id="wf" style="gap:12px">
      <label class="field">Loại bài<select name="kind">${KINDS.map(k => `<option value="${k[0]}" data-min="${k[2]}">${k[1]}</option>`).join('')}</select></label>
-     <label class="field">Đề bài (nên dán để chấm sát yêu cầu)<textarea name="prompt" rows="4" maxlength="2500" placeholder="Ví dụ: Some people think that ... Discuss both views and give your opinion."></textarea></label>
+     <label class="field">Đề bài<textarea name="prompt" rows="4" maxlength="2500" placeholder="Ví dụ: Some people think that ... Discuss both views and give your opinion."></textarea></label>
      <label class="field">Bài viết của em<textarea name="text" rows="14" maxlength="6000" required placeholder="Dán hoặc gõ bài viết tiếng Anh ở đây…"></textarea></label>
      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="muted" id="wcnt">0 từ</span><button class="btn red" type="submit" id="go" style="margin-left:auto"><i class="ic i-sparkles"></i>Chấm bài</button></div>
      <p class="faint" style="margin:0;font-size:13px">AI chấm tham khảo, có thể lệch so với giám khảo thật. Bài viết được gửi tới dịch vụ AI của Google (Gemini) để chấm và không được lưu trên website.</p>
@@ -55,7 +55,7 @@ onUser(s => {
   f.text.oninput = upd; f.kind.onchange = upd; upd();
   f.onsubmit = async e => {
     e.preventDefault(); const go = document.getElementById('go'), out = document.getElementById('out'), old = go.innerHTML;
-    go.disabled = true; go.textContent = 'Đang chấm… (khoảng 10–30 giây)'; out.innerHTML = '<div class="card"><p class="muted">AI đang đọc bài của em…</p></div>';
+    go.disabled = true; go.textContent = 'Đang chấm…'; out.innerHTML = '<div class="card"><p class="muted">AI đang đọc bài của em…</p></div>';
     try { const r = await api('ai-writing', { method: 'POST', body: { kind: f.kind.value, prompt: f.prompt.value, text: f.text.value } }); show(r, f.text.value); }
     catch (err) { out.innerHTML = `<div class="card" style="border-left:4px solid var(--red)"><h3>Chưa chấm được</h3><p>${esc(err.message)}</p></div>`; }
     go.disabled = false; go.innerHTML = old;

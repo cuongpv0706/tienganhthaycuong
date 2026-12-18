@@ -39,7 +39,7 @@ export const HELP = `<b style="color:var(--navy)">Cách viết đề</b>
 <li>Ngữ liệu đọc: đặt giữa <b>[Đoạn văn]</b> và <b>[/Đoạn văn]</b>. Dòng đầu ngắn thành tiêu đề.</li>
 <li>Ô trống trong đoạn văn: đặt câu hỏi là <b>(6)</b>, <b>(7)</b>…</li>
 <li>In đậm: <b>**chữ**</b>. In nghiêng: <b>[i]chữ[/i]</b>. Gạch chân: <b>[u]chữ[/u]</b>.</li>
-<li><b>Câu tự luận</b> (viết lại câu, sắp xếp từ): câu không có phương án A–D. Dòng <b>=&gt; We haven't …</b> là phần gợi ý đầu câu. Đáp án: dòng <b>Đáp án: câu đúng</b> (nhiều cách đúng ngăn bằng <b>|</b>), hoặc nhập ở khung xem trước.</li></ul>`;
+<li><b>Câu tự luận</b>: câu không có phương án A–D. Dòng <b>=&gt; We haven't …</b> là phần gợi ý đầu câu. Đáp án: dòng <b>Đáp án: câu đúng</b> (nhiều cách đúng ngăn bằng <b>|</b>), hoặc nhập ở khung xem trước.</li></ul>`;
 
 /** Đặt đáp án câu thứ qi (tính từ 0) là phương án k: sửa dấu * trong văn bản đề. */
 export function setAnswer(src, qi, k) {
@@ -74,7 +74,7 @@ export function bindPreview(ta, pv) {
     const r = parseExam(src), miss = new Set(r.missing), other = r.errors.filter(e => !/chưa có đáp án/.test(e));
     let qi = -1;
     pv.innerHTML = `<b style="color:${r.errors.length ? 'var(--red)' : 'var(--ok)'}">${r.errors.length ? '<i class="ic i-alert"></i> Cần sửa' : '✓ Đề hợp lệ'}: ${r.total} câu, ${r.parts.length} phần</b>
-     ${miss.size ? `<div style="background:var(--pink);border:1px solid #F5B8BB;border-radius:10px;padding:8px 12px;font-size:14px;color:var(--red-d)"><b>${miss.size} câu chưa có đáp án.</b> Bấm vào phương án đúng của từng câu ở dưới (câu viền đỏ) để chọn.</div>` : ''}
+     ${miss.size ? `<div style="background:var(--pink);border:1px solid #F5B8BB;border-radius:10px;padding:8px 12px;font-size:14px;color:var(--red-d)"><b>${miss.size} câu chưa có đáp án.</b> Bấm vào phương án đúng của từng câu ở dưới để chọn.</div>` : ''}
      ${other.length ? `<ul style="margin:0;padding-left:18px;color:var(--red);font-size:14px">${other.slice(0, 10).map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
      <div class="pvq" style="max-height:600px;overflow:auto;font-size:14px;display:flex;flex-direction:column;gap:10px">${r.parts.map(p => `<div><b>${esc(p.name)}</b>${p.instr ? `<div class="faint"><i>${p.instr}</i></div>` : ''}${p.passage ? `<div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:4px 0;max-height:140px;overflow:auto">${p.passage}</div>` : ''}${p.qs.map(q => { qi++; const m = miss.has(qi); const box = `margin-top:6px;padding:6px 8px;border-radius:8px;${m ? 'border:2px solid var(--red);background:#fff' : 'border:2px solid transparent'}`;
        if (q[4] && q[4].w) return `<div style="${box}"><b style="color:var(--navy)">Câu ${qi + 1}.</b> <span class="tag" style="font-size:12px">Tự luận</span> ${q[0]}${q[4].stem ? `<div>⇒ ${esc(q[4].stem)} …</div>` : ''}<label style="display:flex;flex-direction:column;gap:2px;margin-top:4px;font-size:13px;color:var(--mute)">Đáp án (nhiều cách viết đúng thì ngăn bằng dấu |)<input data-wq="${qi}" value="${esc(q[2].join(' | '))}" placeholder="Nhập câu trả lời đúng…" style="min-height:36px;padding:0 10px;border:1px solid ${m ? 'var(--red)' : 'var(--line)'};border-radius:8px;font:inherit;font-size:14px;color:var(--ink)"></label>${q[3] ? `<div class="faint" style="font-size:13px"><i class="ic i-lightbulb"></i> ${q[3]}</div>` : ''}</div>`;

@@ -34,7 +34,7 @@
   <label class="field" id="folderBox">Thư mục<input name="folder" list="folders" placeholder="Lớp 9A, Ôn thi HK1…"></label>
  </div><datalist id="folders"></datalist><datalist id="topics"></datalist>
  <div id="pubBox" class="hide" style="background:var(--sun);border:1px solid #F0D89A;border-radius:12px;padding:12px;display:grid;grid-template-columns:2fr 1fr;gap:12px">
-  <label class="field">Chuyên đề (nhóm đề trong trang Luyện đề)<input name="topic" list="topics" placeholder="Chuyên đề 1. Các thì cơ bản / Đề thi thử"></label>
+  <label class="field">Chuyên đề<input name="topic" list="topics" placeholder="Chuyên đề 1. Các thì cơ bản / Đề thi thử"></label>
   <label class="field">Thứ tự<input name="order" type="number" min="0" placeholder="Số nhỏ hiện trước"></label>
   <label style="grid-column:1/-1;display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #F0D89A;border-radius:10px;padding:10px 12px;cursor:pointer"><input type="checkbox" name="dl" value="1" style="margin-top:3px;width:18px;height:18px"><span><b>Cho phép giáo viên tải đề về (Word, Excel)</b><br><small class="faint">Mặc định KHÔNG cho tải. Chỉ tích khi thầy đồng ý chia sẻ file đề, đáp án và lời giải cho giáo viên. Học sinh không bao giờ tải được. Giáo viên tải sẽ phải đồng ý cam kết không bán lại.</small></span></label>
   <small class="faint" style="grid-column:1/-1">Đề này đăng ở trang <b>Luyện đề</b> cho học sinh khi bấm <b>Xuất bản</b>. Bản nháp thì học sinh chưa thấy.</small>
@@ -47,7 +47,7 @@
 <div id="mUpload" class="hide">
  <div class="drop" id="drop">
   <b style="font-size:20px;color:var(--navy)">Kéo thả file đề vào đây</b>
-  <span class="muted">Nhận file <b>Word (.docx)</b>, <b>PDF</b> (đề IELTS thường là PDF) hoặc <b>ảnh JPG, PNG</b> (chọn nhiều ảnh nếu đề có nhiều trang). File .doc cũ: mở bằng Word → Lưu thành (Save As) → chọn .docx.</span>
+  <span class="muted">Nhận file <b>Word (.docx)</b>, <b>PDF</b> hoặc <b>ảnh JPG, PNG</b>. File .doc cũ: mở bằng Word → Lưu thành (Save As) → chọn .docx.</span>
   <button class="btn red" type="button" id="pick">Chọn file</button><input type="file" id="fileIn" accept=".docx,.pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
   <div id="prog" class="faint" aria-live="polite"></div>
  </div>
@@ -60,7 +60,7 @@
 </div>
 <div id="mBuild"><div class="td-tools" id="tdTools"><button type="button" class="btn red" data-t="ai-gen" title="AI soạn đề theo khuôn đề thi: chọn lớp, chủ đề, số câu"><i class="ic i-sparkles"></i> AI soạn đề</button><button type="button" class="btn" data-t="ai-exp" title="AI viết lời giải tiếng Việt cho các câu chưa có lời giải"><i class="ic i-sparkles"></i> AI viết lời giải</button><button type="button" class="btn" data-t="ai-check" title="AI tự làm lại đề và báo câu có thể sai đáp án"><i class="ic i-list-checks"></i> AI soát đáp án</button><button type="button" class="btn" data-t="copy" title="Chèn bài đọc, Part nghe hoặc phần bất kỳ từ đề đã soạn"><i class="ic i-copy"></i> Chép phần từ đề khác</button><button type="button" class="btn" data-t="word" title="Tải đề và đáp án về máy dạng Word"><i class="ic i-download"></i> Tải Word</button><button type="button" class="btn" data-t="mobile" title="Xem đề hiển thị trên màn hình điện thoại"><i class="ic i-smartphone"></i> Xem trên điện thoại</button></div><div id="review" class="hide" style="background:#EEF3FC;border:1px solid #C9D6F0;border-radius:12px;padding:12px 14px;margin-bottom:14px"></div><div id="builder"></div></div>
 <div id="mText" class="hide"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
- <label class="field">Nội dung đề (cách viết xem ở khung bên phải)<textarea id="src" rows="26" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px"></textarea></label>
+ <label class="field">Nội dung đề<textarea id="src" rows="26" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px"></textarea></label>
  <div class="card" style="background:var(--bg)" id="pv"></div></div></div>
 <div id="issues" class="card hide" style="margin-top:16px;border-left:4px solid var(--red)"></div>
 </div></div>
@@ -143,7 +143,7 @@ async function handleFiles(files) {
   if (!files || !files.length) return;
   files = [...files];
   const isImg = f => /^image\//.test(f.type) || /\.(png|jpe?g|webp|bmp|gif)$/i.test(f.name);
-  if (files.length > 1 && !files.every(isImg)) { toast('Chọn 1 file Word hoặc PDF, hoặc nhiều ảnh (mỗi ảnh là 1 trang).', true); return; }
+  if (files.length > 1 && !files.every(isImg)) { toast('Chọn 1 file Word hoặc PDF, hoặc nhiều ảnh.', true); return; }
   if (files.length === 1 && !/\.(docx|pdf)$/i.test(files[0].name) && !isImg(files[0])) { toast(/\.doc$/i.test(files[0].name) ? 'File .doc cũ chưa đọc được. Mở bằng Word → Lưu thành (Save As) → chọn .docx rồi tải lại.' : 'Chỉ nhận Word (.docx), PDF hoặc ảnh JPG, PNG.', true); return; }
   if (B.get().length && !(await ask('Thay nội dung đang soạn?', { message: 'Toàn bộ đề đang soạn sẽ được thay bằng nội dung file vừa chọn.', icon: 'warn', ok: 'Thay nội dung' }))) return;
   const pr = $('prog'); pr.textContent = 'Đang đọc file…'; $('pick').disabled = true;
@@ -151,12 +151,12 @@ async function handleFiles(files) {
     const r = await importFiles(files, m => pr.textContent = m);
     const ie = isIELTS(r.text), parsed = ie ? parseIELTS(r.text) : parseExam(r.text);
     if (ie && M.lop && [...M.lop.options].some(o => o.value === 'ielts')) M.lop.value = 'ielts';
-    if (!parsed.total) { pr.innerHTML = '<span style="color:var(--red)">Không tìm thấy câu hỏi nào. Kiểm tra file có các dòng "Question 1." / "Câu 1." và phương án A. B. C. D. (đề IELTS: "READING PASSAGE 1", "Questions 1–5").</span>'; return; }
+    if (!parsed.total) { pr.innerHTML = '<span style="color:var(--red)">Không tìm thấy câu hỏi nào. Kiểm tra file có các dòng "Question 1." / "Câu 1." và phương án A. B. C. D..</span>'; return; }
     B.set(fromParts(parsed.parts));
     if (!M.title.value.trim()) M.title.value = r.title || files[0].name.replace(/\.\w+$/, '');
     const v = validate(B.get());
     $('review').classList.remove('hide');
-    $('review').innerHTML = `<b style="color:var(--navy)">✓ Đã nhận diện ${parsed.total} câu, ${parsed.parts.length} phần từ ${files.length > 1 ? files.length + ' ảnh' : '“' + esc(files[0].name) + '”'}.</b> Thầy cô kiểm tra từng phần (bấm các thẻ Phần 1, Phần 2…): dạng bài, đoạn văn, câu hỏi và đáp án.${v.missing ? ` <b style="color:var(--red)">${v.missing} câu chưa có đáp án</b> (viền đỏ): bấm nút tròn trước phương án đúng.` : ''}${r.notes.length ? `<br><span class="faint">${r.notes.map(esc).join(' ')}</span>` : ''}${r.images ? `<br><span class="faint">File có ${r.images} hình ảnh, web chưa nhập được hình.</span>` : ''}`;
+    $('review').innerHTML = `<b style="color:var(--navy)">✓ Đã nhận diện ${parsed.total} câu, ${parsed.parts.length} phần từ ${files.length > 1 ? files.length + ' ảnh' : '“' + esc(files[0].name) + '”'}.</b> Thầy cô kiểm tra từng phần: dạng bài, đoạn văn, câu hỏi và đáp án.${v.missing ? ` <b style="color:var(--red)">${v.missing} câu chưa có đáp án</b>: bấm nút tròn trước phương án đúng.` : ''}${r.notes.length ? `<br><span class="faint">${r.notes.map(esc).join(' ')}</span>` : ''}${r.images ? `<br><span class="faint">File có ${r.images} hình ảnh, web chưa nhập được hình.</span>` : ''}`;
     pr.textContent = ''; setMode('build'); changed();
   } catch (e) { console.error(e); pr.innerHTML = `<span style="color:var(--red)">${esc(e.message || 'Không đọc được file.')}</span>`; }
   finally { $('pick').disabled = false; $('fileIn').value = ''; }
@@ -275,7 +275,7 @@ $('tdTools').onclick = e => {
   if (t === 'ai-check') return aiRun('check', b);
   if (t === 'copy') return copyParts();
   const parts = currentParts(); if (!parts.length) return toast('Đề chưa có câu hỏi.', true);
-  if (t === 'word') { const title = M.title.value.trim() || 'Đề kiểm tra'; download(docxExam(parts, { title, minutes: +M.minutes.value || 45 }), title.replace(/[^\p{L}\p{N} _.-]+/gu, ' ').trim() + '.docx'); toast(/<img/.test(JSON.stringify(parts)) ? 'Đã tải file Word. Chỗ có ảnh ghi [Hình ảnh]: thầy cô dán ảnh vào file.' : 'Đã tải file Word (đề + đáp án).'); return; }
+  if (t === 'word') { const title = M.title.value.trim() || 'Đề kiểm tra'; download(docxExam(parts, { title, minutes: +M.minutes.value || 45 }), title.replace(/[^\p{L}\p{N} _.-]+/gu, ' ').trim() + '.docx'); toast(/<img/.test(JSON.stringify(parts)) ? 'Đã tải file Word. Chỗ có ảnh ghi [Hình ảnh]: thầy cô dán ảnh vào file.' : 'Đã tải file Word.'); return; }
   if (t === 'mobile') { try { localStorage.setItem('tatc:preview', JSON.stringify({ title: M.title.value || 'Xem trước', minutes: +M.minutes.value || 45, parts })); } catch (er) {} const m = modal(`<div style="display:flex;align-items:center;gap:10px"><b style="flex:1"><i class="ic i-smartphone"></i> Xem trên điện thoại (390 × 780)</b><button type="button" class="btn" data-x>Đóng</button></div><div style="display:flex;justify-content:center;margin-top:10px"><iframe src="lam-bai.html?preview=1" style="width:390px;height:min(780px,74vh);border:10px solid #1B2540;border-radius:28px;background:#fff"></iframe></div>`, 460); return; }
 };
 addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });

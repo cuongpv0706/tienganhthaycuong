@@ -95,7 +95,7 @@ export function cleanOcr(text) {
 async function ocrImages(sources, onProgress) {
   await loadScript(TESS);
   const total = sources.length; let done = 0;
-  const worker = await window.Tesseract.createWorker('eng', 1, { workerPath: TV + 'worker.min.js', corePath: TV, langPath: TV, workerBlobURL: false, logger: m => { if (m.status === 'recognizing text') onProgress?.(`Đang nhận dạng chữ trang ${done + 1}/${total}: ${Math.round(m.progress * 100)}%`); else onProgress?.('Đang chuẩn bị bộ nhận dạng chữ (lần đầu mất khoảng 10–20 giây)…'); } });
+  const worker = await window.Tesseract.createWorker('eng', 1, { workerPath: TV + 'worker.min.js', corePath: TV, langPath: TV, workerBlobURL: false, logger: m => { if (m.status === 'recognizing text') onProgress?.(`Đang nhận dạng chữ trang ${done + 1}/${total}: ${Math.round(m.progress * 100)}%`); else onProgress?.('Đang chuẩn bị bộ nhận dạng chữ…'); } });
   try {
     await worker.setParameters({ preserve_interword_spaces: '1' });
     const out = [];

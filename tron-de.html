@@ -36,10 +36,10 @@
  </div>
  <form class="card" id="cfg" style="gap:12px"><h3 style="margin:0">2. Thiết lập</h3>
   <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><label class="field">Số mã đề<input name="n" type="number" min="1" max="24" value="4" required></label><label class="field">Mã đề đầu tiên<input name="start" type="number" min="1" value="101" required></label></div>
-  <label class="field">Hoặc tự ghi các mã đề<input name="codes" placeholder="Ví dụ: 132, 209, 357, 485 (để trống thì dùng 101, 102…)"></label>
+  <label class="field">Hoặc tự ghi các mã đề<input name="codes" placeholder="Ví dụ: 132, 209, 357, 485"></label>
   <label class="check"><input type="checkbox" name="mixQ" checked> Trộn thứ tự câu hỏi <small class="faint">(trong từng phần; phần có đoạn văn giữ nguyên thứ tự)</small></label>
-  <label class="check"><input type="checkbox" name="mixO" checked> Trộn phương án A, B, C, D <small class="faint">(trừ câu có "All of the above", "Both A and B"…)</small></label>
-  <label class="field">Tên trường / Sở (mỗi dòng một dòng)<textarea name="school" rows="2" placeholder="SỞ GD&ĐT HẢI DƯƠNG&#10;TRƯỜNG THCS & THPT MARIE CURIE"></textarea></label>
+  <label class="check"><input type="checkbox" name="mixO" checked> Trộn phương án A, B, C, D</label>
+  <label class="field">Tên trường / Sở<textarea name="school" rows="2" placeholder="SỞ GD&ĐT HẢI DƯƠNG&#10;TRƯỜNG THCS & THPT MARIE CURIE"></textarea></label>
   <label class="field">Tên đề<input name="title" placeholder="ĐỀ KIỂM TRA GIỮA HỌC KỲ I"></label>
   <div class="grid" style="grid-template-columns:2fr 1fr;gap:12px"><label class="field">Môn / lớp<input name="subject" placeholder="Môn: Tiếng Anh 9"></label><label class="field">Thời gian (phút)<input name="minutes" type="number" min="5" max="240" value="45"></label></div>
   <button class="btn red" type="submit"><i class="ic i-shuffle"></i> Trộn đề</button>
