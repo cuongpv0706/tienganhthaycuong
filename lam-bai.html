@@ -514,12 +514,12 @@ async function aiLook(term,ctx){let why='';
  return{why}}
 /* onPart: gọi ngay khi có kết quả nhanh; kết quả cuối (AI theo ngữ cảnh, ghép phiên âm Anh-Anh chuẩn) được trả về */
 async function lookup(term,ctx,onPart){const q=quick(term),a=aiLook(term,ctx);
- let qv=null;q.then(v=>{qv=v;a.then(x=>{if(!x.meaning_vi&&onPart)onPart(v)});if(onPart)Promise.race([a,Promise.resolve('wait')]).then(r=>{if(r==='wait')onPart({...v,loading:1})})});
+ q.then(v=>{if(!onPart)return;Promise.race([a,Promise.resolve('wait')]).then(r=>{if(r==='wait'&&!v.none)onPart({...v,loading:1})})});
  const [v,x]=await Promise.all([q,a]);
  if(x.meaning_vi){if(v.ipa_uk)x.ipa_uk=v.ipa_uk;if(v.audio)x.audio=v.audio;return x}
- v.why=x.why;return v}
+ v.why=x.why;if(v.none&&!v.why)v.why='mạng chậm';return v}
 const PART={};
-const lookHtml=(v,term)=>v.none?'<div class="note">Chưa tra được nghĩa. Kiểm tra kết nối mạng rồi bôi đen lại.</div>':
+const lookHtml=(v,term)=>v.none?`<div class="note">Chưa tra được nghĩa. Bôi đen lại sau vài giây.${v.why?` <span style="opacity:.7">(${esc(v.why)})</span>`:''}</div>`:
  `${v.ipa_uk||v.pos?`<div class="ipa">${v.ipa_uk?`<b style="color:#1870B8">UK</b> ${esc(v.ipa_uk)}`:''}${v.ipa_uk&&v.pos?' · ':''}${v.pos?`<span style="color:#475569">${esc(v.pos)}</span>`:''} <button type="button" class="say" data-say="${esc(term)}" data-audio="${esc(v.audio||'')}" title="Nghe phát âm Anh-Anh"><i class="ic i-volume"></i></button></div>`:`<div class="ipa"><button type="button" class="say" data-say="${esc(term)}" data-audio="${esc(v.audio||'')}" title="Nghe phát âm"><i class="ic i-volume"></i></button></div>`}
  <div class="vi">${esc(v.meaning_vi)}</div>${v.note_vi?`<div class="note">${esc(v.note_vi)}</div>`:''}
  ${(v.other_vi||[]).length?`<div class="note"><b>${v.src==='ai'?'Nghĩa khác':'Các nghĩa'}:</b> ${v.other_vi.map(esc).join('; ')}</div>`:''}

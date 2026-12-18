@@ -34,7 +34,7 @@ async function viaWorkersAI(env, prompt) {
   let last = '';
   for (const m of WAI) {
     try {
-      const r = await env.AI.run(m, { messages: [{ role: 'user', content: prompt }], max_tokens: 700, temperature: 0.2 });
+      const r = await Promise.race([env.AI.run(m, { messages: [{ role: 'user', content: prompt }], max_tokens: 450, temperature: 0.2 }), new Promise((_, rej) => setTimeout(() => rej(new Error('quá 9 giây')), 9000))]);
       const out = typeof r === 'string' ? r : (r.response ?? r.result?.response ?? '');
       const o = typeof out === 'object' ? JSON.stringify(out) : String(out);
       const mm = o.match(/\{[\s\S]*\}/);
