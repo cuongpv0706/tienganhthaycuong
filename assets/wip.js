@@ -2,7 +2,6 @@
    và lời nhắc ở các mục chưa có nội dung. */
 const ZALO = 'https://zalo.me/0985913365';
 const MSG = 'Trang web vẫn đang trong quá trình hoàn thiện nên một số tính năng chưa đi vào hoạt động. Nếu em có góp ý về trải nghiệm hay các tính năng, thầy rất mong nhận được phản hồi qua Zalo.';
-const NOTE = 'Mục này đang được hoàn thiện và sẽ sớm có nội dung. Em có góp ý về trải nghiệm hoặc tính năng, xin nhắn thầy qua Zalo: 0985 913 365.';
 const path = location.pathname;
 const TOOL = /\/(lam-bai|quan-tri|tao-de|de-cua-toi|ket-qua|tron-de|tien-ich|lop-hoc)(\.html)?$/;
 const css = (el, s) => { el.style.cssText = s; return el; };
@@ -30,8 +29,10 @@ function mark() {
   document.querySelectorAll('.empty-st, .empty').forEach(el => {
     if (el.dataset.wip || el.closest('header, footer, nav, dialog, .modal') || /đăng nhập/i.test(el.textContent)) return;
     el.dataset.wip = '1';
-    const p = css(document.createElement('p'), 'margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--mute,#5A6B8C);max-width:460px;margin-left:auto;margin-right:auto');
-    p.textContent = NOTE; el.append(p);
+    const n = css(document.createElement('div'), 'margin:18px auto 0;max-width:460px;width:100%;box-sizing:border-box;text-align:left;padding:12px 16px;border:1px solid var(--line,#D5DDEE);border-left:4px solid var(--red,#D3141C);border-radius:10px;background:var(--card,#fff);grid-column:1/-1;justify-self:center');
+    n.innerHTML = '<div style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--red,#D3141C);margin-bottom:4px">Đang hoàn thiện</div>'
+      + '<div style="font-size:14px;line-height:1.6;color:var(--ink,#1B2A4A)">Mục này sẽ sớm có nội dung. Nếu em có góp ý về trải nghiệm hoặc tính năng, xin nhắn thầy qua Zalo <a href="' + ZALO + '" target="_blank" rel="noopener" style="white-space:nowrap;font-weight:800;color:var(--navy,#12367F);text-decoration:none;border-bottom:1px solid currentColor">0985 913 365</a>.</div>';
+    el.append(n);
   });
 }
 
