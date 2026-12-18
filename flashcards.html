@@ -52,7 +52,7 @@ const lop = (exDecks && exDecks[0] && exDecks[0].lop) || param('lop') || '9';
 document.getElementById('crumbLv').textContent = D.LEVELS[lop] || '';
 document.getElementById('h1').textContent = 'Flashcards ' + (D.LEVELS[lop] || '');
 const MINE = param('bo') === 'mine';
-document.getElementById('lv').innerHTML = `<a class="chip ${MINE ? 'on' : ''}" href="?bo=mine">Bộ thẻ của tôi</a>` + ['6','7','8','9','10','11','12','vao10','thpt','ielts','bqt','cdt'].map(k => `<a class="chip ${k === lop && !MINE ? 'on' : ''}" href="?lop=${k}">${D.LEVELS[k]}</a>`).join('');
+document.getElementById('lv').innerHTML = (MINE ? `<a class="chip on" href="?bo=mine">Bộ thẻ của tôi</a>` : '') + ['6','7','8','9','10','11','12','vao10','thpt','ielts','bqt','cdt'].map(k => `<a class="chip ${k === lop && !MINE ? 'on' : ''}" href="?lop=${k}">${D.LEVELS[k]}</a>`).join('');
 const box = document.getElementById('fc'), decks = MINE ? [] : EX ? exDecks : await load('decks', { lop });
 if (decks && decks.length) setCnt(decks.length + ' bộ thẻ · ' + decks.reduce((a, d) => a + (d.count || (d.cards || []).length || 0), 0).toLocaleString('vi-VN') + ' từ');
 /* Bộ thẻ của tôi: giống bộ thẻ của quản trị (từ | phiên âm | từ loại | nghĩa | ví dụ), mỗi em tạo được nhiều bộ */
