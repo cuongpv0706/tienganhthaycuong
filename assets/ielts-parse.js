@@ -12,7 +12,7 @@ const NUMW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eig
 const DASH = '(?:[-–—]|to|and|&)';
 const RE_GROUP = new RegExp(`^questions?\\s+(\\d{1,2})(?:\\s*${DASH}\\s*(\\d{1,2}))?\\s*[.:]?$`, 'i');
 const RE_PASS = /^(?:reading\s+passage|passage)\s*(\d)?\b|^reading$/i;
-const RE_KEY = /^(?:answer\s*key|answers|key|đáp\s*án)\b[\s:]*$/i;
+const RE_KEY = /^(?:answer\s*key|answers|key|đáp\s*án)\b[\s:]*$|^listening\s+and\s+reading\s+answer\s*keys?\b/i;
 const RE_LIMIT = /(ONE WORD ONLY|ONE WORD AND\/OR A NUMBER|NO MORE THAN (?:ONE|TWO|THREE) WORDS?(?: AND\/OR A NUMBER)?|(?:ONE|TWO|THREE) WORDS? (?:AND\/OR A NUMBER )?ONLY)/i;
 const GAP = /(\(?\b(\d{1,2})\)?)\s*(?:[.…·_-]{3,}|_{2,})/g;
 const SKIP = /^(?:in boxes|write (?:the correct|your answers|true|yes|no|the appropriate)|on your answer sheet|nb\b|true\b|false\b|not given\b|yes\b|no\b|if the statement|if there is no|if it is impossible|you may use|choose (?:one|no more|two words|three words|one word)|reading passage \d+ has|which (?:paragraph|section) contains|choose the correct heading|look at the following|match each|complete (?:each sentence|the (?:notes|table|summary|flow-chart|form|diagram|sentences))|answer the questions|label the diagram|choose the correct letter|choose (?:two|three) letters|list of|label the (?:map|plan|diagram)|choose \w+ answers from the box|write (?:one|no more|the correct letter)|next to questions?)/i;
@@ -21,6 +21,7 @@ export const isIELTS = t => /^\s*(?:reading\s+passage\s*\d|writing\s+task\s*[12]
 
 function keyMap(lines) {
   const key = {};
+  lines = lines.map(l => String(l).replace(/\bNOTGIVEN\b/gi, 'NOT GIVEN'));
   lines.forEach(l => {
     const s = bare(l).replace(/\t/g, '   ');
     // "12&13 B, D" / "12-13 B D" / "21-23 A, C, E"
@@ -28,7 +29,7 @@ function keyMap(lines) {
     for (const m of s.matchAll(RG)) { const L = m[3].toUpperCase().match(/[A-J]/g); key['pair' + m[1]] = L; L.forEach((x, j) => key[String(+m[1] + j)] = x); }
     const rest = s.replace(RG, ' ');
     const toks = [...rest.matchAll(/(?:^|\s)(\d{1,2})\s*[.):]?\s+(.+?)(?=\s+\d{1,2}\s*[.):]?\s+\S|$)/g)];
-    toks.forEach(m => { const v = m[2].trim().replace(/\s{2,}/g, ' '); if (v) key[m[1]] = v; });
+    toks.forEach(m => { const v = m[2].trim().replace(/\s+(?:reading\s+passage|part)\s*\d.*$/i, '').replace(/\s+IN\s*EITHER\s*ORDER.*$/i, '').replace(/\s+questions?\s+\d+.*$/i, '').replace(/\s{2,}/g, ' '); if (v) key[m[1]] = v; });
   });
   return key;
 }
@@ -53,15 +54,17 @@ export function parseIELTS(text) {
     if (/^(?:test\s*\d+\s*)?listening$/i.test(b)) { inL = true; continue; }
     const pm = b.match(/^(?:listening\s+)?part\s*([1-4])\b\s*(?:questions?\s+(\d{1,2})\s*(?:[-–—]|to)\s*(\d{1,2}))?\s*$/i);
     if (pm && (inL || pm[2])) { inL = true; newP(true); P.part = +pm[1]; if (pm[2]) { G = { a: +pm[2], b: +pm[3], lines: [] }; P.groups.push(G); } continue; }
+    if (/^(?:test\s*\d+|reading|writing)$/i.test(b) && P && !P.listen && (P.paras.length || P.groups.length || P.writing)) continue;   // đầu/chân trang lặp lại giữa bài (Test 1, Reading…)
     if (RE_PASS.test(b) && b.length < 40) inL = false;
     if (P && P.listen && /^(?:listening|test\s*\d+|\d{1,3})$/i.test(b)) continue;   // chân trang, số trang
     if (RE_PASS.test(b) && b.length < 40) { newP(); continue; }
     if (/^(?:test\s*\d+\s*)?writing(?:\s+task\s*[12])?$/i.test(b) || /^writing\s+task\s*[12]/i.test(b)) { newP(); P.writing = /task\s*1/i.test(b) ? 1 : /task\s*2/i.test(b) ? 2 : true; continue; }
     if (/^you should spend about/i.test(b) && P && !P.writing) continue;
     const gm = b.match(RE_GROUP);
+    if (gm && G && P && G.a === +gm[1] && G.b === +(gm[2] || gm[1]) && G.lines.length) { G.lines.push(l); continue; }   // "…next to / Questions 25–30." xuống dòng: không phải nhóm mới
     if (gm) { if (!P) newP(inL); if (G && !G.lines.length && P.groups[P.groups.length - 1] === G) P.groups.pop(); G = { a: +gm[1], b: +(gm[2] || gm[1]), lines: [] }; P.groups.push(G); continue; }
     if (!P) newP(inL);
-    if (G) { G.lines.push(l); continue; }
+    if (G) { const sp = l.split(/\s+(?=[A-J]\s{3,}\S)/); if (sp.length > 1 && /^[A-J]\s/.test(sp[0])) sp.forEach(x => G.lines.push(x)); else G.lines.push(l); continue; }
     if (P.listen) continue;
     if (P.writing) { P.paras.push(l); continue; }
     if (/^[A-J]$/.test(b)) { label = b; continue; }

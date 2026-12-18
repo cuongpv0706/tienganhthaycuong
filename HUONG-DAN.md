@@ -116,3 +116,8 @@ Google chặn Gemini từ một số vùng máy chủ (hay gặp Hồng Kông). 
 
 ## Thanh tìm kiếm
 Các trang có danh sách (Luyện đề, Ôn thi, IELTS, Học liệu, Tin tức, Flashcards, Quản trị, Đề của tôi, Lớp học, Trang cá nhân, Kết quả…) tự có ô tìm kiếm phía trên danh sách. Gõ không dấu cũng tìm được, nhiều từ thì phải khớp đủ các từ. Code ở assets/search.js; muốn loại một vùng khỏi tìm kiếm thì thêm thuộc tính data-nosearch.
+
+## Tải đề IELTS (PDF)
+- PDF sách Cambridge (có lớp chữ nhận dạng sẵn, trang bị xoay) giờ đọc đúng thứ tự dòng: đã sửa việc tách dòng theo toạ độ trang đang hiển thị.
+- Tự bỏ đầu trang/chân trang lặp lại ("Test 1", "Reading", số trang, "➔ p. 127"), tách câu hỏi dính dòng, nhận bảng đáp án kiểu Cambridge ("Listening and Reading answer keys").
+- Nên tải từng Test (Listening, Reading, Writing + trang đáp án tương ứng) thay vì cả cuốn sách.
