@@ -507,13 +507,14 @@ async function quick(term){const out={src:'dict',kind:/\s/.test(term)?'phrase':'
  const tr=(async()=>{try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&dt=bd&q='+encodeURIComponent(term),{signal:AbortSignal.timeout(4000)});const j=await r.json();
   out.meaning_vi=(j[0]||[]).map(x=>x&&x[0]).filter(Boolean).join('');
   const bd=(j[1]||[]).slice(0,3);if(bd.length&&out.kind==='word'){out.pos=bd.map(x=>POSVI[x[0]]||x[0]).join(', ');out.other_vi=bd.map(x=>`${POSVI[x[0]]||x[0]}: ${(x[1]||[]).slice(0,4).join(', ')}`)}}catch(e){}})();
- const dp=(async()=>{const d=await ukDict(term);if(d){out.ipa_uk=d.ipa||'';out.audio=d.audio||''}})();
+ const dp=(async()=>{if(out.kind==='word'){const d=await ukDict(term);if(d){out.ipa_uk=d.ipa||'';out.audio=d.audio||''}return}const w=term.trim().split(/\s+/).filter(Boolean);if(w.length>6)return;const ds=await Promise.all(w.map(x=>ukDict(x.replace(/^[^a-z]+|[^a-z]+$/gi,''))));if(ds.every(d=>d&&d.ipa))out.ipa_uk=ds.map(d=>d.ipa.replace(/^\/|\/$/g,'')).join(' ').replace(/^/,'/').replace(/$/,'/')})();
  await Promise.all([tr,dp]);if(!out.meaning_vi)out.none=1;return out}
 async function aiLook(term,ctx){let why='';
  try{const r=await fetch('/api/dict',{method:'POST',signal:AbortSignal.timeout(20000),headers:{'content-type':'application/json'},body:JSON.stringify({text:term,context:ctx})});if(r.ok){const j=await r.json();if(j&&j.meaning_vi)return{...j,src:'ai'}}else{let j={};try{j=await r.json()}catch(e){}why=r.status+(j.error?' '+j.error:'')+(j.detail?' ('+String(j.detail).slice(0,80)+')':'')}}catch(e){why='mạng: '+(e&&e.message||e)}
  return{why}}
 /* onPart: gọi ngay khi có kết quả nhanh; kết quả cuối (AI theo ngữ cảnh, ghép phiên âm Anh-Anh chuẩn) được trả về */
-async function lookup(term,ctx,onPart){const q=quick(term),a=aiLook(term,ctx);
+async function lookup(term,ctx,onPart){return quick(term)}
+async function lookupAI(term,ctx,onPart){const q=quick(term),a=aiLook(term,ctx);
  q.then(v=>{if(!onPart)return;Promise.race([a,Promise.resolve('wait')]).then(r=>{if(r==='wait'&&!v.none)onPart({...v,loading:1})})});
  const [v,x]=await Promise.all([q,a]);
  if(x.meaning_vi){if(v.ipa_uk)x.ipa_uk=v.ipa_uk;if(v.audio)x.audio=v.audio;return x}
@@ -523,7 +524,7 @@ const lookHtml=(v,term)=>v.none?`<div class="note">Chưa tra được nghĩa. B�
  `${v.ipa_uk||v.pos?`<div class="ipa">${v.ipa_uk?`<b style="color:#1870B8">UK</b> ${esc(v.ipa_uk)}`:''}${v.ipa_uk&&v.pos?' · ':''}${v.pos?`<span style="color:#475569">${esc(v.pos)}</span>`:''} <button type="button" class="say" data-say="${esc(term)}" data-audio="${esc(v.audio||'')}" title="Nghe phát âm Anh-Anh"><i class="ic i-volume"></i></button></div>`:`<div class="ipa"><button type="button" class="say" data-say="${esc(term)}" data-audio="${esc(v.audio||'')}" title="Nghe phát âm"><i class="ic i-volume"></i></button></div>`}
  <div class="vi">${esc(v.meaning_vi)}</div>${v.note_vi?`<div class="note">${esc(v.note_vi)}</div>`:''}
  ${(v.other_vi||[]).length?`<div class="note"><b>${v.src==='ai'?'Nghĩa khác':'Các nghĩa'}:</b> ${v.other_vi.map(esc).join('; ')}</div>`:''}
- <div class="src">${v.src==='ai'?'<i class="ic i-sparkles"></i> Nghĩa theo ngữ cảnh của câu (AI)':(v.loading?'Nghĩa phổ biến. Đang tìm nghĩa theo ngữ cảnh…':'Nghĩa phổ biến, chưa theo ngữ cảnh')}${v.src!=='ai'&&v.why&&!v.loading?` <span style="opacity:.7">· AI chưa chạy: ${esc(v.why)}</span>`:''}</div>`;
+ <div class="src">${v.src==='ai'?'<i class="ic i-sparkles"></i> Nghĩa theo ngữ cảnh của câu (AI)':'Nghĩa theo Google Dịch'}${v.src!=='ai'&&v.why&&!v.loading?` <span style="opacity:.7">· AI chưa chạy: ${esc(v.why)}</span>`:''}</div>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;if(b.dataset.audio&&/^https:\/\//.test(b.dataset.audio)){try{speechSynthesis.cancel()}catch(er){}const a=new Audio(b.dataset.audio);a.play().catch(()=>{});return}try{const u=new SpeechSynthesisUtterance(b.dataset.say);u.lang='en-GB';const v=speechSynthesis.getVoices().find(x=>/en[-_]GB/i.test(x.lang));if(v)u.voice=v;u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}});
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),2200)}
 function hidePop(){$('pop').classList.add('hide');$('bub').classList.add('hide')}
