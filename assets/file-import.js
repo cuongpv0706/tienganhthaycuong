@@ -54,7 +54,9 @@ export function itemsToLines(items, vp, opts = {}) {
     const mN = l.s.trim().match(/^(\d{1,2})[.)]?\s+\S/); let nextQ = false;
     if (mN) { for (let k2 = out.length - 1; k2 >= 0 && k2 >= out.length - 14 && !nextQ; k2--) { const m3 = out[k2].s.match(/^(?:questions?\s+(\d{1,2})\b|.*\bboxes\s+(\d{1,2})\s*[-–—])/i); if (m3 && +(m3[1] || m3[2]) === +mN[1]) nextQ = true; } }   // câu đầu của nhóm "Questions 37-40"
     if (mN && !nextQ) { for (let k = out.length - 1; k >= 0 && k >= out.length - 8; k--) { const m2 = out[k].s.trim().match(/^(\d{1,2})[.)]?\s+\S/); if (m2) { nextQ = +m2[1] + 1 === +mN[1]; break; } } }   // số câu hỏi liền sau câu trước: dòng mới, không nối
-    if (prev && prev.end > left + (right - left) * 0.88 && !NEW.test(l.s.trim()) && !nextQ && !/^(?:test\s*\d+|reading|listening|writing|answers?|answer\s*keys?|đáp\s*án)$/i.test(prev.s.trim())) { prev.s += (/-$/.test(prev.s) ? '' : ' ') + l.s.trim(); prev.end = l.end; }
+    const mL = l.s.trim().match(/^([A-H])\s+(?=[a-z])/); let nextOpt = false;   // phương án A, B, C, D liền nhau (không có dấu chấm sau chữ cái)
+    if (mL) { for (let k = out.length - 1; k >= 0 && k >= out.length - 6; k--) { const t2 = out[k].s.trim(), m4 = t2.match(/^([A-H])\s+\S/); if (m4) { nextOpt = m4[1].charCodeAt(0) + 1 === mL[1].charCodeAt(0); break; } if (mL[1] === 'A' && /(?:[?:]|answer sheet\.?|box \d+\.?|A, B, C(?:,)? or D\.?)$/i.test(t2)) { nextOpt = true; break; } } }
+    if (prev && prev.end > left + (right - left) * 0.88 && !NEW.test(l.s.trim()) && !nextQ && !nextOpt && !/^(?:test\s*\d+|reading|listening|writing|answers?|answer\s*keys?|đáp\s*án)$/i.test(prev.s.trim())) { prev.s += (/-$/.test(prev.s) ? '' : ' ') + l.s.trim(); prev.end = l.end; }
     else out.push({ ...l });
   }
   return out.map(l => l.s);

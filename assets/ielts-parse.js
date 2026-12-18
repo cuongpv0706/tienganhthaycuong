@@ -119,6 +119,7 @@ export function parseIELTS(text) {
         let m;
         if (type === 'ie-head' && (m = b.match(ROM)) && m[1] && ROMAN.includes(m[1].toLowerCase()) && !/^\d/.test(b)) { list.push(m[2]); return; }
         if ((m = b.match(NUM)) && inRange(+m[1]) && !(type === 'ie-complete' || type === 'ie-diagram' || type === 'ie-sumlist')) { cur = { n: +m[1], text: m[2], opts: [], star: null }; items.push(cur); return; }
+        if (!cur && G.a === G.b && (type === 'ie-mcq' || type === 'ie-short') && !OPT.test(b) && !/^(?:choose|write|circle|do not|answer|tick)\b/i.test(b) && b.length > 12) { cur = { n: G.a, text: b, opts: [], star: null }; items.push(cur); return; }   // câu đơn không đánh số ("Question 26")
         if ((m = b.match(OPT)) && (type === 'ie-mcq' || type === 'ie-multi')) { const tgt = cur || (type === 'ie-multi' ? (cur = { n: G.a, text: '', opts: [], star: null, multi: [] }, items.push(cur), cur) : null); if (tgt) { if (/^\*/.test(b)) (tgt.multi = tgt.multi || []).push(tgt.opts.length); tgt.opts.push(rich(l.replace(/^\*?\s*[A-J][.)]?\s+/, ''))); } return; }
         // danh sách chữ cái (người, đuôi câu, từ): có thể nhiều mục trên một dòng "A cost  B time"
         if (/^[A-L][.)]?\s+\S/.test(b) && /(ie-feat|ie-end|ie-sumlist|ie-info)/.test(type)) { const seg = b.split(/\s{2,}(?=[A-L][.)]?\s+\S)/); seg.forEach(sg => { const mm = sg.match(/^([A-L])[.)]?\s+(.+)$/); if (mm) list.push(mm[2].trim()); }); return; }
