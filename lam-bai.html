@@ -175,6 +175,11 @@ html[data-theme=dark] *{scrollbar-color:#2E3B5A transparent}html[data-theme=dark
 .cell.a{background:var(--navy);border-color:var(--navy);color:#fff}.cell.f{background:var(--red);border-color:var(--red);color:#fff}
 .cell.ok{background:#1E6B34;border-color:#1E6B34;color:#fff}.cell.no{background:var(--red);border-color:var(--red);color:#fff}
 .cell.cur{outline:3px solid #8FB0FF;outline-offset:1px}
+.track:has(.cells.ie){padding:0;gap:0;justify-content:space-between;background:#EEF1F6}.cells.ie{display:flex;flex:1;gap:0;flex-wrap:nowrap;align-items:stretch}.iebar{display:flex;flex:1;overflow-x:auto;align-items:stretch}
+.iep{display:flex;align-items:center;gap:10px;padding:10px 16px;border:0;border-right:1px solid var(--line);background:transparent;font-size:14px;color:var(--ink);cursor:pointer;white-space:nowrap}.iep b{font-weight:800}.iep span{color:var(--mute);font-size:13px}
+.iep.on{background:var(--card);border-top:3px solid var(--navy);padding:7px 14px;gap:6px;cursor:default}.iep.on b{margin-right:8px}
+.iec{min-width:32px;height:32px;border:1px solid #9AA6BD;border-radius:4px;background:#fff;font-size:13px;font-weight:700;color:var(--ink)}.iec.a{background:#E4ECFB;border-color:var(--navy);text-decoration:underline}.iec.f{border-color:var(--red);box-shadow:inset 0 -4px 0 var(--red)}.iec.cur{outline:3px solid #8FB0FF;outline-offset:1px}
+.ienav{display:flex;gap:6px;padding:8px 12px;align-items:center}.ienb{width:44px;height:44px;border:0;border-radius:6px;background:var(--navy);color:#fff;font-size:16px;cursor:pointer}
 @media(max-width:860px){#exam{height:auto}.split{display:block}.div{display:none}.pane.l{max-height:50vh}.scroll{overflow:visible}.pane.l .scroll{overflow:auto}}
 </style>
 <section id="exam" class="hide allow-select">
@@ -299,7 +304,7 @@ function start(m){audReset();MARKS.length=0;Object.assign(S,{pauses:0,paused:fal
  if(m==='day'||m==='thi')goFs();
  if(m==='thi'){S.lastV=0;$('tabN').textContent='0/'+MAXLEAVE;toast('Bắt đầu thi. Em phải bấm Nộp bài mới thoát được.')}}
 const MAXLEAVE=3;const MAXPAUSE=3;
-const tmTxt=()=>String(Math.floor(S.left/60)).padStart(2,'0')+':'+String(S.left%60).padStart(2,'0');
+const tmTxt=()=>IELTSX()?(Math.ceil(S.left/60)+' minutes left'):String(Math.floor(S.left/60)).padStart(2,'0')+':'+String(S.left%60).padStart(2,'0');
 function startTimer(){clearInterval(tm);$('timer').textContent=tmTxt();tm=setInterval(()=>{S.left--;$('timer').textContent=tmTxt();if(S.left<=0)submit()},1000)}
 
 /* ---- hộp chọn nhiều nút (dùng cho tạm dừng, thoát luyện tập, làm tiếp) ---- */
@@ -430,7 +435,12 @@ function qHtml(q){if(q.k==='multi'&&q.pair>0)return '';const day=S.mode==='day',
   return `<div role="button" tabindex="0" class="opt${c}" data-q="${q.n}" data-o="${i}" aria-disabled="${S.review}">${F3(q)?'':`<i>${LT(i)}.</i>`}<span data-hk="o${q.n}-${i}">${t}</span></div>`}).join('');
  const showExp=q.k!=='essay'&&(reveal||(day&&tried===q.ans&&q.k!=='multi'));
  return `<div class="q${day&&S.cur===q.n-1?' cur':''}" id="q${q.n}">${q.k==='multi'?Array.from({length:(q.mk||2)-1},(_,j)=>`<span id="q${q.n+1+j}"></span>`).join(''):''}<div class="qh"><b>Câu ${q.n}${q.k==='multi'?'–'+(q.n+(q.mk||2)-1):''}</b>${S.review?(q.k==='essay'?'<span style="font-size:13px;font-weight:700;color:var(--mute)">Bài viết</span>':q.k==='multi'?`<span style="font-size:13px;font-weight:700;color:var(--mute)">Đúng ${Q.slice(q.n-1,q.n-1+(q.mk||2)).filter(OK).length}/${q.mk||2}</span>`:`<span style="font-size:13px;font-weight:700;color:${OK(q)?'var(--okT)':'var(--badT)'}">${BL(q)?'Bỏ trống':OK(q)?'Đúng':'Sai'}</span>`):''}${S.mode==='thi'&&!S.review?`<button type="button" class="flag${S.f[q.n]?' on':''}" data-flag="${q.n}">${S.f[q.n]?'Đã đánh dấu':'Xem lại'}</button>`:''}</div>${(()=>{const tx=(S.arrPart&&ARR(q))||(S.essPart&&q.k==='essay')||/^\s*\(\d+\)\s*$/.test(String(q.text).replace(/<[^>]+>|&nbsp;/g,''))?'':q.text;return tx.trim()?`<div data-hk="t${q.n}">${tx}</div>`:''})()}${q.k==='essay'?essayHtml(q,reveal):q.k==='multi'?multiHtml(q,day,reveal):q.k==='sel'?selHtml(q,day,reveal):q.w?wHtml(q,day,reveal):`<div class="opts${F3(q)?' row3':''}">${o}</div>`}${(day||S.mode==='luyen')&&!S.review&&!showExp&&q.k!=='essay'?`<div class="teachbar"><button class="sm" type="button" data-show="${q.n}">${day?'Hiện đáp án và lời giải':'Xem lời giải'}</button></div>`:''}${showExp?`<div class="exp"><b>${ANS(q)}</b>${q.exp&&q.exp.includes('<br')?'<br>':' '}${q.exp}${S.mode==='day'?'':`<div class="repw"><button type="button" class="rep" data-rep="${q.n}">Báo câu này có vấn đề</button></div>`}</div>`:''}</div>`}
-function cells(){const rv=S.review,day=S.mode==='day';
+const IELTSX=()=>P.some(p=>/^(ie|il)-/.test(p.type||''));
+function cellsIelts(){$('legend').innerHTML='';$('cells').className='cells ie';const cur=S.cur;
+ $('cells').innerHTML='<div class="iebar">'+V.map((v,vi)=>{const qs=Q.filter(q=>VOF[q.pi]===vi),done=qs.filter(q=>!BL(q)).length;
+  if(vi===S.part)return `<div class="iep on"><b>Part ${vi+1}</b>${qs.map(q=>`<button type="button" class="iec${!BL(q)?' a':''}${S.f[q.n]?' f':''}${cur===q.n-1?' cur':''}" data-go="${q.n}" aria-label="Question ${q.n}">${q.n}</button>`).join('')}</div>`;
+  return `<button type="button" class="iep" data-go="${qs[0].n}"><b>Part ${vi+1}</b><span>${done} of ${qs.length}</span></button>`}).join('')+`</div><div class="ienav"><button type="button" class="ienb" data-go="${Math.max(1,cur)}" aria-label="Câu trước"><i class="ic i-chev-left"></i></button><button type="button" class="ienb" data-go="${Math.min(Q.length,cur+2)}" aria-label="Câu sau"><i class="ic i-play"></i></button></div>`}
+function cells(){const rv=S.review,day=S.mode==='day';if(!rv&&!day&&IELTSX())return cellsIelts();$('cells').className='cells';
  $('legend').innerHTML=rv?'<span style="--c:#1E6B34">Đúng</span><span style="--c:#D3141C">Sai, bỏ trống</span>':day?'<span style="--c:#12357F">Đang giảng</span>':'<span style="--c:#12357F">Đã làm</span><span style="--c:#C9D3E6">Chưa làm</span><span style="--c:#D3141C">Xem lại</span>';
  $('cells').innerHTML=Q.map(q=>{let c='';if(rv)c=q.k==='essay'?(BL(q)?'':' a'):OK(q)?' ok':' no';else if(day)c=S.cur===q.n-1?' a':'';else if(S.f[q.n])c=' f';else if(!BL(q))c=' a';
   return `<button type="button" class="cell${c}${day&&S.cur===q.n-1?' cur':''}" data-go="${q.n}" aria-label="Câu ${q.n}">${q.n}</button>`}).join('')}
