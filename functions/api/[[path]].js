@@ -113,6 +113,13 @@ export async function onRequest(ctx) {
       const { results } = await D.prepare(q).bind(...args).all();
       return json({ items: results.map(r => itemOut(r)) }, 200, all ? {} : { 'cache-control': 'public, max-age=60' });
     }
+    if (a === 'examvocab' && b && M === 'GET') {   // từ vựng của một đề: gộp các bộ thẻ đã gắn với đề đó
+      const id = String(b).slice(0, 60);
+      const { results } = await D.prepare("SELECT body,meta FROM content WHERE kind='deck' AND status!='draft' AND meta LIKE ?").bind('%"exam":"' + id.replace(/[%_"\\]/g, '') + '"%').all();
+      const seen = new Set(), cards = [];
+      for (const r of results) { if (parse(r.meta, {}).exam !== id) continue; for (const c of parse(r.body, [])) { const k = String(c.w || '').trim().toLowerCase(); if (!k || seen.has(k)) continue; seen.add(k); cards.push({ w: c.w, ipa: c.ipa || '', pos: c.pos || '', vi: c.vi || '', ex: c.ex || '' }); } }
+      return json({ cards }, 200, { 'cache-control': 'public, max-age=60' });
+    }
     if (a === 'item' && b && M === 'GET') {
       const r = await D.prepare('SELECT * FROM content WHERE id=?').bind(b).first();
       if (!r || (r.status === 'draft' && !(me && me.isAdmin))) return err(404, 'Không tìm thấy');

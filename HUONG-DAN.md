@@ -103,3 +103,8 @@ Dữ liệu (tin tức, học liệu, đề, flashcards, người dùng, kết q
 
 ## AI báo "User location is not supported"
 Google chặn Gemini từ một số vùng máy chủ (hay gặp Hồng Kông). Cách xử lý: (1) Cloudflare Pages → dự án → Settings → Functions → Placement → chọn Smart rồi triển khai lại; hoặc (2) tạo AI Gateway và đặt biến GEMINI_BASE = https://gateway.ai.cloudflare.com/v1/<account_id>/<gateway>/google-ai-studio. Kiểm tra bằng /api/dict?test=1.
+
+## Bộ từ vựng gắn với đề thi (tra nghĩa)
+- Quản trị > Flashcards > sửa bộ thẻ > ô "Gắn với đề thi": chọn đề. Có thể gắn nhiều bộ thẻ cho một đề.
+- Khi học sinh bôi đen hoặc nhấp đúp một từ trong đề đó, web tra bộ từ vựng này trước (nghĩa, phiên âm, từ loại, ví dụ do thầy cô nhập, cả dạng -s/-ed/-ing). Không có thì dùng Google Dịch.
+- Khung tra ghi rõ nguồn: "Từ vựng của đề" hoặc "Nghĩa theo Google Dịch".

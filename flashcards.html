@@ -149,7 +149,7 @@ else {
       const k = editK, old = deck.cards[k]; b.disabled = true;
       deck.cards[k] = { ...old, w: v.w, ipa: v.ipa, pos: v.pos, vi: v.vi, ex: v.ex };
       try {
-        await dbSave('decks', deck.id, { name: deckName(), lop: deck.lop, topic: deck.topic, order: deck.order, status: deck.status || 'published', dl: !!deck.dl, cards: deck.cards.map(({ k: _k, ...c }) => c) });
+        await dbSave('decks', deck.id, { name: deckName(), lop: deck.lop, topic: deck.topic, order: deck.order, status: deck.status || 'published', dl: !!deck.dl, exam: deck.exam || '', cards: deck.cards.map(({ k: _k, ...c }) => c) });
         const t = all.find(x => x.k === k); Object.assign(t, v); editK = null; toast('Đã lưu từ.'); draw();
       } catch (er) { deck.cards[k] = old; b.disabled = false; toast('Chưa lưu được: ' + (er.message || 'lỗi mạng'), true); }
     }
