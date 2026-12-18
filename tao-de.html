@@ -158,6 +158,7 @@ async function handleFiles(files) {
     $('review').classList.remove('hide');
     $('review').innerHTML = `<b style="color:var(--navy)">✓ Đã nhận diện ${parsed.total} câu, ${parsed.parts.length} phần từ ${files.length > 1 ? files.length + ' ảnh' : '“' + esc(files[0].name) + '”'}.</b> Thầy cô kiểm tra từng phần: dạng bài, đoạn văn, câu hỏi và đáp án.${v.missing ? ` <b style="color:var(--red)">${v.missing} câu chưa có đáp án</b>: bấm nút tròn trước phương án đúng.` : ''}${r.notes.length ? `<br><span class="faint">${r.notes.map(esc).join(' ')}</span>` : ''}${r.images ? `<br><span class="faint">File có ${r.images} hình ảnh, web chưa nhập được hình.</span>` : ''}`;
     pr.textContent = ''; setMode('build'); changed();
+    if (!ie) { const lb = document.querySelector('[data-t=ai-lv]'); if (lb) aiRun('level', lb); }
   } catch (e) { console.error(e); pr.innerHTML = `<span style="color:var(--red)">${esc(e.message || 'Không đọc được file.')}</span>`; }
   finally { $('pick').disabled = false; $('fileIn').value = ''; }
 }
@@ -221,15 +222,14 @@ const modal = (inner, w = 760) => { const m = document.createElement('div'); m.c
 function lvSum() {
   const el = document.getElementById('lvStat'); if (!el) return;
   const c = { B: 0, H: 0, VD: 0 }; let n = 0;
-  B.get().forEach(p => p.qs.forEach(q => { n++; if (c[q.lv] != null) c[q.lv]++; }));
+  B.get().forEach(p => !/^(ie|il)-/.test(p.type) && p.qs.forEach(q => { n++; if (c[q.lv] != null) c[q.lv]++; }));
   const k = c.B + c.H + c.VD; el.textContent = k ? `Mức độ: B ${c.B} · H ${c.H} · VD ${c.VD}${k < n ? ` · chưa gắn ${n - k}` : ''}` : '';
 }
 async function aiRun(task, btn) {
   if (mode !== 'build') setMode('build');
   const st = B.get(), lvTask = task === 'level';
-  if (lvTask) st.forEach(p => { if (p.type === 'ie-w1' || p.type === 'ie-w2') p.qs.forEach(q => { if (!q.lv) q.lv = 'VD'; }); });
-  const batches = aiBatches(st).map(b => task === 'explain' ? { ...b, items: b.items.filter(i => !String(i.exp || '').trim()) } : lvTask ? { ...b, items: b.items.filter(i => !st[b.pi].qs[i.qi].lv) } : b).filter(b => b.items.length);
-  if (lvTask && !batches.length) { B.set(st, true); changed(); lvSum(); return toast('Các câu đã được gắn mức độ.'); }
+  const batches = aiBatches(st).map(b => task === 'explain' ? { ...b, items: b.items.filter(i => !String(i.exp || '').trim()) } : lvTask ? { ...b, items: /^(ie|il)-/.test(st[b.pi].type) ? [] : b.items.filter(i => !st[b.pi].qs[i.qi].lv) } : b).filter(b => b.items.length);
+  if (lvTask && !batches.length) return toast(st.every(p => /^(ie|il)-/.test(p.type)) ? 'Mức độ B, H, VD chỉ dùng cho đề tiếng Anh phổ thông.' : 'Các câu đã được gắn mức độ.');
   if (!batches.length) return toast(task === 'explain' ? 'Các câu đã có lời giải, hoặc chưa có câu nào có đáp án.' : 'Chưa có câu nào có đáp án để soát.', true);
   const total = batches.reduce((a, b) => a + b.items.length, 0), old = btn.innerHTML; btn.disabled = true;
   const got = [], fail = [];
