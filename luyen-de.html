@@ -43,8 +43,9 @@ const fmtDate = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
 const rich = s => esc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 'Sự kiện': 'ok' };
 
-let results = [];
+let results = [], FCX = {};
 async function drawExams(box, lop, emptyMsg) {
+  try { FCX = (await (await fetch('/api/deckexams')).json()).map || {}; } catch (e) { FCX = {}; }
   let [exams, docs] = await Promise.all([load('exams', { lop }), load('docs', { lop })]);
   if (exams) exams = exams.filter(e => e.status !== 'draft');   // bản nháp chưa hiện cho học sinh
   if (exams === null) { box.innerHTML = FAIL; return; }
@@ -56,7 +57,7 @@ async function drawExams(box, lop, emptyMsg) {
     const th = (docs || []).filter(d => d.type === 'np' && d.topic && d.topic === g.t);
     return `<details class="list" style="margin-bottom:14px" ${gi < 3 ? 'open' : ''}><summary class="row" style="cursor:pointer;list-style:none"><span class="t"><b style="font-size:18px;color:var(--navy)">${esc(g.t)}</b><small>${th.length ? th.length + ' bài lý thuyết · ' : ''}${g.items.length} đề</small></span></summary>
     ${th.map(d => `<div class="row"><span class="icon" style="width:36px;height:36px;border-radius:9px"><i class="ic i-book-open"></i></span><span class="t"><b>Lý thuyết: ${esc(d.title)}</b><small>${esc(d.meta || 'Tài liệu')}</small></span><a class="btn" href="${esc(d.url || 'hoc-lieu.html?lop=' + lop)}" target="_blank" rel="noopener">Xem lý thuyết</a></div>`).join('')}
-    ${g.items.map(e => { const b = best(e.id); return `<div class="row"><span class="icon red" style="width:36px;height:36px;border-radius:9px"><i class="ic i-timer"></i></span><span class="t"><b>${esc(e.title)}</b><small>${e.count || '?'} câu · ${e.minutes || 30} phút</small></span><span style="font-size:14px;font-weight:700;color:${b == null ? 'var(--faint)' : 'var(--ok)'}">${b == null ? 'Chưa làm' : 'Điểm cao nhất: ' + b}</span><a class="btn red" href="lam-bai.html?id=${e.id}" data-need-login="Đăng nhập để làm bài và lưu điểm">Làm bài</a></div>`; }).join('')}</details>`;
+    ${g.items.map(e => { const b = best(e.id); return `<div class="row"><span class="icon red" style="width:36px;height:36px;border-radius:9px"><i class="ic i-timer"></i></span><span class="t"><b>${esc(e.title)}</b><small>${e.count || '?'} câu · ${e.minutes || 30} phút</small></span><span style="font-size:14px;font-weight:700;color:${b == null ? 'var(--faint)' : 'var(--ok)'}">${b == null ? 'Chưa làm' : 'Điểm cao nhất: ' + b}</span>${FCX[e.id] ? `<a class="btn" href="flashcards.html?exam=${e.id}">Flashcard</a>` : ''}<a class="btn red" href="lam-bai.html?id=${e.id}" data-need-login="Đăng nhập để làm bài và lưu điểm">Làm bài</a></div>`; }).join('')}</details>`;
   }).join('');
 }
 

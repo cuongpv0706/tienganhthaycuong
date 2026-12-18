@@ -101,7 +101,7 @@ window.__toast = m => toast(m);
 // thanh lưu cố định cuối trang
 const bar = document.createElement('div'); bar.className = 'td-bar';
 bar.innerHTML = `<div class="wrap"><span id="sum" class="muted" style="font-weight:600"></span><button class="btn" type="button" id="showIssues" style="min-height:38px">Xem lỗi</button><span class="sp"></span>
-  <button class="btn" type="button" id="bPrev"><i class="ic i-eye"></i> Xem trước</button><button class="btn" type="button" id="bDraft">Lưu nháp</button><button class="btn red" type="button" id="bPub">Xuất bản</button><button class="btn primary" type="button" id="bTeach">Lưu &amp; Giảng dạy</button></div>`;
+  <button class="btn" type="button" id="bPrev"><i class="ic i-eye"></i> Xem trước</button><button class="btn" type="button" id="bDraft">Lưu nháp</button><button class="btn red" type="button" id="bPub">Xuất bản</button><button class="btn hide" type="button" id="bFlash">Flashcard</button><button class="btn primary" type="button" id="bTeach">Lưu &amp; Giảng dạy</button></div>`;
 document.getElementById('content').appendChild(bar);
 
 function currentParts() {
@@ -199,6 +199,7 @@ async function doSave(st, go) {
 }
 $('bDraft').onclick = () => doSave('draft', true);
 $('bPub').onclick = () => doSave('published', true);
+$('bFlash').onclick = async () => { const nid = await doSave(status === 'published' ? 'published' : 'draft'); if (!nid) return; const q = new URLSearchParams({ newdeck: nid, t: (M.topic.value || '').trim(), lop: M.lop.value, n: 'Từ vựng: ' + M.title.value.trim() }); location.href = 'quan-tri.html?' + q + '#decks'; };
 $('bTeach').onclick = async () => { const nid = await doSave(status === 'published' ? 'published' : 'draft'); if (nid) location.href = (pub ? 'lam-bai.html?id=' : 'lam-bai.html?mine=') + nid + '&mode=day'; };
 $('bPrev').onclick = () => {
   const parts = currentParts(); if (!parts.length) return toast('Đề chưa có câu hỏi.', true);
@@ -286,7 +287,7 @@ async function start(u) {
   col = pub ? 'exams' : `users/${u.uid}/exams`;
   const LOPS = pub ? ['6','7','8','9','10','11','12','vao10','thpt','ielts'] : ['6','7','8','9','10','11','12','vao10','thpt','ielts','khac'];
   M.lop.innerHTML = LOPS.map(k => `<option value="${k}">${k === 'khac' ? 'Khác' : D.LEVELS[k]}</option>`).join(''); M.lop.value = param('lop') || '9';
-  $('pubBox').classList.toggle('hide', !pub); $('folderBox').classList.toggle('hide', !!pub);
+  $('pubBox').classList.toggle('hide', !pub); $('bFlash').classList.toggle('hide', !pub); $('folderBox').classList.toggle('hide', !!pub);
   if (pub) { document.querySelector('.crumb').innerHTML = '<a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><a href="quan-tri.html#exams">Quản trị</a><span aria-hidden="true">›</span><b>Đề luyện</b>'; $('bTeach').textContent = 'Lưu & Làm thử'; $('bPub').textContent = 'Xuất bản lên Luyện đề'; }
   B = mount($('builder'), [], { onChange: changed, uploadAudio }); window.__B = B;
   bindPreview($('src'), $('pv')); $('src').addEventListener('input', changed);

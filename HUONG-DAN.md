@@ -108,3 +108,8 @@ Google chặn Gemini từ một số vùng máy chủ (hay gặp Hồng Kông). 
 - Quản trị > Flashcards > sửa bộ thẻ > ô "Gắn với đề thi": chọn đề. Có thể gắn nhiều bộ thẻ cho một đề.
 - Khi học sinh bôi đen hoặc nhấp đúp một từ trong đề đó, web tra bộ từ vựng này trước (nghĩa, phiên âm, từ loại, ví dụ do thầy cô nhập, cả dạng -s/-ed/-ing). Không có thì dùng Google Dịch.
 - Khung tra ghi rõ nguồn: "Từ vựng của đề" hoặc "Nghĩa theo Google Dịch".
+
+## Flashcard theo chuyên đề và nút Flashcard ở đề
+- Trang Flashcards hiện danh sách bộ thẻ nhóm theo "Chuyên đề" (nhập ở ô Chuyên đề khi tạo/sửa bộ thẻ). Bấm "Học" ở một bộ mới vào giao diện luyện, không hiện các bộ khác.
+- Tạo đề (đăng lên Luyện đề): nút "Flashcard" lưu đề rồi mở form tạo bộ thẻ đã gắn sẵn với đề đó.
+- Ở danh sách Luyện đề, đề nào có bộ thẻ gắn kèm sẽ có nút "Flashcard" cạnh nút "Làm bài".

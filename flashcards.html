@@ -45,12 +45,15 @@ const TAG = { 'Tuyển sinh': 'sun', 'Thông báo': 'red', 'Kinh nghiệm': '', 
 import * as SRS from './assets/srs.js';
 import { api as apiS } from './assets/app.js';
 import { save as dbSave, remove as dbRemove } from './assets/db.js';
-const lop = param('lop') || '9';
+const EX = param('exam');
+let exDecks = null;
+if (EX) { try { exDecks = ((await (await fetch('/api/deckexams')).json()).map || {})[EX] || []; } catch (e) { exDecks = []; } }
+const lop = (exDecks && exDecks[0] && exDecks[0].lop) || param('lop') || '9';
 document.getElementById('crumbLv').textContent = D.LEVELS[lop] || '';
 document.getElementById('h1').textContent = 'Flashcards ' + (D.LEVELS[lop] || '');
 const MINE = param('bo') === 'mine';
 document.getElementById('lv').innerHTML = `<a class="chip ${MINE ? 'on' : ''}" href="?bo=mine">Bộ thẻ của tôi</a>` + ['6','7','8','9','10','11','12','vao10','thpt','ielts','bqt','cdt'].map(k => `<a class="chip ${k === lop && !MINE ? 'on' : ''}" href="?lop=${k}">${D.LEVELS[k]}</a>`).join('');
-const box = document.getElementById('fc'), decks = MINE ? [] : await load('decks', { lop });
+const box = document.getElementById('fc'), decks = MINE ? [] : EX ? exDecks : await load('decks', { lop });
 if (decks && decks.length) setCnt(decks.length + ' bộ thẻ · ' + decks.reduce((a, d) => a + (d.count || (d.cards || []).length || 0), 0).toLocaleString('vi-VN') + ' từ');
 /* Bộ thẻ của tôi: giống bộ thẻ của quản trị (từ | phiên âm | từ loại | nghĩa | ví dụ), mỗi em tạo được nhiều bộ */
 const MD = param('d');
@@ -115,10 +118,17 @@ if (MINE && mineDeck.hub) mineHub();
 else if (MINE && !(mineDeck.cards && mineDeck.cards.length)) box.innerHTML = mineDeck.need === 'login' ? '<div class="list"><div class="empty-st"><i class="ic i-lock"></i><b>Em đăng nhập để xem bộ thẻ của mình</b><p>Bộ thẻ em tạo và từ em lưu khi luyện đề được ghi vào tài khoản Google của em.</p><button class="btn primary" type="button" id="mineLogin">Đăng nhập Google</button></div></div>' : mineDeck.need ? FAIL : '<div class="list"><div class="empty-st"><i class="ic i-book-open"></i><b>Bộ thẻ này chưa có từ nào</b><p>Khi <b>Luyện tập</b> một đề, bôi đen từ chưa biết rồi bấm <b>＋ Thêm vào Flashcard</b>. Em cũng có thể tự tạo bộ thẻ riêng.</p><a class="btn primary" href="?bo=mine">← Bộ thẻ của tôi</a></div></div>';
 else if (!MINE && decks === null) box.innerHTML = FAIL;
 else if (!MINE && !decks.length) box.innerHTML = '<div class="list"><div class="empty-st"><i class="ic i-book-open"></i><b>Bộ thẻ đang được soạn</b><p>Thầy đang chuẩn bị bộ thẻ cho mục này. Em xem thử các bộ thẻ khác ở bên phải nhé.</p></div></div>';
-else {
+else if (!MINE && !param('bo') && !(EX && decks.length === 1)) {
+  /* Danh sách bộ thẻ theo chuyên đề: chọn một bộ rồi mới hiện giao diện luyện */
+  const gs = []; decks.forEach(d => { const t = d.topic || 'Bộ thẻ chung'; let g = gs.find(x => x.t === t); if (!g) gs.push(g = { t, items: [] }); g.items.push(d); });
+  setCnt(decks.length + ' bộ thẻ' + (gs.length > 1 ? ' · ' + gs.length + ' chuyên đề' : ''));
+  if (EX) document.getElementById('sub').innerHTML = '<a href="luyen-de.html" style="color:var(--navy);font-weight:700">← Luyện đề</a>';
+  box.innerHTML = gs.map((g, gi) => `<details class="list" style="margin-bottom:14px" ${gi < 4 ? 'open' : ''}><summary class="row" style="cursor:pointer;list-style:none"><span class="t"><b style="font-size:18px;color:var(--navy)">${esc(g.t)}</b><small>${g.items.length} bộ thẻ · ${g.items.reduce((a, d) => a + (d.count || 0), 0).toLocaleString('vi-VN')} từ</small></span></summary>
+    ${g.items.map(d => `<div class="row"><span class="icon" style="width:36px;height:36px;border-radius:9px"><i class="ic i-book-open"></i></span><span class="t"><b>${esc(d.name || d.title)}</b><small>${d.count || 0} thẻ</small></span><a class="btn primary" href="?lop=${d.lop || lop}&bo=${d.id}">Học</a></div>`).join('')}</details>`).join('');
+} else {
   let deck = MINE ? mineDeck : decks.find(d => d.id === param('bo')) || decks[0];
   if (!MINE) try { deck = { ...deck, ...(await getItem('decks', deck.id)) }; } catch (e) { deck.cards = []; }
-  if (!MINE && decks.length > 1) document.getElementById('decks').innerHTML = decks.map(d => `<a class="chip ${d.id === deck.id ? 'on' : ''}" href="?lop=${lop}&bo=${d.id}">${esc(d.name)} (${d.count || (d.cards || []).length})</a>`).join('');
+  if (!MINE && (decks.length > 1 || !EX)) document.getElementById('sub').innerHTML = `<a href="${EX ? '?exam=' + EX : '?lop=' + lop}" style="color:var(--navy);font-weight:700">← Danh sách bộ thẻ</a>`;
   document.getElementById('h1').textContent = deck.name;
   const all = (deck.cards || []).map((c, k) => ({ ...c, k }));
   const KEY = 'fc:' + deck.id; let known = {}; try { known = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}

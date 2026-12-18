@@ -113,6 +113,12 @@ export async function onRequest(ctx) {
       const { results } = await D.prepare(q).bind(...args).all();
       return json({ items: results.map(r => itemOut(r)) }, 200, all ? {} : { 'cache-control': 'public, max-age=60' });
     }
+    if (a === 'deckexams' && M === 'GET') {   // đề nào có bộ thẻ gắn kèm: { map: { examId: [{id,name,lop,topic,count}] } }
+      const { results } = await D.prepare("SELECT id,lop,topic,title,meta,body FROM content WHERE kind='deck' AND status!='draft' AND meta LIKE '%\"exam\":\"_%'").all();
+      const map = {};
+      for (const r of results) { const m = parse(r.meta, {}); if (!m.exam) continue; (map[m.exam] = map[m.exam] || []).push({ id: r.id, name: m.name || r.title, lop: r.lop, topic: r.topic, count: parse(r.body, []).length }); }
+      return json({ map }, 200, { 'cache-control': 'public, max-age=60' });
+    }
     if (a === 'examvocab' && b && M === 'GET') {   // từ vựng của một đề: gộp các bộ thẻ đã gắn với đề đó
       const id = String(b).slice(0, 60);
       const { results } = await D.prepare("SELECT body,meta FROM content WHERE kind='deck' AND status!='draft' AND meta LIKE ?").bind('%"exam":"' + id.replace(/[%_"\\]/g, '') + '"%').all();
