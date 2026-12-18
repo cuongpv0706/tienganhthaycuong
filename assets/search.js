@@ -30,8 +30,9 @@ if (PAGES.test(location.pathname)) {
       const list = items();
       if (!list.length) { if (wrap) wrap.remove(); return; }
       if (!wrap) make();
-      const root = list.length > 1 ? lca(list) : list[0].parentElement;
-      let anchor = list[0]; while (anchor.parentElement && anchor.parentElement !== root) anchor = anchor.parentElement;
+      const tb = list[0].closest('table');
+      const root = tb ? (tb.closest('.tablewrap,.tbl,[data-tw]') || tb).parentElement : list.length > 1 ? lca(list) : list[0].parentElement;
+      let anchor = tb ? (tb.closest('.tablewrap,.tbl,[data-tw]') || tb) : list[0]; while (anchor.parentElement && anchor.parentElement !== root) anchor = anchor.parentElement;
       if (wrap.nextElementSibling !== anchor || wrap.parentElement !== root) root.insertBefore(wrap, anchor);
       apply(list);
     } finally { busy = false; }
