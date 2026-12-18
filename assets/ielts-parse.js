@@ -13,6 +13,7 @@ const DASH = '(?:[-–—]|to|and|&)';
 const RE_GROUP = new RegExp(`^questions?\\s+(\\d{1,2})(?:\\s*${DASH}\\s*(\\d{1,2}))?\\s*[.:]?$`, 'i');
 const RE_PASS = /^(?:reading\s+passage|passage)\s*(\d)?\b|^reading$/i;
 const RE_KEY = /^(?:answer\s*keys?|answers?|key|đáp\s*án)\b[\s:]*$|^listening\s+and\s+reading\s+answer\s*keys?\b/i;
+const isPass = b => RE_PASS.test(b) && b.length < 40 && !/\b(?:has|have|is|are|contains?|below|above|and|or)\b/i.test(b);
 const RE_LIMIT = /(ONE WORD ONLY|ONE WORD AND\/OR A NUMBER|NO MORE THAN (?:ONE|TWO|THREE) WORDS?(?: AND\/OR A NUMBER)?|(?:ONE|TWO|THREE) WORDS? (?:AND\/OR A NUMBER )?ONLY)/i;
 const GAP = /(\(?\b(\d{1,2})\)?)\s*(?:[.…·_-]{3,}|_{2,})/g;
 const SKIP = /^(?:in boxes|write (?:the correct|your answers|true|yes|no|the appropriate)|on your answer sheet|nb\b|true\b|false\b|not given\b|yes\b|no\b|if the statement|if there is no|if it is impossible|you may use|choose (?:one|no more|two words|three words|one word)|reading passage \d+ has|which (?:paragraph|section) contains|choose the correct heading|look at the following|match each|complete (?:each sentence|the (?:notes|table|summary|flow-chart|form|diagram|sentences))|answer the questions|label the diagram|choose the correct letter|choose (?:two|three) letters|list of|label the (?:map|plan|diagram)|choose \w+ answers from the box|write (?:one|no more|the correct letter)|next to questions?)/i;
@@ -55,9 +56,9 @@ export function parseIELTS(text) {
     const pm = b.match(/^(?:listening\s+)?part\s*([1-4])\b\s*(?:questions?\s+(\d{1,2})\s*(?:[-–—]|to)\s*(\d{1,2}))?\s*$/i);
     if (pm && (inL || pm[2])) { inL = true; newP(true); P.part = +pm[1]; if (pm[2]) { G = { a: +pm[2], b: +pm[3], lines: [] }; P.groups.push(G); } continue; }
     if (/^(?:test\s*\d+|reading|writing)$/i.test(b) && P && !P.listen && (P.paras.length || P.groups.length || P.writing)) continue;   // đầu/chân trang lặp lại giữa bài (Test 1, Reading…)
-    if (RE_PASS.test(b) && b.length < 40) inL = false;
+    if (isPass(b)) inL = false;
     if (P && P.listen && /^(?:listening|test\s*\d+|\d{1,3})$/i.test(b)) continue;   // chân trang, số trang
-    if (RE_PASS.test(b) && b.length < 40) { newP(); continue; }
+    if (isPass(b)) { newP(); continue; }
     if (/^(?:test\s*\d+\s*)?writing(?:\s+task\s*[12])?$/i.test(b) || /^writing\s+task\s*[12]/i.test(b)) { newP(); P.writing = /task\s*1/i.test(b) ? 1 : /task\s*2/i.test(b) ? 2 : true; continue; }
     if (/^you should spend about/i.test(b) && P && !P.writing) continue;
     const gm = b.match(RE_GROUP);
@@ -97,15 +98,15 @@ export function parseIELTS(text) {
         /views of the writer|claims of the writer|YES\b.*NO\b.*NOT GIVEN/i.test(head) ? 'ie-ynng' :
         /agree with the information|TRUE\b.*FALSE\b.*NOT GIVEN/i.test(head) ? 'ie-tfng' :
         /list of headings|correct heading/i.test(head) ? 'ie-head' :
-        /which (?:paragraph|section) contains/i.test(head) ? 'ie-info' :
+        /which (?:paragraph|section|chapter) contains/i.test(head) ? 'ie-info' :
         /correct ending/i.test(head) ? 'ie-end' :
         /list of words|using the list|from the box/i.test(head) ? 'ie-sumlist' :
         /label the diagram/i.test(head) ? 'ie-diagram' :
-        /complete the (notes|table|summary|flow-chart|form|diagram)/i.test(head) ? 'ie-complete' :
+        /complete the (notes|table|summary|flow[- ]?chart|form|diagram)/i.test(head) ? 'ie-complete' :
         /complete the sentences|answer the questions/i.test(head) ? 'ie-short' :
         /list of (?:people|researchers|scientists|experts|writers|companies|countries|places|theories|studies|findings)|match each|look at the following/i.test(head) ? 'ie-feat' :
         'ie-mcq';
-      const opt = LT === 'il-map' ? ((head.match(/label the (map|plan|diagram)/i) || [])[1] || 'map').toLowerCase() : LT === 'il-boxlist' ? ((head.match(/complete the (flow-?chart|summary|notes)/i) || [])[1] || 'flow-chart').toLowerCase().replace('flowchart', 'flow-chart') : type === 'ie-complete' ? (head.match(/complete the (notes|table|summary|flow-?chart|form|diagram)/i) || [])[1]?.toLowerCase().replace('flowchart', 'flow-chart') || 'notes' : type === 'ie-short' ? (/complete the sentences/i.test(head) ? 'sentences' : 'questions') : '';
+      const opt = LT === 'il-map' ? ((head.match(/label the (map|plan|diagram)/i) || [])[1] || 'map').toLowerCase() : LT === 'il-boxlist' ? ((head.match(/complete the (flow-?chart|summary|notes)/i) || [])[1] || 'flow-chart').toLowerCase().replace('flowchart', 'flow-chart') : type === 'ie-complete' ? (head.match(/complete the (notes|table|summary|flow[- ]?chart|form|diagram)/i) || [])[1]?.toLowerCase().replace(/flow[- ]?chart/, 'flow-chart') || 'notes' : type === 'ie-short' ? (/complete the sentences/i.test(head) ? 'sentences' : 'questions') : '';
       const part = { name: `Phần ${parts.length + 1}`, topic: '', type, same: gi > 0 ? 1 : undefined, lead: '', lt: '', it: '', opt, instr: '', passage: gi === 0 ? passHtml : '', limit: lim ? lim.toUpperCase() : '', list: [], nlist: '', qs: [] };
       const K = n => key[String(n)];
       const ansLetter = (n, labels) => { const v = (K(n) || '').trim(); if (!v) return null; const i = labels.findIndex(x => x.toLowerCase() === v.toLowerCase().replace(/[.)]$/, '')); return i >= 0 ? i : null; };
@@ -124,7 +125,7 @@ export function parseIELTS(text) {
         // danh sách chữ cái (người, đuôi câu, từ): có thể nhiều mục trên một dòng "A cost  B time"
         if (/^[A-L][.)]?\s+\S/.test(b) && /(ie-feat|ie-end|ie-sumlist|ie-info)/.test(type)) { const seg = b.split(/\s{2,}(?=[A-L][.)]?\s+\S)/); seg.forEach(sg => { const mm = sg.match(/^([A-L])[.)]?\s+(.+)$/); if (mm) list.push(mm[2].trim()); }); return; }
         if (type === 'ie-multi' && !cur) { cur = { n: G.a, text: b, opts: [], star: null, multi: [] }; items.push(cur); return; }
-        if (type === 'ie-complete' || type === 'ie-diagram' || type === 'ie-sumlist') { box.push(l); return; }
+        if (type === 'ie-complete' || type === 'ie-diagram' || type === 'ie-sumlist') { if (!box.length && (/^(?:the )?(?:flow[- ]?chart|table|notes?|summary|diagram|form)\b.{0,40}\b(?:below|shows)\b/i.test(b) || /^complete the .+\b(?:using|from|with)\b/i.test(b))) return; box.push(l); return; }
         if (cur && !cur.opts.length) cur.text += ' ' + b;   // câu hỏi xuống dòng
       });
       // dạng điền khung: đánh dấu chỗ trống
@@ -132,7 +133,7 @@ export function parseIELTS(text) {
       const boxHtml = box.map((l, li) => { if (li === 0 && !GAP.test(bare(l)) && bare(l).length < 70 && !/[.?!:]$/.test(bare(l))) { GAP.lastIndex = 0; return `<p><b>${rich(bare(l))}</b></p>`; } GAP.lastIndex = 0; const t = rich(l).replace(GAP, (all, g, n) => { if (!inRange(+n)) return all; bi++; return `<b class="gap">(${n})</b> ________`; }); return /^[•\-–·]\s*/.test(bare(l)) ? `<p>• ${t.replace(/^(?:•|-|–|·)\s*/, '')}</p>` : `<p>${t}</p>`; }).join('');
       const L = n => Array.from({ length: n }, (_, i) => type === 'ie-head' ? ROMAN[i] : String.fromCharCode(65 + i));
       if (LT === 'il-map') { const mm = head.match(/letter,?\s*A\s*[-–—]\s*([A-L])/i); part.nlist = mm ? mm[1].toUpperCase().charCodeAt(0) - 64 : 8; }
-      else if (type === 'ie-info') { const mm = head.match(/has (\w+) (?:paragraphs|sections)[,.]?\s*A\s*[-–—]\s*([A-L])/i); const n = mm ? (NUMW[mm[1].toLowerCase()] || (mm[2].charCodeAt(0) - 64)) : 6; part.nlist = n; }
+      else if (type === 'ie-info') { const mm = head.match(/has (\w+) (?:paragraphs|sections|chapters)[,.]?\s*A\s*[-–—]\s*([A-L])/i); const m2 = head.match(/has (\w+) (?:paragraphs|sections|chapters)/i), w2 = m2 && (/^\d+$/.test(m2[1]) ? +m2[1] : NUMW[m2[1].toLowerCase()]); const n = mm ? (NUMW[mm[1].toLowerCase()] || (mm[2].charCodeAt(0) - 64)) : (w2 || 6); part.nlist = n; }
       if (type === 'ie-head' || type === 'ie-feat' || type === 'ie-end' || type === 'ie-sumlist') part.list = list;
       const lb = type === 'ie-info' ? L(+part.nlist) : L(list.length);
       if (type === 'ie-complete' || type === 'ie-diagram') {
