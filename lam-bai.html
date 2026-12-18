@@ -153,7 +153,7 @@ html[data-theme=dark] *{scrollbar-color:#2E3B5A transparent}html[data-theme=dark
 .flag.on{background:var(--red);border-color:var(--red);color:#fff}
 .opts{display:grid;gap:8px;margin-top:8px}
 .wr{display:flex;flex-direction:column;gap:6px;margin-top:8px}.wr .stem{font-weight:600;color:var(--navyT,#12357F)}
-.winp.gapin{display:inline-block;width:9.5em;max-width:46vw;height:34px;min-height:0;padding:2px 10px;margin:0 4px;vertical-align:baseline;border:0;border-bottom:2px solid var(--navy);border-radius:8px 8px 0 0;background:rgba(18,53,127,.07);font-weight:600;resize:none;user-select:text;-webkit-user-select:text}.winp.gapin::placeholder{color:#8795B5;font-weight:700}.gapnote{display:block;margin-top:4px;font-size:14px;font-weight:600;color:var(--mute)}
+.winp.gapin{display:inline-block;width:9.5em;max-width:46vw;height:34px;min-height:0;padding:2px 10px;margin:0 4px;vertical-align:baseline;border:0;border-bottom:2px solid var(--navy);border-radius:8px 8px 0 0;background:rgba(18,53,127,.07);font-weight:600;resize:none;user-select:text;-webkit-user-select:text}.winp.gapin:disabled{opacity:1;color:inherit;cursor:default}.winp.gapin.ok{background:#E3F4E8;border-bottom-color:#1E6B34;color:var(--okT)}.winp.gapin.no{background:#FDE8E8;border-bottom-color:#D3141C;color:var(--badT)}.gapw{white-space:nowrap}.gapans{font-size:14px;font-weight:700;color:var(--okT);margin-left:2px}.winp.gapin::placeholder{color:#8795B5;font-weight:700}.gapnote{display:block;margin-top:4px;font-size:14px;font-weight:600;color:var(--mute)}
 .winp{width:100%;min-height:60px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;line-height:1.5;resize:vertical;background:var(--card);color:inherit}.winp:focus{outline:2px solid #12357F;outline-offset:1px}.winp.one{min-height:0;height:44px;max-width:420px;resize:none}
 .wans{display:block;padding:10px 12px;border-radius:10px;border:1.5px solid}.wans.ok{border-color:#1E6B34;background:#EAF6EE}.wans.no{border-color:#D3141C;background:#FDECEC}
 .wline{display:block;border-bottom:2px dotted #94A3B8;height:2.2em}
@@ -382,11 +382,16 @@ function render(){
  $('right').innerHTML=`<div class="paper">${blocks||'<p class="note">Không có câu nào trong bộ lọc này.</p>'}</div>`;
  inlineGaps();cells();hl()}
 /* Dạng điền từ vào chỗ trống (ghi chú, bảng, tóm tắt): đặt ô nhập ngay tại chỗ trống trong khung ngữ liệu */
-function inlineGaps(){if(S.review||S.mode==='day')return;
+function inlineGaps(){const edit=!S.review&&S.mode!=='day';
  document.querySelectorAll('#right .box[data-hk^="b"]').forEach(box=>{const pi=+box.dataset.hk.slice(1);
   const qs=Q.filter(q=>q.pi===pi&&q.w&&!q.stem&&q.k!=='essay'&&q.k!=='multi'&&q.k!=='sel');if(!qs.length)return;
   const want=new Map(qs.map(q=>[q.n,q])),done=new Set();
-  const mk=n=>{const i=document.createElement('input');i.className='winp gapin';i.dataset.w=n;i.id='gi'+n;i.autocomplete='off';i.spellcheck=false;i.setAttribute('aria-label','Đáp án câu '+n);i.value=S.a[n]||'';i.placeholder=String(n);return i};
+  const mk=n=>{const q=want.get(n),i=document.createElement('input');i.className='winp gapin';i.id='gi'+n;i.autocomplete='off';i.spellcheck=false;i.setAttribute('aria-label','Đáp án câu '+n);i.placeholder=String(n);
+   if(edit){i.dataset.w=n;i.value=S.a[n]||'';return i}
+   const A=(Array.isArray(q.ans)?q.ans:[q.ans]).filter(x=>x!=null&&x!=='').map(String),sp=document.createElement('span');sp.className='gapw';sp.append(i);i.disabled=true;
+   if(S.review){i.value=S.a[n]||'';i.classList.add(OK(q)?'ok':'no');if(!OK(q)&&A.length){const t=document.createElement('span');t.className='gapans';t.textContent='→ '+A.join(' / ');sp.append(t)}}
+   else{const sh=!!S.shown[n]&&A.length;i.value=sh?A[0]:'';if(sh)i.classList.add('ok')}
+   return sp};
   const RUN=/^[\s\u00a0]*[_.\u2026\u2024-]{2,}[\s\u00a0]*/;
   box.querySelectorAll('b,strong').forEach(b=>{const m=b.textContent.trim().match(/^\(?(\d{1,2})\)?$/);if(!m||!want.has(+m[1])||done.has(+m[1]))return;const t=b.nextSibling;
    if(t&&t.nodeType===3&&RUN.test(t.nodeValue)){t.nodeValue=t.nodeValue.replace(RUN,' ');b.after(mk(+m[1]));done.add(+m[1])}
@@ -396,8 +401,8 @@ function inlineGaps(){if(S.review||S.mode==='day')return;
    if(!hit.length)return;const f=document.createDocumentFragment();let pos=0;
    hit.forEach(m=>{const st=m.index+m[0].indexOf(m[1]),en=m.index+m[0].length;f.append(txt.slice(pos,st));const bb=document.createElement('b');bb.textContent='('+m[2]+')';f.append(bb,' ',mk(+m[2]));pos=en;done.add(+m[2])});
    f.append(txt.slice(pos));t.replaceWith(f)});
-  done.forEach(n=>{const c=document.getElementById('q'+n);if(c)c.style.display='none'});
-  const left=qs.filter(q=>!done.has(q.n)).length;if(done.size&&!left){const ins=box.closest('.qgrp')&&box.closest('.qgrp').querySelector('.instr');if(ins&&!ins.dataset.g){ins.dataset.g=1;ins.insertAdjacentHTML('beforeend',' <span class="gapnote">Gõ đáp án vào các ô trống trong khung bên dưới.</span>')}}})}
+  if(edit)done.forEach(n=>{const c=document.getElementById('q'+n);if(c)c.style.display='none'});
+  const left=qs.filter(q=>!done.has(q.n)).length;if(edit&&done.size&&!left){const ins=box.closest('.qgrp')&&box.closest('.qgrp').querySelector('.instr');if(ins&&!ins.dataset.g){ins.dataset.g=1;ins.insertAdjacentHTML('beforeend',' <span class="gapnote">Gõ đáp án vào các ô trống trong khung bên dưới.</span>')}}})}
 function wHtml(q,day,reveal){const v=S.a[q.n]||'';
  const one=!q.stem&&/^(ie|il)-/.test(P[q.pi].type||'');
  const inp=day?'<span class="wline"></span>':reveal?`<span class="wans ${OK(q)?'ok':'no'}">${v.trim()?esc(v):'(bỏ trống)'}</span>`:one?`<input class="winp one" data-w="${q.n}" autocomplete="off" spellcheck="false" placeholder="Gõ đáp án…" value="${esc(v)}" ${S.review?'disabled':''}>`:`<textarea class="winp" data-w="${q.n}" rows="2" placeholder="Viết câu trả lời…" ${S.review?'disabled':''}>${esc(v)}</textarea>`;
