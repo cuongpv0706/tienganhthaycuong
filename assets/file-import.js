@@ -15,7 +15,8 @@ async function loadPdf() { if (!pdfjs) { pdfjs = await import(PDFJS); pdfjs.Glob
 function loadScript(src) { return new Promise((ok, no) => { if (window.Tesseract) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Không tải được bộ nhận dạng chữ. Kiểm tra kết nối mạng.')); document.head.appendChild(s); }); }
 
 /** Gom các mảnh chữ của một trang PDF thành dòng (theo toạ độ). */
-export function itemsToLines(items, vp) {
+const hdrKey = t => String(t).toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
+export function itemsToLines(items, vp, opts = {}) {
   const rows = [];
   for (const it of items) {
     if (!it.str || !it.str.trim()) continue;
@@ -26,6 +27,7 @@ export function itemsToLines(items, vp) {
       const [X0, Y0] = P(x, y), [X1] = P(x + ux * w, y + uy * w); x = X0; y = -Y0; w = X1 - X0;
     }
     let r = rows.find(r => Math.abs(r.y - y) < Math.max(2, h * 0.45));
+    if (!r && it.str.trim().length <= 3) r = rows.find(r => r.h > h * 1.1 && Math.abs(r.y - y) < r.h * 0.9);   // chữ nhỏ nâng lên (16th, m²) thuộc dòng bên cạnh
     if (!r) rows.push(r = { y, h, parts: [] });
     r.parts.push({ x, w, s: it.str });
   }
@@ -39,6 +41,8 @@ export function itemsToLines(items, vp) {
     }
     return { s: out.replace(/\s+$/, ''), x0: r.parts[0].x, end };
   }).filter(l => l.s.trim() && !/^\s*(trang\s*)?\d+(\s*\/\s*\d+)?\s*$/i.test(l.s) && !/➔/.test(l.s));   // bỏ số trang và chân trang kiểu "30 ➔ p. 127"
+  if (opts.raw) return lines.map(l => l.s);
+  if (opts.drop) for (let k = lines.length - 1; k >= 0; k--) if (opts.drop.has(hdrKey(lines[k].s))) lines.splice(k, 1);
   lines.forEach(l => { l.s = l.s.replace(/^(?:Test\s*\d+\s+)?(?:Reading|Listening|Writing)\s+(?=Questions?\s+\d|READING\s+PASSAGE|PART\s*\d)/, '').replace(/^Test\s*\d+\s+(?=LISTENING|READING|WRITING|PART\s*\d|Questions?\s+\d)/, ''); });
   lines.slice(0, 3).forEach(l => { l.s = l.s.replace(/^(?:Test\s*\d+\s+)?(?:Reading|Listening|Writing|Speaking)\s+(?!Passage\b|PART\b|Part\b|Task\b|and\b)(?=[A-Z])/, ''); });   // tiêu đề đầu trang dính vào dòng đầu ("Reading However, …")
   // nối các dòng bị xuống dòng tự động: dòng trước chạm gần lề phải và dòng sau không phải câu hỏi / phương án / ý mới
@@ -50,7 +54,7 @@ export function itemsToLines(items, vp) {
     const mN = l.s.trim().match(/^(\d{1,2})[.)]?\s+\S/); let nextQ = false;
     if (mN) { for (let k2 = out.length - 1; k2 >= 0 && k2 >= out.length - 14 && !nextQ; k2--) { const m3 = out[k2].s.match(/^(?:questions?\s+(\d{1,2})\b|.*\bboxes\s+(\d{1,2})\s*[-–—])/i); if (m3 && +(m3[1] || m3[2]) === +mN[1]) nextQ = true; } }   // câu đầu của nhóm "Questions 37-40"
     if (mN && !nextQ) { for (let k = out.length - 1; k >= 0 && k >= out.length - 8; k--) { const m2 = out[k].s.trim().match(/^(\d{1,2})[.)]?\s+\S/); if (m2) { nextQ = +m2[1] + 1 === +mN[1]; break; } } }   // số câu hỏi liền sau câu trước: dòng mới, không nối
-    if (prev && prev.end > left + (right - left) * 0.88 && !NEW.test(l.s.trim()) && !nextQ && !/^(?:test\s*\d+|reading|listening|writing)$/i.test(prev.s.trim())) { prev.s += (/-$/.test(prev.s) ? '' : ' ') + l.s.trim(); prev.end = l.end; }
+    if (prev && prev.end > left + (right - left) * 0.88 && !NEW.test(l.s.trim()) && !nextQ && !/^(?:test\s*\d+|reading|listening|writing|answers?|answer\s*keys?|đáp\s*án)$/i.test(prev.s.trim())) { prev.s += (/-$/.test(prev.s) ? '' : ' ') + l.s.trim(); prev.end = l.end; }
     else out.push({ ...l });
   }
   return out.map(l => l.s);
@@ -101,12 +105,17 @@ async function ocrImages(sources, onProgress) {
 async function pdfToText(file, onProgress) {
   const lib = await loadPdf();
   const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-  const pages = [];
+  const pages = [], raw = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     onProgress?.(`Đang đọc trang ${i}/${pdf.numPages}…`);
-    const page = await pdf.getPage(i), tc = await page.getTextContent();
-    pages.push(itemsToLines(tc.items, page.getViewport({ scale: 1 })));
+    const page = await pdf.getPage(i), tc = await page.getTextContent(), vp = page.getViewport({ scale: 1 });
+    raw.push({ items: tc.items, vp });
   }
+  // đầu trang / chân trang lặp lại ở nhiều trang (tên bài, số trang…): bỏ trước khi ghép dòng
+  const cnt = new Map(), need = Math.max(2, Math.ceil(pdf.numPages * 0.6));
+  if (pdf.numPages >= 2) raw.forEach(({ items, vp }) => { const ls = itemsToLines(items, vp, { raw: true }), seen = new Set(); [...ls.slice(0, 2), ...ls.slice(-2)].forEach(t => { const k = hdrKey(t); if (k.length >= 3 && !seen.has(k)) { seen.add(k); cnt.set(k, (cnt.get(k) || 0) + 1); } }); });
+  const drop = new Set([...cnt].filter(([, n]) => n >= need).map(([k]) => k));
+  raw.forEach(({ items, vp }) => pages.push(itemsToLines(items, vp, { drop })));
   const text = pages.map(p => p.join('\n')).join('\n');
   if (text.replace(/\s/g, '').length > 40 * pdf.numPages) return { text, scanned: false };
   // PDF scan (chỉ có ảnh) → vẽ trang ra ảnh rồi nhận dạng chữ
