@@ -58,7 +58,7 @@
    <li>Đáp án có thể để ở bảng <b>ĐÁP ÁN: 1B 2C…</b> cuối file. Nếu không có, sau khi tải lên thầy cô bấm chọn đáp án cho từng câu.</li>
   </ul></div>
 </div>
-<div id="mBuild"><div class="td-tools" id="tdTools"><button type="button" class="btn red" data-t="ai-gen" title="AI soạn đề theo khuôn đề thi: chọn lớp, chủ đề, số câu"><i class="ic i-sparkles"></i> AI soạn đề</button><button type="button" class="btn" data-t="ai-exp" title="AI viết lời giải tiếng Việt cho các câu chưa có lời giải"><i class="ic i-sparkles"></i> AI viết lời giải</button><button type="button" class="btn" data-t="ai-check" title="AI tự làm lại đề và báo câu có thể sai đáp án"><i class="ic i-list-checks"></i> AI soát đáp án</button><button type="button" class="btn" data-t="copy" title="Chèn bài đọc, Part nghe hoặc phần bất kỳ từ đề đã soạn"><i class="ic i-copy"></i> Chép phần từ đề khác</button><button type="button" class="btn" data-t="word" title="Tải đề và đáp án về máy dạng Word"><i class="ic i-download"></i> Tải Word</button><button type="button" class="btn" data-t="mobile" title="Xem đề hiển thị trên màn hình điện thoại"><i class="ic i-smartphone"></i> Xem trên điện thoại</button></div><div id="review" class="hide" style="background:#EEF3FC;border:1px solid #C9D6F0;border-radius:12px;padding:12px 14px;margin-bottom:14px"></div><div id="builder"></div></div>
+<div id="mBuild"><div class="td-tools" id="tdTools"><button type="button" class="btn red" data-t="ai-gen" title="AI soạn đề theo khuôn đề thi: chọn lớp, chủ đề, số câu"><i class="ic i-sparkles"></i> AI soạn đề</button><button type="button" class="btn" data-t="ai-exp" title="AI viết lời giải tiếng Việt cho các câu chưa có lời giải"><i class="ic i-sparkles"></i> AI viết lời giải</button><button type="button" class="btn" data-t="ai-lv" title="AI gắn mức độ Biết, Hiểu, Vận dụng cho các câu chưa gắn"><i class="ic i-sparkles"></i> AI gắn mức độ</button><button type="button" class="btn" data-t="ai-check" title="AI tự làm lại đề và báo câu có thể sai đáp án"><i class="ic i-list-checks"></i> AI soát đáp án</button><button type="button" class="btn" data-t="copy" title="Chèn bài đọc, Part nghe hoặc phần bất kỳ từ đề đã soạn"><i class="ic i-copy"></i> Chép phần từ đề khác</button><button type="button" class="btn" data-t="word" title="Tải đề và đáp án về máy dạng Word"><i class="ic i-download"></i> Tải Word</button><button type="button" class="btn" data-t="mobile" title="Xem đề hiển thị trên màn hình điện thoại"><i class="ic i-smartphone"></i> Xem trên điện thoại</button><span id="lvStat" class="faint" style="font-size:14px;align-self:center"></span></div><div id="review" class="hide" style="background:#EEF3FC;border:1px solid #C9D6F0;border-radius:12px;padding:12px 14px;margin-bottom:14px"></div><div id="builder"></div></div>
 <div id="mText" class="hide"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
  <label class="field">Nội dung đề<textarea id="src" rows="26" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:14px"></textarea></label>
  <div class="card" style="background:var(--bg)" id="pv"></div></div></div>
@@ -123,7 +123,7 @@ function showIssues(v = check()) {
 }
 $('issues').addEventListener('click', e => { if (e.target.id === 'issuesX') { e.preventDefault(); $('issues').classList.add('hide'); $('issues').classList.remove('fl'); return; } const a = e.target.closest('[data-pi]'); if (!a) return; e.preventDefault(); if (mode !== 'build') setMode('build'); a.dataset.qi === '' ? B.focusPart(+a.dataset.pi) : B.focusQ(+a.dataset.pi, +a.dataset.qi); });
 let issueIdx = -1;
-let ct; const changed = () => { dirty = true; clearTimeout(ct); ct = setTimeout(() => { check(); autosave(); }, 250); };
+let ct; const changed = () => { dirty = true; clearTimeout(ct); ct = setTimeout(() => { check(); autosave(); lvSum(); }, 250); };
 const AKEY = () => 'tao-de:auto:' + (pub ? 'pub:' + (pub || 'new') : id || 'new');
 function autosave() { if (id || (pub && pub !== 'new')) return; try { localStorage.setItem(AKEY(), JSON.stringify({ t: Date.now(), meta: Object.fromEntries(new FormData(M)), parts: currentParts() })); } catch (e) {} }
 
@@ -218,9 +218,18 @@ $('showIssues').onclick = () => {
 
 /* ---- công cụ: AI, chép phần, Word, điện thoại ---- */
 const modal = (inner, w = 760) => { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" style="width:min(${w}px,100%);max-width:${w}px;max-height:88vh;overflow:auto;text-align:left">${inner}</div>`; document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-x]')) m.remove(); }); return m; };
+function lvSum() {
+  const el = document.getElementById('lvStat'); if (!el) return;
+  const c = { B: 0, H: 0, VD: 0 }; let n = 0;
+  B.get().forEach(p => p.qs.forEach(q => { n++; if (c[q.lv] != null) c[q.lv]++; }));
+  const k = c.B + c.H + c.VD; el.textContent = k ? `Mức độ: B ${c.B} · H ${c.H} · VD ${c.VD}${k < n ? ` · chưa gắn ${n - k}` : ''}` : '';
+}
 async function aiRun(task, btn) {
   if (mode !== 'build') setMode('build');
-  const st = B.get(), batches = aiBatches(st).map(b => task === 'explain' ? { ...b, items: b.items.filter(i => !String(i.exp || '').trim()) } : b).filter(b => b.items.length);
+  const st = B.get(), lvTask = task === 'level';
+  if (lvTask) st.forEach(p => { if (p.type === 'ie-w1' || p.type === 'ie-w2') p.qs.forEach(q => { if (!q.lv) q.lv = 'VD'; }); });
+  const batches = aiBatches(st).map(b => task === 'explain' ? { ...b, items: b.items.filter(i => !String(i.exp || '').trim()) } : lvTask ? { ...b, items: b.items.filter(i => !st[b.pi].qs[i.qi].lv) } : b).filter(b => b.items.length);
+  if (lvTask && !batches.length) { B.set(st, true); changed(); lvSum(); return toast('Các câu đã được gắn mức độ.'); }
   if (!batches.length) return toast(task === 'explain' ? 'Các câu đã có lời giải, hoặc chưa có câu nào có đáp án.' : 'Chưa có câu nào có đáp án để soát.', true);
   const total = batches.reduce((a, b) => a + b.items.length, 0), old = btn.innerHTML; btn.disabled = true;
   const got = [], fail = [];
@@ -231,6 +240,13 @@ async function aiRun(task, btn) {
     catch (e) { fail.push(`Phần ${b.part}: ${e.message}`); if (e.status === 401 || e.status === 403 || e.status === 501) break; }
   }
   btn.disabled = false; btn.innerHTML = old;
+  if (lvTask) {
+    let k = 0; got.forEach(x => { const q = st[x.pi] && st[x.pi].qs[x.qi], v = String(x.lv || '').toUpperCase().replace(/Ậ/g, 'A'); if (q && ['B', 'H', 'VD'].includes(v)) { q.lv = v; k++; } });
+    B.set(st, true); changed(); lvSum();
+    toast(k ? `AI đã gắn mức độ cho ${k}/${total} câu. Thầy cô bấm B, H hoặc VD ở đầu mỗi câu để sửa.` : 'AI chưa gắn được mức độ. ' + (fail[0] || ''), !k);
+    if (fail.length && k) toast('Một số phần chưa xong: ' + fail.join('; '), true);
+    return;
+  }
   if (task === 'explain') {
     let k = 0; got.forEach(x => { const q = st[x.pi] && st[x.pi].qs[x.qi]; if (q && !String(q.exp || '').trim() && x.exp) { q.exp = String(x.exp).trim(); k++; } });
     B.set(st, true); changed();
@@ -273,6 +289,7 @@ $('tdTools').onclick = e => {
   if (t === 'ai-gen') { if (mode !== 'build') setMode('build'); return openAiGen({ modal, toast, api, B, changed, lop: M.lop.value, setMeta: o => { if (o.minutes && !(+M.minutes.value)) M.minutes.value = o.minutes; } }); }
   if (t === 'ai-exp') return aiRun('explain', b);
   if (t === 'ai-check') return aiRun('check', b);
+  if (t === 'ai-lv') return aiRun('level', b);
   if (t === 'copy') return copyParts();
   const parts = currentParts(); if (!parts.length) return toast('Đề chưa có câu hỏi.', true);
   if (t === 'word') { const title = M.title.value.trim() || 'Đề kiểm tra'; download(docxExam(parts, { title, minutes: +M.minutes.value || 45 }), title.replace(/[^\p{L}\p{N} _.-]+/gu, ' ').trim() + '.docx'); toast(/<img/.test(JSON.stringify(parts)) ? 'Đã tải file Word. Chỗ có ảnh ghi [Hình ảnh]: thầy cô dán ảnh vào file.' : 'Đã tải file Word.'); return; }

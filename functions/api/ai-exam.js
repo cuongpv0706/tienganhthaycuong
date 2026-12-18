@@ -2,6 +2,7 @@
 // task = "explain": viết lời giải tiếng Việt cho các câu đã có đáp án.
 // task = "generate": soạn một phần đề (bài đọc + câu hỏi) theo dạng bài, lớp, chủ đề.
 // task = "check":   AI tự làm lại từng câu và báo câu có thể sai đáp án / có hơn 1 đáp án đúng.
+// task = "level":   gắn mức độ tư duy Biết (B) / Hiểu (H) / Vận dụng (VD) cho từng câu.
 // Dùng chung GEMINI_API_KEY với /api/dict. Mỗi lần gửi một nhóm câu (một phần đề).
 import { authUser, db } from '../../server/lib.js';
 
@@ -21,7 +22,14 @@ ${b.context ? `Section material (passage / notes / transcript, may be truncated)
 Questions:
 ${b.items.map(fmtItem).join('\n')}
 
-${task === 'explain'
+${task === 'level'
+    ? `Classify EACH question by cognitive level, using exactly this rule (the Vietnamese school exam matrix):
+- "B" (Biết): the learner only needs to recall and recognise language knowledge: vocabulary, grammar points, sentence structures, pronunciation, stress, fixed expressions.
+- "H" (Hiểu): the learner must understand and explain information, concepts or ideas based on what was learned: understanding a sentence or passage, finding stated details, meaning of a word in context, main idea, matching, simple transformation, ordering a short dialogue.
+- "VD" (Vận dụng): the learner must use knowledge and skills to solve a problem or a real situation: inference, error finding in context, combining several grammar points, rewriting with a new structure, choosing a response in a communicative situation, summarising or evaluating, writing.
+Decide from what the student must DO to answer, not from the topic. If unsure between two levels choose the lower one. Do not give every question the same level unless it truly fits.
+Reply with JSON only: {"items":[{"n":number,"lv":"B"|"H"|"VD"}]}`
+    : task === 'explain'
     ? `For EACH question write a short explanation IN VIETNAMESE (1–3 sentences, for students) of why the answer key is correct: grammar rule, meaning, or the place in the passage (quote a few English words when useful). Do not change the key.
 Reply with JSON only: {"items":[{"n":number,"exp":"..."}]}`
     : `Solve EACH question yourself first, then compare with the answer key.
@@ -72,7 +80,7 @@ export async function onRequestPost({ request, env }) {
   if (!me.isAdmin) { const D = await db(env); const p = await D.prepare('SELECT role FROM users WHERE uid=?').bind(me.uid).first(); if (p?.role !== 'teacher') return json({ error: 'Chỉ giáo viên' }, 403); }
   if (!env.GEMINI_API_KEY) return json({ error: 'Chưa cấu hình khóa AI (GEMINI_API_KEY).' }, 501);
   let b; try { b = await request.json(); } catch (e) { return json({ error: 'Dữ liệu không hợp lệ' }, 400); }
-  const task = b.task === 'generate' ? 'generate' : b.task === 'check' ? 'check' : 'explain';
+  const task = b.task === 'generate' ? 'generate' : b.task === 'check' ? 'check' : b.task === 'level' ? 'level' : 'explain';
   if (task === 'generate') {
     if (!SPEC[b.type]) return json({ error: 'Dạng bài này chưa hỗ trợ AI soạn.' }, 400);
     b.count = Math.max(1, Math.min(+b.count || 5, 20));
