@@ -54,7 +54,6 @@ document.getElementById('h1').textContent = 'Flashcards ' + (D.LEVELS[lop] || ''
 const MINE = param('bo') === 'mine';
 document.getElementById('lv').innerHTML = (MINE ? `<a class="chip on" href="?bo=mine">Bộ thẻ của tôi</a>` : '') + ['6','7','8','9','10','11','12','vao10','thpt','ielts','bqt','cdt'].map(k => `<a class="chip ${k === lop && !MINE ? 'on' : ''}" href="?lop=${k}">${D.LEVELS[k]}</a>`).join('');
 const box = document.getElementById('fc'), decks = MINE ? [] : EX ? exDecks : await load('decks', { lop });
-if (decks && decks.length) setCnt(decks.length + ' bộ thẻ · ' + decks.reduce((a, d) => a + (d.count || (d.cards || []).length || 0), 0).toLocaleString('vi-VN') + ' từ');
 /* Bộ thẻ của tôi: giống bộ thẻ của quản trị (từ | phiên âm | từ loại | nghĩa | ví dụ), mỗi em tạo được nhiều bộ */
 const MD = param('d');
 let mineDeck = null, hubUser = null;
@@ -131,6 +130,7 @@ else if (!MINE && !param('bo') && !(EX && decks.length === 1)) {
   if (!MINE && (decks.length > 1 || !EX)) document.getElementById('sub').innerHTML = `<a href="${EX ? '?exam=' + EX : '?lop=' + lop}" style="color:var(--navy);font-weight:700">← Danh sách bộ thẻ</a>`;
   document.getElementById('h1').textContent = deck.name;
   const all = (deck.cards || []).map((c, k) => ({ ...c, k }));
+  if (!MINE) setCnt(all.length.toLocaleString('vi-VN') + ' từ');
   const KEY = 'fc:' + deck.id; let known = {}; try { known = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
   let only = false, cards = all, i = 0, flip = false;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(known)); } catch (e) {} };
