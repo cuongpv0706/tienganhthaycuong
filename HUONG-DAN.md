@@ -113,3 +113,6 @@ Google chặn Gemini từ một số vùng máy chủ (hay gặp Hồng Kông). 
 - Trang Flashcards hiện danh sách bộ thẻ nhóm theo "Chuyên đề" (nhập ở ô Chuyên đề khi tạo/sửa bộ thẻ). Bấm "Học" ở một bộ mới vào giao diện luyện, không hiện các bộ khác.
 - Tạo đề (đăng lên Luyện đề): nút "Flashcard" lưu đề rồi mở form tạo bộ thẻ đã gắn sẵn với đề đó.
 - Ở danh sách Luyện đề, đề nào có bộ thẻ gắn kèm sẽ có nút "Flashcard" cạnh nút "Làm bài".
+
+## Thanh tìm kiếm
+Các trang có danh sách (Luyện đề, Ôn thi, IELTS, Học liệu, Tin tức, Flashcards, Quản trị, Đề của tôi, Lớp học, Trang cá nhân, Kết quả…) tự có ô tìm kiếm phía trên danh sách. Gõ không dấu cũng tìm được, nhiều từ thì phải khớp đủ các từ. Code ở assets/search.js; muốn loại một vùng khỏi tìm kiếm thì thêm thuộc tính data-nosearch.

@@ -1,5 +1,6 @@
 // Tiếng Anh Thầy Cường – phần dùng chung cho mọi trang:
 // đầu trang, menu (máy tính + điện thoại), chân trang, đăng nhập Google, hồ sơ người dùng.
+import './search.js';
 import { firebaseConfig } from '../firebase-config.js';
 
 export const ADMIN_EMAIL = 'phamvietcuongpvc070699@gmail.com';
